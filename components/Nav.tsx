@@ -1,3 +1,6 @@
+'use client';
+
+import { useRef, useState } from "react";
 import { List } from "@phosphor-icons/react/dist/ssr";
 
 const anchors = [
@@ -9,6 +12,23 @@ const anchors = [
 
 export default function Nav() {
   // Sticky nav satu baris 64 px, z-50 di atas kartu sticky proyek.
+  // details/summary tanpa JS router, menu ditutup manual saat link diklik.
+  // Animasi dropdown hanya opacity dan transform, dimatikan saat reduced motion
+  // lewat prefix motion-safe.
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+
+  const syncOpen = () => {
+    setOpen(detailsRef.current?.open ?? false);
+  };
+
+  const closeMenu = () => {
+    if (detailsRef.current) {
+      detailsRef.current.open = false;
+    }
+    setOpen(false);
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--bg)]">
       <nav
@@ -36,18 +56,24 @@ export default function Nav() {
         >
           Hubungi
         </a>
-        <details className="relative md:hidden">
+        <details
+          ref={detailsRef}
+          onToggle={syncOpen}
+          className="relative md:hidden"
+        >
           <summary
-            aria-label="Buka menu"
+            aria-label={open ? "Tutup menu" : "Buka menu"}
+            aria-expanded={open}
             className="flex h-10 w-10 list-none items-center justify-center rounded-full border border-[var(--line)] [&::-webkit-details-marker]:hidden"
           >
             <List size={20} />
           </summary>
-          <ul className="absolute right-0 mt-2 w-44 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-2">
+          <ul className="absolute right-0 mt-2 w-44 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-2 motion-safe:origin-top motion-safe:transition motion-safe:duration-150 motion-safe:ease-out">
             {anchors.map((a) => (
               <li key={a.href}>
                 <a
                   href={a.href}
+                  onClick={closeMenu}
                   className="block rounded-full px-4 py-2 text-sm hover:bg-[var(--card)]"
                 >
                   {a.label}
@@ -57,6 +83,7 @@ export default function Nav() {
             <li>
               <a
                 href="#kontak"
+                onClick={closeMenu}
                 className="mt-1 block rounded-full bg-[var(--accent)] px-4 py-2 text-center text-sm font-semibold text-zinc-50"
               >
                 Hubungi

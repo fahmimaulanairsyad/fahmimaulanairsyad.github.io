@@ -144,7 +144,7 @@ export default function Projects() {
                   <div className="mt-6">
                     {lifevuww.href ? (
                       <JellyButton href={lifevuww.href} variant="primary">
-                        Lihat di GitHub
+                        Lihat Proyek
                       </JellyButton>
                     ) : null}
                   </div>
