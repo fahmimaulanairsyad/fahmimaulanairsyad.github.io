@@ -6,6 +6,7 @@ import Reveal from "./Reveal";
 // Jadi tidak ada listener, tidak perlu cleanup, aman di mobile.
 // Mobile di bawah 768 px jadi tumpukan biasa karena sticky hanya md ke atas.
 // Animasi hanya transform dan opacity lewat Reveal dan JellyButton.
+// Z index: Nav z-50 di atas kartu sticky (kartu pakai stacking default).
 
 const tops = [
   "md:top-20",
@@ -44,7 +45,7 @@ export default function Projects() {
               />
               <div className="flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-8">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-medium text-[var(--accent)]">
+                  <p className="text-sm font-medium text-[var(--accent-ink)]">
                     {clipper.tag}
                   </p>
                   <h3 className="mt-1 text-xl font-bold">{clipper.name}</h3>
@@ -68,7 +69,7 @@ export default function Projects() {
           <Reveal delay={0.04}>
             <article className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)] md:grid-cols-2">
               <div className="flex flex-col justify-center p-6 md:p-8">
-                <p className="text-sm font-medium text-[var(--accent)]">
+                <p className="text-sm font-medium text-[var(--accent-ink)]">
                   {pas.tag}
                 </p>
                 <h3 className="mt-1 text-xl font-bold">{pas.name}</h3>
@@ -106,14 +107,14 @@ export default function Projects() {
         <div className={`md:sticky ${tops[2]}`}>
           <Reveal delay={0.08}>
             <article className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 md:p-8">
-              <p className="text-sm font-medium text-[var(--accent)]">
+              <p className="text-sm font-medium text-[var(--accent-ink)]">
                 {lifevuww.tag}
               </p>
               <h3 className="mt-1 text-xl font-bold">{lifevuww.name}</h3>
               <p className="mt-2 max-w-2xl text-[var(--muted)]">
                 {lifevuww.description}
               </p>
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="overflow-hidden rounded-2xl border border-[var(--line)]">
                   {/* TODO: ganti dengan gambar asli Lifevuww bila sudah ada */}
                   <img
@@ -157,7 +158,7 @@ export default function Projects() {
         <div className={`md:sticky ${tops[3]}`}>
           <Reveal delay={0.12}>
             <article className="rounded-2xl border border-[var(--accent)] bg-[var(--card)] p-6 text-center md:p-8">
-              <p className="inline-flex rounded-full border border-[var(--accent)] px-3 py-1 text-sm font-medium text-[var(--accent)]">
+              <p className="inline-flex rounded-full border border-[var(--accent)] px-3 py-1 text-sm font-medium text-[var(--accent-ink)]">
                 {classReserve.tag}
               </p>
               <h3 className="mt-3 text-xl font-bold">{classReserve.name}</h3>

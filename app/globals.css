@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-accent: #2e6bee;
+  --color-accent: #2E6BEE;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 :root {
   color-scheme: light dark;
-  --accent: #2e6bee;
+  --accent: #2E6BEE;
+  --accent-ink: #1D4ED8;
   --bg: var(--color-zinc-50);
   --fg: var(--color-zinc-950);
   --muted: var(--color-zinc-600);
@@ -23,6 +24,7 @@
     --muted: var(--color-zinc-400);
     --card: var(--color-zinc-900);
     --line: var(--color-zinc-800);
+    --accent-ink: #93C5FD;
   }
 }
 
@@ -53,6 +55,11 @@ button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 999px;
+}
+
+/* Skeleton dasar gambar biar tidak blank saat picsum loading. */
+img {
+  background-color: var(--line);
 }
 
 @keyframes marquee {

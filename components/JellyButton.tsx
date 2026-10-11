@@ -21,7 +21,7 @@ export default function JellyButton({
   const reduce = useReducedMotion();
 
   const base =
-    "inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition-colors";
+    "inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition-opacity";
   const tone =
     variant === "primary"
       ? "bg-[var(--accent)] text-zinc-50 hover:opacity-90"

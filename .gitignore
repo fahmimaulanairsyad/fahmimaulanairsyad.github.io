@@ -1,0 +1,18 @@
+# build
+.next/
+out/
+build/
+
+# deps
+node_modules/
+
+# local
+*.tsbuildinfo
+next-env.d.ts
+
+# OS
+.DS_Store
+Thumbs.db
+
+# env
+.env*.local

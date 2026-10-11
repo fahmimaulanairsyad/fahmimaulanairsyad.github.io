@@ -8,6 +8,7 @@ const anchors = [
 ];
 
 export default function Nav() {
+  // Sticky nav satu baris 64 px, z-50 di atas kartu sticky proyek.
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--bg)]">
       <nav

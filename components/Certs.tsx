@@ -39,7 +39,7 @@ export default function Certs() {
               href={links.credly}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-block rounded-full border border-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent)] hover:underline"
+              className="mt-4 inline-block rounded-full border border-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] hover:underline"
             >
               Verifikasi: credly.com/go/B8fmoz89
             </a>

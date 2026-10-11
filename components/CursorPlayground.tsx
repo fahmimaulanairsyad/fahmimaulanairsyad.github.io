@@ -62,7 +62,7 @@ export default function CursorPlayground({
   }
 
   const shell =
-    "relative flex min-h-105 items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6";
+    "relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6";
 
   if (reduce || coarse) {
     return (
@@ -92,7 +92,7 @@ export default function CursorPlayground({
       <motion.div
         aria-hidden="true"
         style={{ x: followerX, y: followerY }}
-        className="absolute left-1/2 top-1/2 h-28 w-28 rounded-full bg-[var(--accent)] opacity-20"
+        className="absolute left-1/2 top-1/2 -ml-14 -mt-14 h-28 w-28 rounded-full bg-[var(--accent)] opacity-20"
       />
       <motion.span
         aria-hidden="true"

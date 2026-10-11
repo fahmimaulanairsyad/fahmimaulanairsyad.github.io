@@ -45,7 +45,7 @@ export default function Contact() {
           <button
             type="button"
             onClick={copyEmail}
-            className="inline-flex items-center justify-center rounded-full border border-[var(--line)] px-6 py-3 text-sm font-semibold transition-colors hover:bg-[var(--card)]"
+            className="inline-flex items-center justify-center rounded-full border border-[var(--line)] px-6 py-3 text-sm font-semibold transition-opacity hover:bg-[var(--card)]"
           >
             Salin email
           </button>
@@ -79,7 +79,7 @@ export default function Contact() {
         {copied ? (
           <p
             role="status"
-            className="w-fit rounded-full border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-sm transition-transform duration-200"
+            className="w-fit rounded-full border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-sm transition-opacity duration-200"
           >
             Email tersalin, silakan paste
           </p>
