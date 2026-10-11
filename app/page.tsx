@@ -1,13 +1,13 @@
 import About from "../components/About";
 import Education from "../components/Education";
 import Hero from "../components/Hero";
+import Skills from "../components/Skills";
 
 // Shell awal, task berikutnya nambah section di bawah tanpa hapus anchor.
 // Anchor id dijaga supaya link Nav tidak nyasar.
 
 const shells = [
   { id: "proyek", title: "Proyek", text: "Segera hadir, lagi disiapin." },
-  { id: "skill", title: "Skill", text: "Segera hadir, lagi disiapin." },
   { id: "prestasi", title: "Prestasi", text: "Segera hadir, lagi disiapin." },
   { id: "kontak", title: "Kontak", text: "Segera hadir, lagi disiapin." },
 ];
@@ -19,6 +19,7 @@ export default function Home() {
       <main className="mx-auto max-w-7xl px-4">
         <About />
         <Education />
+        <Skills />
         {shells.map((s) => (
           <section key={s.id} id={s.id} className="py-16">
             <h2 className="text-2xl font-bold">{s.title}</h2>
