@@ -3,7 +3,7 @@ import Reveal from "./Reveal";
 
 export default function About() {
   return (
-    <section id="tentang" aria-label="Tentang" className="py-16">
+    <section id="tentang" aria-label="Tentang" className="py-24 md:py-32">
       <div className="flex flex-col gap-6">
         <Reveal>
           <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Tentang saya</h2>
@@ -19,7 +19,7 @@ export default function About() {
             width={800}
             height={600}
             loading="lazy"
-            className="aspect-4/3 w-full rounded-2xl object-cover"
+            className="aspect-4/3 w-full rounded-2xl border border-white/10 object-cover"
           />
         </Reveal>
       </div>

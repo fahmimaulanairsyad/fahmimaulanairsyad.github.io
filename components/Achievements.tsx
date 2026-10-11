@@ -9,7 +9,7 @@ export default function Achievements() {
 
   return (
     <>
-      <section id="prestasi" aria-label="Prestasi" className="py-16">
+      <section id="prestasi" aria-label="Prestasi" className="py-24 md:py-32">
         <Reveal>
           <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Prestasi</h2>
         </Reveal>
@@ -20,7 +20,7 @@ export default function Achievements() {
         </Reveal>
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           <Reveal delay={0.08}>
-            <article className="h-full rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 md:p-8">
+            <article className="h-full rounded-2xl border border-white/10 bg-[var(--card)] p-6 transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none md:p-8">
               <p className="font-mono text-4xl font-bold md:text-5xl">
                 {first.value}
               </p>
@@ -28,7 +28,7 @@ export default function Achievements() {
             </article>
           </Reveal>
           <Reveal delay={0.12}>
-            <article className="h-full rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 md:p-8">
+            <article className="h-full rounded-2xl border border-white/10 bg-[var(--card)] p-6 transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none md:p-8">
               <p className="font-mono text-4xl font-bold md:text-5xl">
                 {second.value}
               </p>
@@ -38,7 +38,7 @@ export default function Achievements() {
         </div>
       </section>
 
-      <section id="organisasi" aria-label="Organisasi" className="pb-16">
+      <section id="organisasi" aria-label="Organisasi" className="py-24 md:py-32">
         <Reveal>
           <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Organisasi</h2>
         </Reveal>
@@ -48,7 +48,7 @@ export default function Achievements() {
           </p>
         </Reveal>
         <Reveal delay={0.1}>
-          <ul className="mt-6 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--card)]">
+          <ul className="mt-6 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[var(--card)]">
             <li className="p-6">
               <h3 className="font-semibold">{orgFirst.name}</h3>
               <p className="mt-1 text-sm text-[var(--muted)]">

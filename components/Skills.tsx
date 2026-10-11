@@ -19,7 +19,7 @@ export default function Skills() {
   const [backend, bahasa, iot, tools] = groups;
 
   return (
-    <section id="skill" aria-label="Skill" className="py-16">
+    <section id="skill" aria-label="Skill" className="py-24 md:py-32">
       <Reveal>
         <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Skill</h2>
       </Reveal>
@@ -33,11 +33,7 @@ export default function Skills() {
         <Reveal delay={0.08} className="md:col-span-2">
           <article
             data-testid="skill-cell"
-            className="flex h-full flex-col rounded-2xl border border-[var(--accent)] bg-[var(--card)] p-6"
-            style={{
-              background:
-                "color-mix(in srgb, var(--accent) 12%, var(--card))",
-            }}
+            className="flex h-full flex-col rounded-2xl border border-white/10 bg-[var(--card)] p-6 transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none"
           >
             <p className="font-mono text-sm text-[var(--muted)]">
               {pad(backend.items.length)} item
@@ -47,7 +43,7 @@ export default function Skills() {
               {backend.items.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-[var(--line)] px-3 py-1 text-sm"
+                  className="rounded-full border border-white/10 px-3 py-1 text-sm"
                 >
                   {item}
                 </span>
@@ -58,7 +54,7 @@ export default function Skills() {
         <Reveal delay={0.12}>
           <article
             data-testid="skill-cell"
-            className="flex h-full flex-col rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6"
+            className="flex h-full flex-col rounded-2xl border border-white/10 bg-[var(--card)] p-6 transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none"
           >
             <p className="font-mono text-sm text-[var(--muted)]">
               {pad(bahasa.items.length)} item
@@ -68,7 +64,7 @@ export default function Skills() {
               {bahasa.items.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-[var(--line)] px-3 py-1 text-sm"
+                  className="rounded-full border border-white/10 px-3 py-1 text-sm"
                 >
                   {item}
                 </span>
@@ -79,7 +75,7 @@ export default function Skills() {
         <Reveal delay={0.16}>
           <article
             data-testid="skill-cell"
-            className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]"
+            className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--card)] transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none"
           >
             {/* TODO: ganti dengan foto asli rakitan IoT bila sudah tersedia */}
             <img
@@ -88,7 +84,7 @@ export default function Skills() {
               width={600}
               height={338}
               loading="lazy"
-              className="aspect-video w-full object-cover"
+              className="aspect-video w-full border-b border-white/10 object-cover"
             />
             <div className="flex flex-1 flex-col p-6 pt-4">
               <p className="font-mono text-sm text-[var(--muted)]">
@@ -99,7 +95,7 @@ export default function Skills() {
                 {iot.items.map((item) => (
                   <span
                     key={item}
-                    className="rounded-full border border-[var(--line)] px-3 py-1 text-sm"
+                    className="rounded-full border border-white/10 px-3 py-1 text-sm"
                   >
                     {item}
                   </span>
@@ -111,7 +107,7 @@ export default function Skills() {
         <Reveal delay={0.2} className="md:col-span-2">
           <article
             data-testid="skill-cell"
-            className="flex h-full flex-col rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6"
+            className="flex h-full flex-col rounded-2xl border border-white/10 bg-[var(--card)] p-6 transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none"
           >
             <p className="font-mono text-sm text-[var(--muted)]">
               {pad(tools.items.length)} item
@@ -121,7 +117,7 @@ export default function Skills() {
               {tools.items.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-[var(--line)] px-3 py-1 text-sm"
+                  className="rounded-full border border-white/10 px-3 py-1 text-sm"
                 >
                   {item}
                 </span>

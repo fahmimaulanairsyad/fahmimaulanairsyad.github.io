@@ -19,7 +19,7 @@ export default function Projects() {
   const [clipper, pas, lifevuww, classReserve] = content.projects;
 
   return (
-    <section id="proyek" aria-label="Proyek" className="py-16">
+    <section id="proyek" aria-label="Proyek" className="py-24 md:py-32">
       <Reveal>
         <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Proyek</h2>
       </Reveal>
@@ -33,7 +33,7 @@ export default function Projects() {
         {/* 1. Clipper, full width feature */}
         <div className={`md:sticky ${tops[0]}`}>
           <Reveal>
-            <article className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]">
+            <article className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--card)] transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none">
               {/* TODO: ganti dengan gambar asli pipeline Clipper bila sudah ada */}
               <img
                 src="https://picsum.photos/seed/clipper-pipeline/1200/520"
@@ -41,7 +41,7 @@ export default function Projects() {
                 width={1200}
                 height={520}
                 loading="lazy"
-                className="aspect-[21/9] w-full object-cover"
+                className="aspect-[21/9] w-full border-b border-white/10 object-cover"
               />
               <div className="flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-8">
                 <div className="max-w-2xl">
@@ -55,7 +55,7 @@ export default function Projects() {
                 </div>
                 <div className="shrink-0">
                   {/* TODO: isi URL repo Clipvuww kalau sudah publik */}
-                  <span className="inline-flex items-center rounded-full border border-[var(--line)] px-6 py-3 text-sm font-semibold text-[var(--muted)]">
+                  <span className="inline-flex items-center rounded-full border border-white/10 px-6 py-3 text-sm font-semibold text-[var(--muted)]">
                     Repo segera hadir
                   </span>
                 </div>
@@ -67,7 +67,7 @@ export default function Projects() {
         {/* 2. PAS, split teks dan gambar */}
         <div className={`md:sticky ${tops[1]}`}>
           <Reveal delay={0.04}>
-            <article className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)] md:grid-cols-2">
+            <article className="grid grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[var(--card)] transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none md:grid-cols-2">
               <div className="flex flex-col justify-center p-6 md:p-8">
                 <p className="text-sm font-medium text-[var(--accent-ink)]">
                   {pas.tag}
@@ -75,13 +75,13 @@ export default function Projects() {
                 <h3 className="mt-1 text-xl font-bold">{pas.name}</h3>
                 <p className="mt-2 text-[var(--muted)]">{pas.description}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                  <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                     7 tabel
                   </span>
-                  <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                  <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                     RPC agregasi
                   </span>
-                  <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                  <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                     Cache BMKG
                   </span>
                 </div>
@@ -97,7 +97,7 @@ export default function Projects() {
                 width={800}
                 height={600}
                 loading="lazy"
-                className="aspect-[4/3] h-full w-full object-cover"
+                className="aspect-[4/3] h-full w-full border-t border-white/10 object-cover md:border-l md:border-t-0"
               />
             </article>
           </Reveal>
@@ -106,7 +106,7 @@ export default function Projects() {
         {/* 3. Lifevuww, mini bento */}
         <div className={`md:sticky ${tops[2]}`}>
           <Reveal delay={0.08}>
-            <article className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 md:p-8">
+            <article className="rounded-2xl border border-white/10 bg-[var(--card)] p-6 transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none md:p-8">
               <p className="text-sm font-medium text-[var(--accent-ink)]">
                 {lifevuww.tag}
               </p>
@@ -115,7 +115,7 @@ export default function Projects() {
                 {lifevuww.description}
               </p>
               <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="overflow-hidden rounded-2xl border border-[var(--line)]">
+                <div className="overflow-hidden rounded-2xl border border-white/10">
                   {/* TODO: ganti dengan gambar asli Lifevuww bila sudah ada */}
                   <img
                     src="https://picsum.photos/seed/lifevuww-rpg/800/450"
@@ -123,21 +123,21 @@ export default function Projects() {
                     width={800}
                     height={450}
                     loading="lazy"
-                    className="aspect-video w-full object-cover"
+                    className="aspect-video w-full border-b border-white/10 object-cover"
                   />
                   <p className="p-4 text-sm text-[var(--muted)]">
                     Leveling EXP HP Penalty Reward
                   </p>
                 </div>
-                <div className="flex flex-col justify-between rounded-2xl border border-[var(--line)] p-4">
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 p-4">
                   <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                    <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                       MySQL 8 tabel
                     </span>
-                    <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                    <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                       PDO CSRF
                     </span>
-                    <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                    <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                       Chart.js
                     </span>
                   </div>
@@ -157,8 +157,8 @@ export default function Projects() {
         {/* 4. ClassReserve, fakta peran PO tanpa kutipan */}
         <div className={`md:sticky ${tops[3]}`}>
           <Reveal delay={0.12}>
-            <article className="rounded-2xl border border-[var(--accent)] bg-[var(--card)] p-6 text-center md:p-8">
-              <p className="inline-flex rounded-full border border-[var(--accent)] px-3 py-1 text-sm font-medium text-[var(--accent-ink)]">
+            <article className="rounded-2xl border border-white/10 bg-[var(--card)] p-6 text-center transition-[transform,opacity] duration-200 hover:-translate-y-1 hover:border-white/20 motion-reduce:transform-none motion-reduce:transition-none md:p-8">
+              <p className="inline-flex rounded-full border border-white/10 px-3 py-1 text-sm font-medium text-[var(--accent-ink)]">
                 {classReserve.tag}
               </p>
               <h3 className="mt-3 text-xl font-bold">{classReserve.name}</h3>
@@ -166,16 +166,16 @@ export default function Projects() {
                 {classReserve.description}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                   Tim 3Tech
                 </span>
-                <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                   Scrum Agile
                 </span>
-                <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                   Alur pinjam ruang
                 </span>
-                <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-sm">
                   MySQL cegah bentrok
                 </span>
               </div>
