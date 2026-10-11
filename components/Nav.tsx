@@ -1,5 +1,4 @@
 import { List } from "@phosphor-icons/react/dist/ssr";
-import { links } from "../data/content";
 
 const anchors = [
   { href: "#proyek", label: "Proyek" },
@@ -56,7 +55,7 @@ export default function Nav() {
             ))}
             <li>
               <a
-                href={`mailto:${links.email}`}
+                href="#kontak"
                 className="mt-1 block rounded-full bg-[var(--accent)] px-4 py-2 text-center text-sm font-semibold text-zinc-50"
               >
                 Hubungi
