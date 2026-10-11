@@ -2,6 +2,7 @@ import { content, links } from "../data/content";
 import CursorPlayground from "./CursorPlayground";
 import JellyButton from "./JellyButton";
 import Reveal from "./Reveal";
+import Starfield from "./Starfield";
 
 const stats = [
   { value: "Top 5", label: "Finalis Nasional SIC 2023" },
@@ -16,17 +17,26 @@ export default function Hero() {
       <section
         id="atas"
         aria-label="Perkenalan"
-        className="flex min-h-[100dvh] items-center pb-16 pt-24"
+        className="relative flex min-h-[100dvh] items-center overflow-hidden py-28 md:py-40"
       >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 md:grid-cols-2">
+        <div
+          aria-hidden="true"
+          className="hero-glow-a pointer-events-none absolute -top-32 left-1/2 h-[480px] w-[720px] -translate-x-1/2"
+        />
+        <div
+          aria-hidden="true"
+          className="hero-glow-b pointer-events-none absolute -bottom-40 right-0 h-[420px] w-[560px]"
+        />
+        <Starfield />
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 md:grid-cols-2">
           <div>
             <Reveal>
-              <p className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
                 Portfolio Fahmi
               </p>
             </Reveal>
             <Reveal delay={0.06}>
-              <h1 className="mt-4 max-w-xl text-4xl font-bold leading-tight md:text-5xl lg:text-6xl">
+              <h1 className="mt-4 max-w-xl text-balance pb-3 text-5xl font-bold leading-[1.05] tracking-tighter md:max-w-2xl md:text-7xl">
                 {content.hero.name}
               </h1>
             </Reveal>
@@ -86,7 +96,7 @@ export default function Hero() {
                 height={800}
                 loading="eager"
                 fetchPriority="high"
-                className="aspect-4/5 w-full max-w-sm rounded-2xl object-cover"
+                className="aspect-4/5 w-full max-w-md rounded-2xl border border-white/10 object-cover shadow-2xl"
               />
             </CursorPlayground>
           </Reveal>

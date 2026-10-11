@@ -28,7 +28,7 @@ export default function Contact() {
   return (
     <section id="kontak" aria-label="Kontak" className="py-16">
       <Reveal>
-        <h2 className="text-2xl font-bold md:text-3xl">
+        <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
           {content.contact.heading}
         </h2>
       </Reveal>

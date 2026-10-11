@@ -9,7 +9,7 @@ export default function Certs() {
   return (
     <section id="sertifikasi" aria-label="Sertifikasi" className="pb-16">
       <Reveal>
-        <h2 className="text-2xl font-bold md:text-3xl">Sertifikasi</h2>
+        <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Sertifikasi</h2>
       </Reveal>
       <Reveal delay={0.06}>
         <p className="mt-2 max-w-2xl text-[var(--muted)]">

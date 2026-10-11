@@ -11,7 +11,7 @@ export default function Achievements() {
     <>
       <section id="prestasi" aria-label="Prestasi" className="py-16">
         <Reveal>
-          <h2 className="text-2xl font-bold md:text-3xl">Prestasi</h2>
+          <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Prestasi</h2>
         </Reveal>
         <Reveal delay={0.06}>
           <p className="mt-2 max-w-2xl text-[var(--muted)]">
@@ -40,7 +40,7 @@ export default function Achievements() {
 
       <section id="organisasi" aria-label="Organisasi" className="pb-16">
         <Reveal>
-          <h2 className="text-2xl font-bold md:text-3xl">Organisasi</h2>
+          <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Organisasi</h2>
         </Reveal>
         <Reveal delay={0.06}>
           <p className="mt-2 max-w-2xl text-[var(--muted)]">

@@ -21,7 +21,7 @@ export default function Skills() {
   return (
     <section id="skill" aria-label="Skill" className="py-16">
       <Reveal>
-        <h2 className="text-2xl font-bold md:text-3xl">Skill</h2>
+        <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Skill</h2>
       </Reveal>
       <Reveal delay={0.06}>
         <p className="mt-2 max-w-2xl text-[var(--muted)]">

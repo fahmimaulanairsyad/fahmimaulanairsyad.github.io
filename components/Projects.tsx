@@ -6,7 +6,7 @@ import Reveal from "./Reveal";
 // Jadi tidak ada listener, tidak perlu cleanup, aman di mobile.
 // Mobile di bawah 768 px jadi tumpukan biasa karena sticky hanya md ke atas.
 // Animasi hanya transform dan opacity lewat Reveal dan JellyButton.
-// Z index: Nav z-50 di atas kartu sticky (kartu pakai stacking default).
+// Z index: Nav z-40 di atas kartu sticky (kartu pakai stacking default).
 
 const tops = [
   "md:top-20",
@@ -21,7 +21,7 @@ export default function Projects() {
   return (
     <section id="proyek" aria-label="Proyek" className="py-16">
       <Reveal>
-        <h2 className="text-2xl font-bold md:text-3xl">Proyek</h2>
+        <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Proyek</h2>
       </Reveal>
       <Reveal delay={0.06}>
         <p className="mt-2 max-w-2xl text-[var(--muted)]">

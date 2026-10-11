@@ -6,7 +6,7 @@ export default function About() {
     <section id="tentang" aria-label="Tentang" className="py-16">
       <div className="flex flex-col gap-6">
         <Reveal>
-          <h2 className="text-2xl font-bold md:text-3xl">Tentang saya</h2>
+          <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Tentang saya</h2>
         </Reveal>
         <Reveal delay={0.06}>
           <p className="max-w-2xl text-[var(--muted)]">{content.about}</p>

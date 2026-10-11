@@ -7,25 +7,14 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --accent: #2E6BEE;
-  --accent-ink: #1D4ED8;
-  --bg: var(--color-zinc-50);
-  --fg: var(--color-zinc-950);
-  --muted: var(--color-zinc-600);
-  --card: var(--color-zinc-100);
-  --line: var(--color-zinc-200);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--color-zinc-950);
-    --fg: var(--color-zinc-100);
-    --muted: var(--color-zinc-400);
-    --card: var(--color-zinc-900);
-    --line: var(--color-zinc-800);
-    --accent-ink: #93C5FD;
-  }
+  --accent-ink: #93C5FD;
+  --bg: #09090b;
+  --fg: var(--color-zinc-100);
+  --muted: var(--color-zinc-400);
+  --card: color-mix(in srgb, white 5%, #09090b);
+  --line: color-mix(in srgb, white 9%, #09090b);
 }
 
 html {
@@ -60,6 +49,23 @@ button:focus-visible {
 /* Skeleton dasar gambar biar tidak blank saat picsum loading. */
 img {
   background-color: var(--line);
+}
+
+/* Hero backdrop glows, accent tinted under 12 percent alpha. */
+.hero-glow-a {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 11%, transparent),
+    transparent
+  );
+}
+
+.hero-glow-b {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, #93c5fd 8%, transparent),
+    transparent
+  );
 }
 
 @keyframes marquee {

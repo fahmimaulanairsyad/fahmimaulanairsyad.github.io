@@ -5,7 +5,7 @@ export default function Education() {
   return (
     <section id="pendidikan" aria-label="Pendidikan" className="py-16">
       <Reveal>
-        <h2 className="text-2xl font-bold md:text-3xl">Pendidikan</h2>
+        <h2 className="text-3xl font-bold tracking-tight md:text-5xl">Pendidikan</h2>
       </Reveal>
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
         {content.education.map((e, i) => (

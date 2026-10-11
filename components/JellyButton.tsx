@@ -24,8 +24,8 @@ export default function JellyButton({
     "inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition-opacity";
   const tone =
     variant === "primary"
-      ? "bg-[var(--accent)] text-zinc-50 hover:opacity-90"
-      : "border border-[var(--line)] text-[var(--fg)] hover:bg-[var(--card)]";
+      ? "bg-[var(--accent)] text-zinc-50 shadow-[0_8px_24px_-12px_rgba(46,107,238,0.6)] hover:opacity-90"
+      : "border border-white/15 bg-white/10 text-[var(--fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md hover:bg-white/15";
   const cls = `${base} ${tone} ${className}`.trim();
 
   if (reduce) {

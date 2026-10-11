@@ -11,7 +11,7 @@ const anchors = [
 ];
 
 export default function Nav() {
-  // Sticky nav satu baris 64 px, z-50 di atas kartu sticky proyek.
+  // Sticky nav satu baris 64 px, z-40 frosted glass di atas kartu sticky proyek.
   // details/summary tanpa JS router, menu ditutup manual saat link diklik.
   // Animasi dropdown hanya opacity dan transform, dimatikan saat reduced motion
   // lewat prefix motion-safe.
@@ -30,7 +30,7 @@ export default function Nav() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--bg)]">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-black/40 backdrop-blur-xl">
       <nav
         aria-label="Navigasi utama"
         className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4"
