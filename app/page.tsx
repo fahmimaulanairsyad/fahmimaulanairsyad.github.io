@@ -1,3 +1,5 @@
+import About from "../components/About";
+import Education from "../components/Education";
 import Hero from "../components/Hero";
 
 // Shell awal, task berikutnya nambah section di bawah tanpa hapus anchor.
@@ -15,13 +17,14 @@ export default function Home() {
     <>
       <Hero />
       <main className="mx-auto max-w-7xl px-4">
+        <About />
+        <Education />
         {shells.map((s) => (
           <section key={s.id} id={s.id} className="py-16">
             <h2 className="text-2xl font-bold">{s.title}</h2>
             <p className="mt-2 text-[var(--muted)]">{s.text}</p>
           </section>
         ))}
-        <section id="pendidikan" aria-hidden="true" className="hidden" />
         <section id="organisasi" aria-hidden="true" className="hidden" />
         <section id="sertifikasi" aria-hidden="true" className="hidden" />
       </main>
