@@ -1,23 +1,64 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Nav from "../components/Nav";
-import Footer from "../components/Footer";
+import SmoothScrollProvider from "@/components/SmoothScrollProvider";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { PORTFOLIO_OWNER, SITE_META } from "@/data/portfolio";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
+  weight: ["700", "800"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
 });
+
+const jetbrains = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["500"],
+  display: "swap",
+});
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://fahmimaulanairsyad.github.io";
 
 export const metadata: Metadata = {
-  title: "Fahmi Maulana Irsyad, Portfolio",
-  description:
-    "Portfolio Fahmi Maulana Irsyad, mahasiswa PENS yang fokus di web, database, dan otomasi sistem.",
+  metadataBase: new URL(siteUrl),
+  title: SITE_META.title,
+  description: SITE_META.description,
+  authors: [{ name: PORTFOLIO_OWNER.name, url: PORTFOLIO_OWNER.githubUrl }],
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    title: SITE_META.title,
+    description: SITE_META.description,
+    images: [
+      {
+        url: SITE_META.ogImage,
+        width: 1200,
+        height: 630,
+        alt: "Pratinjau halaman portofolio pribadi Fahmi Maulana Irsyad",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_META.title,
+    description: SITE_META.description,
+    images: [SITE_META.ogImage],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0A0F",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -26,13 +67,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <Nav />
-        {children}
-        <Footer />
+    <html
+      lang="id"
+      className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable}`}
+    >
+      <body className="bg-[#0B0A0F] text-[#F4F3F7] antialiased">
+        <a href="#konten-utama" className="skip-link">
+          Lewati ke konten utama
+        </a>
+        <SmoothScrollProvider>
+          <Navbar />
+          <main id="konten-utama">{children}</main>
+          <Footer />
+        </SmoothScrollProvider>
       </body>
     </html>
   );
