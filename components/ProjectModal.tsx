@@ -1,0 +1,223 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { X } from "@phosphor-icons/react";
+import ProjectImage from "@/components/ProjectImage";
+import { useSmoothScroll } from "@/components/SmoothScrollProvider";
+import type { ProjectItem } from "@/data/portfolio";
+
+export interface ProjectModalProps {
+  project: ProjectItem | null;
+  onClose: () => void;
+  returnFocusTo: HTMLElement | null;
+}
+
+export default function ProjectModal({
+  project,
+  onClose,
+  returnFocusTo,
+}: ProjectModalProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const { pauseScroll, resumeScroll } = useSmoothScroll();
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [activeShotIndex, setActiveShotIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveShotIndex(0);
+  }, [project?.id]);
+
+  useEffect(() => {
+    if (!project) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    pauseScroll();
+
+    const raf = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      resumeScroll();
+      if (returnFocusTo && document.contains(returnFocusTo)) {
+        returnFocusTo.focus();
+      }
+    };
+  }, [project, onClose, pauseScroll, resumeScroll, returnFocusTo]);
+
+  const currentShot = project
+    ? project.screenshots[activeShotIndex] ?? project.screenshots[0]
+    : null;
+
+  return (
+    <AnimatePresence>
+      {project && currentShot && (
+        <motion.div
+          key="project-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+          onClick={onClose}
+          className="fixed inset-0 z-[80] bg-[#0B0A0F]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
+          <motion.div
+            key={project.id}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
+          >
+            {/* Header row */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <p className="font-mono text-xs sm:text-sm text-[#B469FF] font-medium">
+                  {project.contextLabel}
+                </p>
+                <h3
+                  id="project-modal-title"
+                  className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F3F7] leading-tight tracking-[-0.02em]"
+                >
+                  {project.title}
+                </h3>
+                <p className="text-sm sm:text-base text-[#A9A5B8]">{project.roleLine}</p>
+              </div>
+
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup detail proyek"
+                className="btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.2)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
+              >
+                <X size={20} weight="bold" />
+              </button>
+            </div>
+
+            {/* Concentric inner frame (modal 16px -> inner frame 8px) */}
+            <div className="space-y-3">
+              <ProjectImage
+                src={currentShot.src}
+                alt={currentShot.alt}
+                aspectClass="aspect-[16/10]"
+                radiusClass="rounded-lg"
+                priority
+              />
+
+              {project.screenshots.length > 1 && (
+                <div
+                  className="flex flex-wrap gap-2.5"
+                  role="tablist"
+                  aria-label="Pilih tampilan layar proyek"
+                >
+                  {project.screenshots.map((shot, idx) => {
+                    const isActive = idx === activeShotIndex;
+                    return (
+                      <button
+                        key={shot.src}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActiveShotIndex(idx)}
+                        className={`btn-press inline-flex items-center min-h-[44px] px-3.5 rounded-[10px] border text-sm font-medium cursor-pointer ${
+                          isActive
+                            ? "border-[#B469FF] bg-[#1B1926] text-[#F4F3F7]"
+                            : "border-[rgba(244,243,247,0.14)] bg-transparent text-[#A9A5B8] hover:border-[rgba(244,243,247,0.3)] hover:text-[#F4F3F7]"
+                        }`}
+                      >
+                        {shot.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 3 strictly CV-grounded blocks */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[rgba(244,243,247,0.12)]">
+              <div className="space-y-2">
+                <h4 className="font-display font-bold text-base text-[#F4F3F7]">
+                  Tujuan Aplikasi
+                </h4>
+                <p className="text-sm sm:text-base text-[#A9A5B8] leading-relaxed">
+                  {project.modalDetails.purpose}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-display font-bold text-base text-[#F4F3F7]">
+                  Peran Saya
+                </h4>
+                <p className="text-sm sm:text-base text-[#A9A5B8] leading-relaxed">
+                  {project.modalDetails.roleSummary}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pt-2 border-t border-[rgba(244,243,247,0.12)]">
+              <h4 className="font-display font-bold text-base text-[#F4F3F7]">
+                Lingkup yang Dikerjakan
+              </h4>
+              <ul className="space-y-2 text-sm sm:text-base text-[#A9A5B8] leading-relaxed list-disc pl-5">
+                {project.modalDetails.scopeItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Footer actions */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[rgba(244,243,247,0.12)]">
+              <div className="flex flex-wrap gap-2">
+                {project.stack.map((tech) => (
+                  <span
+                    key={tech}
+                    className="font-mono text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-[#1B1926] border border-[rgba(244,243,247,0.12)] text-[#F4F3F7]"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-press inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF]"
+                  >
+                    Buka Aplikasi
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="btn-press inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF]"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
