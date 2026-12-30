@@ -169,7 +169,7 @@ export const PROJECTS: ProjectItem[] = [
       },
       {
         src: "/images/projects/lifevuww-2.webp",
-        alt: "Dashboard akun demo Lifevuww menampilkan daftar kebiasaan, status EXP, dan grafik konsistensi",
+        alt: "Dashboard akun demo Lifevuww menampilkan prioritas kebiasaan harian, level, EXP, gold, dan streak",
         label: "Dashboard Kebiasaan",
       },
     ],

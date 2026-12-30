@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import ProjectImage from "@/components/ProjectImage";
 import ProjectModal from "@/components/ProjectModal";
 import { PROJECTS, type ProjectItem } from "@/data/portfolio";
@@ -9,10 +9,14 @@ export default function ProjectsSection() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
 
-  const openProject = (project: ProjectItem, trigger: HTMLElement | null) => {
+  const openProject = useCallback((project: ProjectItem, trigger: HTMLElement | null) => {
     setTriggerElement(trigger);
     setSelectedProject(project);
-  };
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setSelectedProject(null);
+  }, []);
 
   return (
     <section
@@ -68,13 +72,13 @@ export default function ProjectsSection() {
                     mediaFirst ? "lg:order-2" : "lg:order-1"
                   } min-w-0 space-y-4`}
                 >
-                  <p className="font-mono text-xs sm:text-sm font-medium text-[#B469FF]">
-                    {project.contextLabel}
-                  </p>
-
                   <h3 className="font-display font-bold text-2xl sm:text-[30px] text-[#F4F3F7] leading-[1.16] tracking-[-0.02em]">
                     {project.title}
                   </h3>
+
+                  <p className="font-mono text-xs sm:text-sm font-medium text-[#B469FF]">
+                    {project.contextLabel}
+                  </p>
 
                   <p className="text-base text-[#A9A5B8] leading-[1.7]">
                     {project.summary}
@@ -120,7 +124,7 @@ export default function ProjectsSection() {
 
       <ProjectModal
         project={selectedProject}
-        onClose={() => setSelectedProject(null)}
+        onClose={handleClose}
         returnFocusTo={triggerElement}
       />
     </section>

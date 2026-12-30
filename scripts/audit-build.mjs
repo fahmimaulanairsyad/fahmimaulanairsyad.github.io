@@ -94,7 +94,9 @@ async function run() {
       failures.push("CV PDF missing %PDF magic header");
     }
 
-    // Connect CDP
+    // 1b. Verify OG share image served with HTTP 200
+    const ogRes = await fetch(`${baseUrl}/images/og-share.jpg`);
+    if (ogRes.status !== 200) failures.push(`OG share image HTTP status ${ogRes.status}`);
     let wsUrl = null;
     for (let i = 0; i < 40; i++) {
       try {
@@ -132,7 +134,7 @@ async function run() {
       } else if (msg.method === "Network.responseReceived") {
         const st = msg.params.response?.status;
         const u = msg.params.response?.url;
-        if (st >= 400 && !u.includes("og-share.jpg")) {
+        if (st >= 400) {
           failedRequests.push(`${st} ${u}`);
         }
       }
@@ -226,6 +228,17 @@ async function run() {
       const imgs = Array.from(document.querySelectorAll("img"));
       const brokenImgs = imgs.filter((im) => !im.complete || im.naturalWidth === 0).map((im) => im.getAttribute("src"));
       if (brokenImgs.length) issues.push("Broken images: " + brokenImgs.join(", "));
+
+      // Zero eyebrow elements above H3 in project cards
+      document.querySelectorAll("#proyek article").forEach((art, idx) => {
+        const h3 = art.querySelector("h3");
+        const prev = h3?.previousElementSibling;
+        if (prev) issues.push("Eyebrow element found above H3 in project #" + (idx + 1));
+      });
+
+      // Peeking cat in #kontak must be a keyboard-accessible button
+      const peekBtn = document.querySelector('#kontak button[aria-label*="kucing" i]');
+      if (!peekBtn) issues.push("Peeking cat in #kontak is not wrapped in an accessible <button>");
 
       // Hero above fold check
       const h1 = document.querySelector("h1");
@@ -329,14 +342,57 @@ async function run() {
       if (!dlg) return { ok: false, reason: 'PAS modal did not open' };
       const hasExternal = !!dlg.querySelector('a[href^="http"]');
       const hasTabs = !!dlg.querySelector('[role="tablist"]');
+      const htmlOverflowLocked = document.documentElement.style.overflow === 'hidden';
+      const bodyOverflowLocked = document.body.style.overflow === 'hidden';
+      const hasLenisPrevent = dlg.hasAttribute('data-lenis-prevent');
+      const overscrollContain = getComputedStyle(dlg).overscrollBehaviorY === 'contain';
+      const modalH3 = dlg.querySelector('h3');
+      const modalEyebrowAboveH3 = !!modalH3?.previousElementSibling;
+
+      // Focus trap check: focus last focusable control inside dialog and press Tab -> wraps to first focusable inside dialog
+      const focusables = Array.from(dlg.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      const firstF = focusables[0];
+      const lastF = focusables[focusables.length - 1];
+      lastF?.focus();
+      const tabEv = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      window.dispatchEvent(tabEv);
+      const focusTrapped = document.activeElement === firstF;
+
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await new Promise(r => setTimeout(r, 260));
       const closed = !document.querySelector('[role="dialog"]');
       const focusRestored = document.activeElement === btns[0];
-      return { ok: true, hasExternal, hasTabs, closed, focusRestored };
+      const htmlOverflowRestored = document.documentElement.style.overflow !== 'hidden';
+      return {
+        ok: true,
+        hasExternal,
+        hasTabs,
+        htmlOverflowLocked,
+        bodyOverflowLocked,
+        hasLenisPrevent,
+        overscrollContain,
+        modalEyebrowAboveH3,
+        focusTrapped,
+        closed,
+        focusRestored,
+        htmlOverflowRestored,
+      };
     })()`);
     console.log("PAS_MODAL_AUDIT:", JSON.stringify(pasModalCheck));
-    if (!pasModalCheck.ok || pasModalCheck.hasExternal || pasModalCheck.hasTabs || !pasModalCheck.closed || !pasModalCheck.focusRestored) {
+    if (
+      !pasModalCheck.ok ||
+      pasModalCheck.hasExternal ||
+      pasModalCheck.hasTabs ||
+      !pasModalCheck.htmlOverflowLocked ||
+      !pasModalCheck.bodyOverflowLocked ||
+      !pasModalCheck.hasLenisPrevent ||
+      !pasModalCheck.overscrollContain ||
+      pasModalCheck.modalEyebrowAboveH3 ||
+      !pasModalCheck.focusTrapped ||
+      !pasModalCheck.closed ||
+      !pasModalCheck.focusRestored ||
+      !pasModalCheck.htmlOverflowRestored
+    ) {
       failures.push(`PAS modal check failed: ${JSON.stringify(pasModalCheck)}`);
     }
 

@@ -162,14 +162,12 @@ export default function BlackCatMascot({
   }
 
   if (variant === "peek") {
-    return (
+    const peekSvg = (
       <svg
         ref={svgRef}
         viewBox="0 0 180 96"
-        role="img"
-        aria-label="Maskot kucing hitam mengintip"
-        onClick={handleCatTap}
-        className={`select-none ${interactive ? "cursor-pointer" : ""} ${className}`}
+        aria-hidden="true"
+        className="w-full h-auto block select-none"
       >
         {/* Head peeking over section divider */}
         <motion.g
@@ -245,6 +243,21 @@ export default function BlackCatMascot({
         <line x1="132" y1="84" x2="132" y2="93" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
         <line x1="140" y1="84" x2="140" y2="93" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
+    );
+
+    if (!interactive) {
+      return <div className={className}>{peekSvg}</div>;
+    }
+
+    return (
+      <button
+        type="button"
+        onClick={handleCatTap}
+        aria-label="Maskot kucing hitam mengintip. Klik untuk melihat reaksinya."
+        className={`block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-xl ${className}`}
+      >
+        {peekSvg}
+      </button>
     );
   }
 

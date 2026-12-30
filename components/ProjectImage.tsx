@@ -22,14 +22,14 @@ export default function ProjectImage({
   hoverZoom = false,
 }: ProjectImageProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
   useEffect(() => {
     const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setLoaded(true);
+    if (img && img.complete) {
+      setStatus(img.naturalWidth > 0 ? "loaded" : "error");
     } else {
-      setLoaded(false);
+      setStatus("loading");
     }
   }, [src]);
 
@@ -37,25 +37,35 @@ export default function ProjectImage({
     <div
       className={`relative w-full overflow-hidden bg-[#13121A] border border-[rgba(244,243,247,0.12)] ${aspectClass} ${radiusClass}`}
     >
-      {!loaded && (
+      {status === "loading" && (
         <div
           aria-hidden="true"
           className="absolute inset-0 skeleton-surface z-10 pointer-events-none"
         />
       )}
-      <img
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        fetchPriority={priority ? "high" : "auto"}
-        onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
-        className={`w-full h-full block transition-transform duration-300 ease-out ${imgClassName} ${
-          hoverZoom ? "group-hover:scale-[1.02]" : ""
-        }`}
-      />
+      {status === "error" ? (
+        <div
+          role="img"
+          aria-label={alt}
+          className="absolute inset-0 flex items-center justify-center bg-[#1B1926] px-4 text-center text-sm font-medium text-[#A9A5B8]"
+        >
+          Gambar gagal dimuat
+        </div>
+      ) : (
+        <img
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("error")}
+          className={`w-full h-full block transition-transform duration-300 ease-out ${imgClassName} ${
+            hoverZoom ? "group-hover:scale-[1.02]" : ""
+          }`}
+        />
+      )}
     </div>
   );
 }

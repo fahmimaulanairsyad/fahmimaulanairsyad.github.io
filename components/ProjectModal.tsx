@@ -20,8 +20,12 @@ export default function ProjectModal({
 }: ProjectModalProps) {
   const prefersReducedMotion = useReducedMotion();
   const { pauseScroll, resumeScroll } = useSmoothScroll();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const [activeShotIndex, setActiveShotIndex] = useState(0);
+
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     setActiveShotIndex(0);
@@ -30,8 +34,10 @@ export default function ProjectModal({
   useEffect(() => {
     if (!project) return;
 
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     pauseScroll();
 
     const raf = window.requestAnimationFrame(() => {
@@ -41,7 +47,32 @@ export default function ProjectModal({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (event.shiftKey) {
+          if (!active || active === first || !dialogRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !dialogRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -49,13 +80,14 @@ export default function ProjectModal({
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       resumeScroll();
       if (returnFocusTo && document.contains(returnFocusTo)) {
         returnFocusTo.focus();
       }
     };
-  }, [project, onClose, pauseScroll, resumeScroll, returnFocusTo]);
+  }, [project, pauseScroll, resumeScroll, returnFocusTo]);
 
   const currentShot = project
     ? project.screenshots[activeShotIndex] ?? project.screenshots[0]
@@ -70,14 +102,16 @@ export default function ProjectModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0 : 0.14 } }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
-          onClick={onClose}
+          onClick={() => onCloseRef.current()}
           className="fixed inset-0 z-[80] bg-[#0B0A0F]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
         >
           <motion.div
+            ref={dialogRef}
             key={project.id}
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-modal-title"
+            data-lenis-prevent
             initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={
@@ -87,20 +121,20 @@ export default function ProjectModal({
             }
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
+            className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto overscroll-contain rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
           >
-            {/* Header row */}
+            {/* Header row: H3 first, metadata directly below (zero eyebrow) */}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-1">
-                <p className="font-mono text-xs sm:text-sm text-[#B469FF] font-medium">
-                  {project.contextLabel}
-                </p>
                 <h3
                   id="project-modal-title"
                   className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F3F7] leading-tight tracking-[-0.02em]"
                 >
                   {project.title}
                 </h3>
+                <p className="font-mono text-xs sm:text-sm text-[#B469FF] font-medium">
+                  {project.contextLabel}
+                </p>
                 <p className="text-sm sm:text-base text-[#A9A5B8]">{project.roleLine}</p>
               </div>
 

@@ -109,3 +109,26 @@ test("education, skills, achievements, and activities match CV facts", () => {
   const ibm = ACTIVITIES.find((item) => item.verifyUrl);
   assert.equal(ibm?.verifyUrl, "https://www.credly.com/go/B8fmoz89");
 });
+
+test("lifevuww-2.webp alt accurately matches visible dashboard elements", () => {
+  const lifevuww = PROJECTS.find((p) => p.id === "lifevuww");
+  const dashShot = lifevuww?.screenshots.find((s) => s.src.endsWith("lifevuww-2.webp"));
+  assert.ok(dashShot, "lifevuww-2.webp screenshot must exist");
+  assert.doesNotMatch(dashShot.alt, /grafik/i, "alt must not claim a Chart.js graph is visible in this viewport");
+  assert.match(dashShot.alt, /prioritas|kebiasaan/i);
+  assert.match(dashShot.alt, /EXP|level/i);
+  assert.match(dashShot.alt, /streak/i);
+});
+
+test("ProjectModal uses stable onClose ref and ProjectsSection memoizes close handler", () => {
+  const modalSrc = fs.readFileSync(path.join(rootDir, "components", "ProjectModal.tsx"), "utf-8");
+  const sectionSrc = fs.readFileSync(path.join(rootDir, "components", "ProjectsSection.tsx"), "utf-8");
+  assert.match(sectionSrc, /useCallback/, "ProjectsSection should memoize handleClose with useCallback");
+  assert.match(modalSrc, /onCloseRef/, "ProjectModal should store onClose in a ref so scroll-lock effect never tears down on re-render");
+});
+
+test("ProjectImage handles pre-hydration decode failure and renders Indonesian error fallback", () => {
+  const imgSrc = fs.readFileSync(path.join(rootDir, "components", "ProjectImage.tsx"), "utf-8");
+  assert.match(imgSrc, /"error"/, "ProjectImage must track an explicit error status");
+  assert.match(imgSrc, /Gambar gagal dimuat/, "ProjectImage must render an Indonesian fallback message on error");
+});
