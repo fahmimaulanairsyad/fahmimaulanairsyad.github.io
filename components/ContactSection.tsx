@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import BlackCatMascot from "@/components/BlackCatMascot";
-import { PORTFOLIO_OWNER } from "@/data/portfolio";
+import MagneticButton from "@/components/MagneticButton";
+import { CONTACT_CHANNELS, PORTFOLIO_OWNER } from "@/data/portfolio";
 
 type CopyStatus = "idle" | "copied" | "error";
 
@@ -13,6 +14,18 @@ export default function ContactSection() {
   const peekWrapRef = useRef<HTMLDivElement | null>(null);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const timerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  const emailChannel = CONTACT_CHANNELS.find((c) => c.id === "email");
+  const directChannels = CONTACT_CHANNELS.filter((c) => c.id !== "email");
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -22,15 +35,15 @@ export default function ContactSection() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         peekWrapRef.current,
-        { y: 26 },
+        { y: 46 },
         {
           y: 0,
           ease: "none",
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: "top 92%",
-            end: "top 58%",
-            scrub: 0.4,
+            start: "top 95%",
+            end: "bottom bottom",
+            scrub: 0.35,
           },
         }
       );
@@ -39,15 +52,8 @@ export default function ContactSection() {
     return () => ctx.revert();
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-    };
-  }, []);
-
   const handleCopyEmail = async () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    // Optimistic UI update first
     setCopyStatus("copied");
 
     try {
@@ -55,11 +61,16 @@ export default function ContactSection() {
         throw new Error("Clipboard API unavailable");
       }
       await navigator.clipboard.writeText(PORTFOLIO_OWNER.email);
-      timerRef.current = window.setTimeout(() => setCopyStatus("idle"), 2200);
+      if (!isMountedRef.current) return;
+      timerRef.current = window.setTimeout(() => {
+        if (isMountedRef.current) setCopyStatus("idle");
+      }, 2400);
     } catch {
-      // Rollback optimistic state with clear fallback guidance
+      if (!isMountedRef.current) return;
       setCopyStatus("error");
-      timerRef.current = window.setTimeout(() => setCopyStatus("idle"), 4000);
+      timerRef.current = window.setTimeout(() => {
+        if (isMountedRef.current) setCopyStatus("idle");
+      }, 8000);
     }
   };
 
@@ -76,11 +87,11 @@ export default function ContactSection() {
             </p>
           </div>
 
-          {/* Peeking Black Cat paws resting directly on the horizontal divider ledge */}
+          {/* Illustrated Chibi Void Cat peeking seamlessly over the horizontal divider ledge (NO box) */}
           <div className="overflow-hidden self-end shrink-0 -mb-[2px]">
             <div
               ref={peekWrapRef}
-              className="w-[136px] sm:w-[162px]"
+              className="w-[176px] sm:w-[218px]"
               style={{ willChange: "transform" }}
             >
               <BlackCatMascot variant="peek" className="w-full h-auto block" />
@@ -91,28 +102,34 @@ export default function ContactSection() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.14)]">
           {/* Email + Optimistic Copy */}
           <div className="min-w-0 space-y-3 pb-6 border-b border-[rgba(244,243,247,0.12)]">
-            <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">Email</span>
+            <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
+              {emailChannel?.label ?? "Email"}
+            </span>
             <a
-              href={`mailto:${PORTFOLIO_OWNER.email}`}
+              href={emailChannel?.href ?? `mailto:${PORTFOLIO_OWNER.email}`}
               className="block font-display font-bold text-lg sm:text-xl text-[#F4F3F7] hover:text-[#B469FF] transition-colors break-all sm:break-normal"
             >
-              {PORTFOLIO_OWNER.email}
+              {emailChannel?.value ?? PORTFOLIO_OWNER.email}
             </a>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
+              <MagneticButton
+                as="button"
                 type="button"
+                strength={5}
                 onClick={handleCopyEmail}
                 data-copy-status={copyStatus}
-                className="btn-press inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm hover:bg-[#C58AFF] cursor-pointer"
+                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm hover:bg-[#C58AFF] transition-colors cursor-pointer"
               >
                 {copyStatus === "copied" ? "Email Tersalin" : "Salin Email"}
-              </button>
-              <a
-                href={`mailto:${PORTFOLIO_OWNER.email}`}
-                className="btn-press inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm hover:border-[#B469FF] hover:text-[#B469FF]"
+              </MagneticButton>
+              <MagneticButton
+                as="a"
+                strength={4}
+                href={emailChannel?.href ?? `mailto:${PORTFOLIO_OWNER.email}`}
+                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
               >
                 Buka Email
-              </a>
+              </MagneticButton>
             </div>
             <p
               role="status"
@@ -129,45 +146,33 @@ export default function ContactSection() {
             </p>
           </div>
 
-          {/* WhatsApp, GitHub, CV PDF */}
+          {/* WhatsApp, GitHub (from CONTACT_CHANNELS), and CV PDF */}
           <div className="min-w-0 divide-y divide-[rgba(244,243,247,0.12)] border-b border-[rgba(244,243,247,0.12)]">
-            <div className="pb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
-                  WhatsApp
-                </span>
-                <span className="font-display font-bold text-lg text-[#F4F3F7]">
-                  {PORTFOLIO_OWNER.phoneDisplay}
-                </span>
-              </div>
-              <a
-                href={PORTFOLIO_OWNER.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-press inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
+            {directChannels.map((channel, idx) => (
+              <div
+                key={channel.id}
+                className={`${idx === 0 ? "pb-5" : "py-5"} flex flex-wrap items-center justify-between gap-3`}
               >
-                Chat WhatsApp
-              </a>
-            </div>
-
-            <div className="py-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
-                  GitHub
-                </span>
-                <span className="font-display font-bold text-lg text-[#F4F3F7] break-all">
-                  github.com/fahmimaulanairsyad
-                </span>
+                <div className="min-w-0">
+                  <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
+                    {channel.label}
+                  </span>
+                  <span className="font-display font-bold text-lg text-[#F4F3F7] break-all">
+                    {channel.value}
+                  </span>
+                </div>
+                <MagneticButton
+                  as="a"
+                  strength={4}
+                  href={channel.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
+                >
+                  {channel.id === "whatsapp" ? "Chat WhatsApp" : `Buka ${channel.label}`}
+                </MagneticButton>
               </div>
-              <a
-                href={PORTFOLIO_OWNER.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-press inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
-              >
-                Buka GitHub
-              </a>
-            </div>
+            ))}
 
             <div className="py-5 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -178,14 +183,16 @@ export default function ContactSection() {
                   CV 1 Halaman (PDF)
                 </span>
               </div>
-              <a
+              <MagneticButton
+                as="a"
+                strength={4}
                 href={PORTFOLIO_OWNER.cvPdfPath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-press inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
+                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
               >
                 Unduh CV PDF
-              </a>
+              </MagneticButton>
             </div>
           </div>
         </div>

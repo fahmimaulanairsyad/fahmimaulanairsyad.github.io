@@ -67,7 +67,7 @@ export const SITE_META = {
 
 export const PORTFOLIO_OWNER = {
   name: "Fahmi Maulana Irsyad",
-  shortName: "Fahmi Irsyad",
+  shortName: "Fahmi Maulana Irsyad",
   email: "fahmimaulanairsyad230705@gmail.com",
   phoneDisplay: "0858-4292-5376",
   whatsappUrl: "https://wa.me/6285842925376",
@@ -85,11 +85,12 @@ export const NAV_LINKS = [
 ] as const;
 
 export const HERO_CONTENT = {
-  headline: "Mengembangkan web, database, dan otomasi sistem.",
+  headlineLines: ["Mengembangkan", "web, database,", "dan otomasi."],
+  headline: "Mengembangkan web, database, dan otomasi.",
   credentialLine:
-    "Fahmi Maulana Irsyad, mahasiswa D4 Teknologi Rekayasa Internet PENS Surabaya (IPK 3.54/4.00) dan Finalis Top 10 Nasional HoloDev HOLOGY 9.0 UB.",
-  summary:
-    "Berpengalaman memimpin alur proyek perangkat lunak sebagai Product Owner, aktif mengikuti kompetisi pengembangan aplikasi, serta memanfaatkan AI Agent workflows secara terarah untuk merancang, menguji, dan menyelesaikan masalah teknis.",
+    "Fahmi Maulana Irsyad, mahasiswa D4 TRI PENS Surabaya (IPK 3.54/4.00) dan Finalis Top 10 Nasional HOLOGY 9.0 UB.",
+  profileBio:
+    "Mahasiswa D4 Teknologi Rekayasa Internet di PENS dengan fokus pada pengembangan web, integrasi database, dan otomasi sistem. Berpengalaman memimpin alur proyek perangkat lunak sebagai Product Owner, aktif mengikuti perlombaan, serta memanfaatkan AI Agent workflows secara terarah untuk merancang, menguji, dan menyelesaikan masalah teknis.",
   primaryCta: "Lihat Proyek",
   secondaryCta: "Unduh CV",
   portraitAlt: "Foto Fahmi Maulana Irsyad mengenakan kemeja DTE PENS",

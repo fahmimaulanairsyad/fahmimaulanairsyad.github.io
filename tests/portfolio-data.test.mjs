@@ -23,6 +23,7 @@ import {
 
 test("owner contact details match CV 1:1 with exact email spelling", () => {
   assert.equal(PORTFOLIO_OWNER.name, "Fahmi Maulana Irsyad");
+  assert.equal(PORTFOLIO_OWNER.shortName, "Fahmi Maulana Irsyad");
   assert.equal(PORTFOLIO_OWNER.email, "fahmimaulanairsyad230705@gmail.com");
   assert.doesNotMatch(PORTFOLIO_OWNER.email, /irstyad/i);
   assert.equal(PORTFOLIO_OWNER.phoneDisplay, "0858-4292-5376");
@@ -81,6 +82,7 @@ test("all serialized copy contains zero interview-trap terms, AI slop tokens, or
 
   assert.doesNotMatch(payload, /\bquiet\b/i, "Forbidden AI-slop word 'quiet' found");
   assert.doesNotMatch(payload, /\breal\b/i, "Forbidden AI-slop word 'real' found");
+  assert.doesNotMatch(payload, /Fahmi Irsyad/, "Shortened wrong name 'Fahmi Irsyad' found; must use full name Fahmi Maulana Irsyad");
   assert.doesNotMatch(payload, /[·•●]/, "Forbidden dot separator found");
   assert.doesNotMatch(payload, /\u2014/, "Forbidden em dash (U+2014) found");
 });
@@ -89,6 +91,8 @@ test("all local CV PDF, portrait, and project screenshot assets exist and are no
   const assetPaths = [
     PORTFOLIO_OWNER.cvPdfPath,
     PORTFOLIO_OWNER.portraitPath,
+    "/images/void-cat-hero.webp",
+    "/images/void-cat-peek.webp",
     ...PROJECTS.flatMap((p) => p.screenshots.map((s) => s.src)),
   ];
 

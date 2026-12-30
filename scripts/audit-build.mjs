@@ -198,6 +198,7 @@ async function run() {
         [/\\breal\\b/i, "AI-slop word 'real'"],
         [/[·•●]/, "Dot separator between words"],
         [/✨/, "Sparkle icon"],
+        [/Fahmi Irsyad/, "Wrong shortened name 'Fahmi Irsyad' (must be Fahmi Maulana Irsyad)"],
         [/\\b(PDO|CSRF|FastAPI|Flask|Next\\.js|Techcomfest|irstyad)\\b/i, "Forbidden interview-trap or typo term"],
       ];
       for (const [rx, label] of forbidden) {
@@ -239,6 +240,17 @@ async function run() {
       // Peeking cat in #kontak must be a keyboard-accessible button
       const peekBtn = document.querySelector('#kontak button[aria-label*="kucing" i]');
       if (!peekBtn) issues.push("Peeking cat in #kontak is not wrapped in an accessible <button>");
+
+      // Hero cat must NOT sit inside a visible bordered card box
+      const catStage = document.querySelector('[data-hero-cat-stage]');
+      if (!catStage) {
+        issues.push("Missing [data-hero-cat-stage]");
+      } else {
+        const st = getComputedStyle(catStage);
+        if (st.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(st.borderTopWidth) > 0) {
+          issues.push("Hero cat stage should merge seamlessly without a card box");
+        }
+      }
 
       // Hero above fold check
       const h1 = document.querySelector("h1");
@@ -321,10 +333,19 @@ async function run() {
       const errorStatus = btn.getAttribute('data-copy-status');
       const liveText = document.querySelector('#kontak [role="status"]')?.innerText.trim() || '';
 
-      return { ok: true, successStatus, successText, errorStatus, liveText };
+      // Case C: navigator.clipboard === undefined -> must rollback cleanly
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      });
+      btn.click();
+      await new Promise(r => setTimeout(r, 80));
+      const undefStatus = btn.getAttribute('data-copy-status');
+
+      return { ok: true, successStatus, successText, errorStatus, undefStatus, liveText };
     })()`);
     console.log("COPY_EMAIL_AUDIT:", JSON.stringify(copyAudit));
-    if (!copyAudit.ok || copyAudit.successStatus !== "copied" || copyAudit.errorStatus !== "error" || !copyAudit.liveText.includes("manual")) {
+    if (!copyAudit.ok || copyAudit.successStatus !== "copied" || copyAudit.errorStatus !== "error" || copyAudit.undefStatus !== "error" || !copyAudit.liveText.includes("manual")) {
       failures.push(`Copy Email optimistic/rollback check failed: ${JSON.stringify(copyAudit)}`);
     }
 
@@ -359,7 +380,7 @@ async function run() {
       const focusTrapped = document.activeElement === firstF;
 
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await new Promise(r => setTimeout(r, 260));
+      await new Promise(r => setTimeout(r, 420));
       const closed = !document.querySelector('[role="dialog"]');
       const focusRestored = document.activeElement === btns[0];
       const htmlOverflowRestored = document.documentElement.style.overflow !== 'hidden';
@@ -404,11 +425,21 @@ async function run() {
       const dlg = document.querySelector('[role="dialog"]');
       if (!dlg) return { ok: false };
       const extHref = dlg.querySelector('a[href^="http"]')?.getAttribute('href') || null;
-      const tabCount = dlg.querySelectorAll('[role="tab"]').length;
-      return { ok: true, extHref, tabCount };
+      const tabs = Array.from(dlg.querySelectorAll('[role="tab"]'));
+      const tabCount = tabs.length;
+      const hasTabpanel = !!dlg.querySelector('[role="tabpanel"]');
+      // Test ArrowRight keyboard tab switch
+      tabs[0]?.focus();
+      tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 80));
+      const secondSelected = tabs[1]?.getAttribute('aria-selected') === 'true';
+      // Switch back to tab 0 for clean modal shot
+      tabs[0]?.click();
+      await new Promise(r => setTimeout(r, 120));
+      return { ok: true, extHref, tabCount, hasTabpanel, secondSelected };
     })()`);
     console.log("LIFEVUWW_MODAL_AUDIT:", JSON.stringify(lvModalCheck));
-    if (!lvModalCheck.ok || lvModalCheck.extHref !== "https://lifevuww.42web.io/?i=1" || lvModalCheck.tabCount < 2) {
+    if (!lvModalCheck.ok || lvModalCheck.extHref !== "https://lifevuww.42web.io/?i=1" || lvModalCheck.tabCount < 2 || !lvModalCheck.hasTabpanel || !lvModalCheck.secondSelected) {
       failures.push(`Lifevuww modal check failed: ${JSON.stringify(lvModalCheck)}`);
     }
     const modalShot = await send("Page.captureScreenshot", { format: "png" });
@@ -474,6 +505,33 @@ async function run() {
       if (vp.shot) {
         const s = await send("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(path.join(shotsDir, vp.shot), Buffer.from(s.data, "base64"));
+      }
+      if (vp.w === 320) {
+        const mobile320Check = await evalVal(`(async () => {
+          const toggle = document.querySelector('header button[aria-controls="mobile-nav-panel"]');
+          if (!toggle) return { ok: false, reason: 'Missing mobile toggle' };
+          toggle.click();
+          await new Promise(r => setTimeout(r, 180));
+          const panelOpen = !!document.getElementById('mobile-nav-panel');
+          const menuOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await new Promise(r => setTimeout(r, 200));
+          const focusBackToToggle = document.activeElement === toggle;
+
+          // Open modal at 320px and verify zero horizontal overflow
+          const detailBtn = Array.from(document.querySelectorAll('#proyek article button')).find(b => b.innerText.trim() === 'Lihat Detail');
+          detailBtn?.click();
+          await new Promise(r => setTimeout(r, 240));
+          const modalOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await new Promise(r => setTimeout(r, 220));
+
+          return { ok: true, panelOpen, menuOverflow, focusBackToToggle, modalOverflow };
+        })()`);
+        console.log("MOBILE_320_INTERACTIVE:", JSON.stringify(mobile320Check));
+        if (!mobile320Check.ok || !mobile320Check.panelOpen || mobile320Check.menuOverflow > 1 || !mobile320Check.focusBackToToggle || mobile320Check.modalOverflow > 1) {
+          failures.push(`Mobile 320px interactive check failed: ${JSON.stringify(mobile320Check)}`);
+        }
       }
     }
 

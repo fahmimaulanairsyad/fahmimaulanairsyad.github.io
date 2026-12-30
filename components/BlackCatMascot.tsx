@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { computePupilOffset } from "@/lib/catEyeMath";
 
 export interface BlackCatMascotProps {
@@ -10,27 +10,49 @@ export interface BlackCatMascotProps {
   interactive?: boolean;
 }
 
-interface EyeSpec {
+interface CalibratedEye {
   cx: number;
   cy: number;
+  clipRx: number;
+  clipRy: number;
+  tiltDeg: number;
   maxRx: number;
   maxRy: number;
 }
 
-const EYE_SPECS: Record<"full" | "peek", { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec }> = {
+const CALIBRATED_SPECS: Record<
+  "full" | "peek",
+  {
+    src: string;
+    vbW: number;
+    vbH: number;
+    left: CalibratedEye;
+    right: CalibratedEye;
+  }
+> = {
   full: {
-    vbW: 220,
-    vbH: 230,
-    left: { cx: 88, cy: 96, maxRx: 5.2, maxRy: 3.6 },
-    right: { cx: 132, cy: 96, maxRx: 5.2, maxRy: 3.6 },
+    src: "/images/void-cat-hero.webp",
+    vbW: 680,
+    vbH: 825,
+    left: { cx: 164.4, cy: 293.8, clipRx: 36, clipRy: 37, tiltDeg: -10, maxRx: 14, maxRy: 13 },
+    right: { cx: 344.0, cy: 326.9, clipRx: 49, clipRy: 36, tiltDeg: 10, maxRx: 18, maxRy: 13 },
   },
   peek: {
-    vbW: 180,
-    vbH: 96,
-    left: { cx: 68, cy: 56, maxRx: 4.8, maxRy: 3.2 },
-    right: { cx: 112, cy: 56, maxRx: 4.8, maxRy: 3.2 },
+    src: "/images/void-cat-peek.webp",
+    vbW: 540,
+    vbH: 448,
+    left: { cx: 164.4, cy: 293.8, clipRx: 36, clipRy: 37, tiltDeg: -10, maxRx: 14, maxRy: 13 },
+    right: { cx: 344.0, cy: 326.9, clipRx: 49, clipRy: 36, tiltDeg: 10, maxRx: 18, maxRy: 13 },
   },
 };
+
+const VOID_SHARDS = [
+  { id: 0, dx: -38, dy: -46, size: 8 },
+  { id: 1, dx: 42, dy: -40, size: 7 },
+  { id: 2, dx: -52, dy: -6, size: 6 },
+  { id: 3, dx: 54, dy: 4, size: 6 },
+  { id: 4, dx: 6, dy: -58, size: 9 },
+];
 
 export default function BlackCatMascot({
   variant,
@@ -41,8 +63,24 @@ export default function BlackCatMascot({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const leftPupilRef = useRef<SVGGElement | null>(null);
   const rightPupilRef = useRef<SVGGElement | null>(null);
+  const blinkTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
   const [reactTick, setReactTick] = useState(0);
   const [isBlinking, setIsBlinking] = useState(false);
+  const [showBurst, setShowBurst] = useState(false);
+
+  // Subtle spring body lean toward cursor on desktop hero
+  const leanXRaw = useMotionValue(0);
+  const leanYRaw = useMotionValue(0);
+  const leanX = useSpring(leanXRaw, { stiffness: 160, damping: 22 });
+  const leanY = useSpring(leanYRaw, { stiffness: 160, damping: 22 });
+
+  useEffect(() => {
+    return () => {
+      if (blinkTimerRef.current) window.clearTimeout(blinkTimerRef.current);
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (variant === "mark") return;
@@ -50,6 +88,8 @@ export default function BlackCatMascot({
     const resetPupils = () => {
       if (leftPupilRef.current) leftPupilRef.current.style.transform = "translate(0px, 0px)";
       if (rightPupilRef.current) rightPupilRef.current.style.transform = "translate(0px, 0px)";
+      leanXRaw.set(0);
+      leanYRaw.set(0);
     };
 
     if (prefersReducedMotion) {
@@ -57,7 +97,7 @@ export default function BlackCatMascot({
       return;
     }
 
-    const spec = EYE_SPECS[variant];
+    const spec = CALIBRATED_SPECS[variant];
     let rafId = 0;
     let pointerX = 0;
     let pointerY = 0;
@@ -84,7 +124,7 @@ export default function BlackCatMascot({
         leftScreenY,
         spec.left.maxRx,
         spec.left.maxRy,
-        210
+        240
       );
       const rightOffset = computePupilOffset(
         pointerX,
@@ -93,7 +133,7 @@ export default function BlackCatMascot({
         rightScreenY,
         spec.right.maxRx,
         spec.right.maxRy,
-        210
+        240
       );
 
       if (leftPupilRef.current) {
@@ -101,6 +141,15 @@ export default function BlackCatMascot({
       }
       if (rightPupilRef.current) {
         rightPupilRef.current.style.transform = `translate(${rightOffset.x}px, ${rightOffset.y}px)`;
+      }
+
+      if (variant === "full") {
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const normX = Math.max(-1, Math.min(1, (pointerX - cx) / 500));
+        const normY = Math.max(-1, Math.min(1, (pointerY - cy) / 500));
+        leanXRaw.set(normX * 5);
+        leanYRaw.set(normY * 4);
       }
     };
 
@@ -118,308 +167,259 @@ export default function BlackCatMascot({
       window.removeEventListener("pointermove", onPointerMove);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [variant, prefersReducedMotion]);
+  }, [variant, prefersReducedMotion, leanXRaw, leanYRaw]);
 
   const handleCatTap = () => {
     if (!interactive || prefersReducedMotion || variant === "mark") return;
+    if (blinkTimerRef.current) window.clearTimeout(blinkTimerRef.current);
+    if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+
     setReactTick((n) => n + 1);
     setIsBlinking(true);
-    window.setTimeout(() => setIsBlinking(false), 170);
+    setShowBurst(true);
+
+    blinkTimerRef.current = window.setTimeout(() => {
+      setIsBlinking(false);
+    }, 185);
+    burstTimerRef.current = window.setTimeout(() => {
+      setShowBurst(false);
+    }, 460);
   };
 
   if (variant === "mark") {
     return (
       <svg
-        viewBox="0 0 40 40"
+        viewBox="0 0 64 64"
         width="30"
         height="30"
         aria-hidden="true"
         className={className}
       >
         <path
-          d="M9 8 L16 15 L24 15 L31 8 L33 24 C33 31 27.5 35 20 35 C12.5 35 7 31 7 24 Z"
-          fill="#171522"
-          stroke="#F4F3F7"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <polygon points="11.5,13 14.5,16 11,18" fill="#B469FF" />
-        <polygon points="28.5,13 25.5,16 29,18" fill="#B469FF" />
-        <circle cx="15.5" cy="23.5" r="3" fill="#F4F3F7" />
-        <circle cx="24.5" cy="23.5" r="3" fill="#F4F3F7" />
-        <ellipse cx="15.5" cy="23.5" rx="1.2" ry="2.2" fill="#0B0A0F" />
-        <ellipse cx="24.5" cy="23.5" rx="1.2" ry="2.2" fill="#0B0A0F" />
-        <path
-          d="M18.6 28.5 L20 29.8 L21.4 28.5"
-          fill="none"
+          d="M13 15 L24 22 L30 19 L34 22 L49 11 L52 30 L56 34 L50 40 C49 50 41 55 31 55 C21 55 13 49 12 39 L8 35 L13 31 Z"
+          fill="#12101B"
           stroke="#B469FF"
-          strokeWidth="1.8"
-          strokeLinecap="round"
+          strokeWidth="2.4"
           strokeLinejoin="round"
         />
+        <polygon points="17,20 22,25 16,28" fill="#B469FF" />
+        <polygon points="46,18 41,24 47,27" fill="#B469FF" />
+        <ellipse cx="24" cy="36" rx="5.4" ry="4.7" transform="rotate(-8 24 36)" fill="#F4F3F7" />
+        <ellipse cx="40" cy="35" rx="5.4" ry="4.7" transform="rotate(6 40 35)" fill="#F4F3F7" />
+        <ellipse cx="24.4" cy="36" rx="2.1" ry="3.5" fill="#0B0A0F" />
+        <ellipse cx="40.4" cy="35" rx="2.1" ry="3.5" fill="#0B0A0F" />
+        <circle cx="25.3" cy="34.5" r="1.1" fill="#B469FF" />
+        <circle cx="41.3" cy="33.5" r="1.1" fill="#B469FF" />
+        <polygon points="32,42 34.5,44.5 32,46.2 29.5,44.5" fill="#B469FF" />
       </svg>
     );
   }
 
-  if (variant === "peek") {
-    const peekSvg = (
-      <svg
-        ref={svgRef}
-        viewBox="0 0 180 96"
-        aria-hidden="true"
-        className="w-full h-auto block select-none"
-      >
-        {/* Head peeking over section divider */}
-        <motion.g
-          key={`peek-head-${reactTick}`}
-          initial={false}
-          animate={
-            reactTick > 0 && !prefersReducedMotion
-              ? { y: [0, -3, 0], rotate: [0, -1.5, 1.5, 0] }
-              : { y: 0, rotate: 0 }
-          }
-          transition={{ duration: 0.34, ease: "easeOut" }}
-          style={{ transformOrigin: "90px 80px" }}
-        >
+  const spec = CALIBRATED_SPECS[variant];
+  const clipLeftId = `void-cat-eye-l-${variant}`;
+  const clipRightId = `void-cat-eye-r-${variant}`;
+
+  const renderVoidEyeLayer = () => (
+    <svg
+      ref={svgRef}
+      viewBox={`0 0 ${spec.vbW} ${spec.vbH}`}
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full pointer-events-none select-none"
+    >
+      <defs>
+        <clipPath id={clipLeftId}>
+          <ellipse
+            cx={spec.left.cx}
+            cy={spec.left.cy}
+            rx={spec.left.clipRx}
+            ry={spec.left.clipRy}
+            transform={`rotate(${spec.left.tiltDeg} ${spec.left.cx} ${spec.left.cy})`}
+          />
+        </clipPath>
+        <clipPath id={clipRightId}>
+          <ellipse
+            cx={spec.right.cx}
+            cy={spec.right.cy}
+            rx={spec.right.clipRx}
+            ry={spec.right.clipRy}
+            transform={`rotate(${spec.right.tiltDeg} ${spec.right.cx} ${spec.right.cy})`}
+          />
+        </clipPath>
+        <radialGradient id={`iris-grad-${variant}`} cx="50%" cy="42%" r="58%">
+          <stop offset="0%" stopColor="#D6A6FF" />
+          <stop offset="52%" stopColor="#9B4DFF" />
+          <stop offset="100%" stopColor="#4A178C" />
+        </radialGradient>
+      </defs>
+
+      {/* Left cosmic void eye pupil tracking */}
+      <g clipPath={`url(#${clipLeftId})`}>
+        <g ref={leftPupilRef} data-pupil="left" style={{ willChange: "transform" }}>
+          <ellipse
+            cx={spec.left.cx}
+            cy={spec.left.cy}
+            rx="21"
+            ry="24"
+            fill={`url(#iris-grad-${variant})`}
+          />
+          <ellipse cx={spec.left.cx} cy={spec.left.cy} rx="8.5" ry="18.5" fill="#09080E" />
+          <circle cx={spec.left.cx - 8} cy={spec.left.cy - 9} r="5.5" fill="#F8F7FC" />
+          <circle cx={spec.left.cx + 7} cy={spec.left.cy + 10} r="2.8" fill="#E3C4FF" />
+        </g>
+        {isBlinking && (
+          <g>
+            <rect
+              x={spec.left.cx - 46}
+              y={spec.left.cy - 44}
+              width="92"
+              height="88"
+              fill="#191625"
+            />
+            <path
+              d={`M ${spec.left.cx - 28} ${spec.left.cy + 6} Q ${spec.left.cx} ${spec.left.cy - 14} ${spec.left.cx + 28} ${spec.left.cy + 4}`}
+              fill="none"
+              stroke="#B469FF"
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+          </g>
+        )}
+      </g>
+
+      {/* Right cosmic void eye pupil tracking */}
+      <g clipPath={`url(#${clipRightId})`}>
+        <g ref={rightPupilRef} data-pupil="right" style={{ willChange: "transform" }}>
+          <ellipse
+            cx={spec.right.cx}
+            cy={spec.right.cy}
+            rx="23.5"
+            ry="24"
+            fill={`url(#iris-grad-${variant})`}
+          />
+          <ellipse cx={spec.right.cx} cy={spec.right.cy} rx="9.5" ry="18.5" fill="#09080E" />
+          <circle cx={spec.right.cx - 9} cy={spec.right.cy - 9} r="5.8" fill="#F8F7FC" />
+          <circle cx={spec.right.cx + 8} cy={spec.right.cy + 10} r="3" fill="#E3C4FF" />
+        </g>
+        {isBlinking && (
+          <g>
+            <rect
+              x={spec.right.cx - 56}
+              y={spec.right.cy - 44}
+              width="112"
+              height="88"
+              fill="#191625"
+            />
+            <path
+              d={`M ${spec.right.cx - 34} ${spec.right.cy + 4} Q ${spec.right.cx} ${spec.right.cy - 14} ${spec.right.cx + 34} ${spec.right.cy + 6}`}
+              fill="none"
+              stroke="#B469FF"
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+          </g>
+        )}
+      </g>
+
+      {/* Matching fuzzy void paws gripping the divider ledge on peek variant */}
+      {variant === "peek" && (
+        <g>
           <path
-            d="M42 16 L64 34 L116 34 L138 16 L142 66 C142 84 128 92 90 92 C52 92 38 84 38 66 Z"
-            fill="#171522"
-            stroke="#F4F3F7"
-            strokeWidth="2.8"
+            d="M 88 448 C 86 418 106 400 132 402 C 156 404 170 422 170 448 Z"
+            fill="#171422"
+            stroke="#09080E"
+            strokeWidth="6"
             strokeLinejoin="round"
           />
-          <polygon points="49,26 60,36 47,42" fill="#B469FF" />
-          <polygon points="131,26 120,36 133,42" fill="#B469FF" />
+          <path
+            d="M 116 420 L 116 444 M 138 418 L 138 444"
+            stroke="#362C4E"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 326 448 C 326 422 340 404 364 402 C 390 400 410 418 408 448 Z"
+            fill="#171422"
+            stroke="#09080E"
+            strokeWidth="6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 358 418 L 358 444 M 380 420 L 380 444"
+            stroke="#362C4E"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
+    </svg>
+  );
 
-          {/* Whiskers */}
-          <path d="M22 60 L37 62 M24 68 L37 67" stroke="#A9A5B8" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M158 60 L143 62 M156 68 L143 67" stroke="#A9A5B8" strokeWidth="1.8" strokeLinecap="round" />
+  const stageContent = (
+    <motion.div
+      key={`void-cat-body-${reactTick}`}
+      style={variant === "full" && !prefersReducedMotion ? { x: leanX, y: leanY } : undefined}
+      initial={false}
+      animate={
+        reactTick > 0 && !prefersReducedMotion
+          ? { y: [0, -10, 0], rotate: [0, -3.5, 2.5, 0] }
+          : { y: 0, rotate: 0 }
+      }
+      whileHover={prefersReducedMotion ? undefined : { scale: 1.03, rotate: variant === "full" ? -1.5 : 0 }}
+      transition={{ type: "spring", stiffness: 320, damping: 20 }}
+      className="relative w-full"
+    >
+      <img
+        src={spec.src}
+        alt=""
+        aria-hidden="true"
+        loading={variant === "full" ? "eager" : "lazy"}
+        decoding="async"
+        fetchPriority={variant === "full" ? "high" : "auto"}
+        className="w-full h-auto block select-none pointer-events-none"
+      />
+      {renderVoidEyeLayer()}
 
-          {/* Eyes */}
-          <ellipse cx="68" cy="56" rx="13" ry="11.5" fill="#F4F3F7" />
-          <ellipse cx="112" cy="56" rx="13" ry="11.5" fill="#F4F3F7" />
+      {/* Micro void-diamond burst on tap/click (transform+opacity only, zero sparkle emoji) */}
+      <AnimatePresence>
+        {showBurst && !prefersReducedMotion && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-[28%] -translate-x-1/2 -translate-y-1/2"
+          >
+            {VOID_SHARDS.map((shard) => (
+              <motion.span
+                key={`${reactTick}-${shard.id}`}
+                initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 45 }}
+                animate={{ opacity: 0, x: shard.dx, y: shard.dy, scale: 1.15, rotate: 135 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.42, ease: "easeOut" }}
+                style={{ width: shard.size, height: shard.size }}
+                className="absolute block bg-[#B469FF]"
+              />
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
 
-          <g ref={leftPupilRef} data-pupil="left" style={{ willChange: "transform" }}>
-            <ellipse cx="68" cy="56" rx="4.4" ry="7.4" fill="#0B0A0F" />
-            <circle cx="69.6" cy="53" r="1.8" fill="#B469FF" />
-          </g>
-          <g ref={rightPupilRef} data-pupil="right" style={{ willChange: "transform" }}>
-            <ellipse cx="112" cy="56" rx="4.4" ry="7.4" fill="#0B0A0F" />
-            <circle cx="113.6" cy="53" r="1.8" fill="#B469FF" />
-          </g>
-
-          {/* Blink lids */}
-          {isBlinking && (
-            <>
-              <ellipse cx="68" cy="56" rx="13.5" ry="12" fill="#171522" />
-              <ellipse cx="112" cy="56" rx="13.5" ry="12" fill="#171522" />
-              <path d="M56 56 Q68 62 80 56" fill="none" stroke="#F4F3F7" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M100 56 Q112 62 124 56" fill="none" stroke="#F4F3F7" strokeWidth="2.4" strokeLinecap="round" />
-            </>
-          )}
-
-          {/* Nose */}
-          <polygon points="90,68 95,73 90,76 85,73" fill="#B469FF" />
-        </motion.g>
-
-        {/* Two small paws gripping the divider line */}
-        <path
-          d="M28 94 C28 83 36 78 46 78 C55 78 60 84 60 94 Z"
-          fill="#171522"
-          stroke="#F4F3F7"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <line x1="40" y1="84" x2="40" y2="93" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
-        <line x1="48" y1="84" x2="48" y2="93" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
-
-        <path
-          d="M120 94 C120 84 125 78 134 78 C144 78 152 83 152 94 Z"
-          fill="#171522"
-          stroke="#F4F3F7"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <line x1="132" y1="84" x2="132" y2="93" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
-        <line x1="140" y1="84" x2="140" y2="93" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    );
-
-    if (!interactive) {
-      return <div className={className}>{peekSvg}</div>;
-    }
-
-    return (
-      <button
-        type="button"
-        onClick={handleCatTap}
-        aria-label="Maskot kucing hitam mengintip. Klik untuk melihat reaksinya."
-        className={`block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-xl ${className}`}
-      >
-        {peekSvg}
-      </button>
-    );
+  if (!interactive) {
+    return <div className={`relative ${className}`}>{stageContent}</div>;
   }
 
-  // variant === "full" (Hero Mascot)
   return (
     <motion.button
       type="button"
       onClick={handleCatTap}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-      aria-label="Maskot Kucing Hitam 2D interaktif. Klik untuk melihat reaksinya."
-      className={`group relative block bg-transparent border-0 p-0 focus-visible:rounded-2xl ${
-        interactive ? "cursor-pointer" : ""
-      } ${className}`}
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+      aria-label={
+        variant === "full"
+          ? "Maskot kucing hitam void 2D interaktif. Klik untuk melihat reaksinya."
+          : "Maskot kucing hitam void mengintip. Klik untuk melihat reaksinya."
+      }
+      className={`group relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
     >
-      <svg
-        ref={svgRef}
-        viewBox="0 0 220 230"
-        className="w-full h-auto block select-none"
-        aria-hidden="true"
-      >
-        {/* Curled tail behind right hip */}
-        <motion.path
-          key={`tail-${reactTick}`}
-          d="M158 194 C186 194 202 175 198 150 C195 133 182 126 174 134 C168 140 172 152 181 153"
-          fill="none"
-          stroke="#F4F3F7"
-          strokeWidth="12"
-          strokeLinecap="round"
-          initial={false}
-          animate={
-            reactTick > 0 && !prefersReducedMotion
-              ? { rotate: [0, 8, -5, 0] }
-              : { rotate: 0 }
-          }
-          transition={{ duration: 0.42, ease: "easeOut" }}
-          style={{ transformOrigin: "158px 194px" }}
-        />
-        <motion.path
-          key={`tail-inner-${reactTick}`}
-          d="M158 194 C186 194 202 175 198 150 C195 133 182 126 174 134 C168 140 172 152 181 153"
-          fill="none"
-          stroke="#171522"
-          strokeWidth="6.5"
-          strokeLinecap="round"
-          initial={false}
-          animate={
-            reactTick > 0 && !prefersReducedMotion
-              ? { rotate: [0, 8, -5, 0] }
-              : { rotate: 0 }
-          }
-          transition={{ duration: 0.42, ease: "easeOut" }}
-          style={{ transformOrigin: "158px 194px" }}
-        />
-
-        {/* Seated body */}
-        <path
-          d="M66 138 C58 164 56 194 64 208 L156 208 C164 194 162 164 154 138 Z"
-          fill="#171522"
-          stroke="#F4F3F7"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-
-        {/* Subtle geometric collar + Ungu Kristal diamond charm (original Yve color nod) */}
-        <path
-          d="M78 144 Q110 156 142 144"
-          fill="none"
-          stroke="#F4F3F7"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <polygon
-          points="110,150 118,162 110,174 102,162"
-          fill="#B469FF"
-          stroke="#0B0A0F"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-
-        {/* Front paws neatly seated */}
-        <path
-          d="M78 208 C78 194 86 188 94 188 C102 188 106 195 106 208 Z"
-          fill="#171522"
-          stroke="#F4F3F7"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M114 208 C114 195 118 188 126 188 C134 188 142 194 142 208 Z"
-          fill="#171522"
-          stroke="#F4F3F7"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <line x1="90" y1="196" x2="90" y2="207" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
-        <line x1="130" y1="196" x2="130" y2="207" stroke="#A9A5B8" strokeWidth="1.6" strokeLinecap="round" />
-
-        {/* Head & ears */}
-        <motion.g
-          key={`head-${reactTick}`}
-          initial={false}
-          animate={
-            reactTick > 0 && !prefersReducedMotion
-              ? { y: [0, -4, 0], rotate: [0, -2.5, 2, 0] }
-              : { y: 0, rotate: 0 }
-          }
-          transition={{ duration: 0.36, ease: "easeOut" }}
-          style={{ transformOrigin: "110px 128px" }}
-        >
-          {/* Head silhouette */}
-          <path
-            d="M54 32 L82 58 L138 58 L166 32 L170 96 C170 128 147 146 110 146 C73 146 50 128 50 96 Z"
-            fill="#171522"
-            stroke="#F4F3F7"
-            strokeWidth="3"
-            strokeLinejoin="round"
-          />
-
-          {/* Ungu Kristal inner ear triangles */}
-          <polygon points="62,46 77,60 60,68" fill="#B469FF" />
-          <polygon points="158,46 143,60 160,68" fill="#B469FF" />
-
-          {/* Cheek whiskers */}
-          <path d="M28 102 L48 105 M30 113 L48 112" stroke="#A9A5B8" strokeWidth="2" strokeLinecap="round" />
-          <path d="M192 102 L172 105 M190 113 L172 112" stroke="#A9A5B8" strokeWidth="2" strokeLinecap="round" />
-
-          {/* Crisp white eye sclera */}
-          <ellipse cx="88" cy="96" rx="15" ry="13.5" fill="#F4F3F7" />
-          <ellipse cx="132" cy="96" rx="15" ry="13.5" fill="#F4F3F7" />
-
-          {/* Tracking pupils (moved via direct DOM rAF, zero React re-render) */}
-          <g ref={leftPupilRef} data-pupil="left" style={{ willChange: "transform" }}>
-            <ellipse cx="88" cy="96" rx="5.2" ry="8.8" fill="#0B0A0F" />
-            <circle cx="90" cy="92.5" r="2.1" fill="#B469FF" />
-          </g>
-          <g ref={rightPupilRef} data-pupil="right" style={{ willChange: "transform" }}>
-            <ellipse cx="132" cy="96" rx="5.2" ry="8.8" fill="#0B0A0F" />
-            <circle cx="134" cy="92.5" r="2.1" fill="#B469FF" />
-          </g>
-
-          {/* Deliberate click/tap blink lids */}
-          {isBlinking && (
-            <>
-              <ellipse cx="88" cy="96" rx="15.5" ry="14" fill="#171522" />
-              <ellipse cx="132" cy="96" rx="15.5" ry="14" fill="#171522" />
-              <path d="M74 96 Q88 103 102 96" fill="none" stroke="#F4F3F7" strokeWidth="2.8" strokeLinecap="round" />
-              <path d="M118 96 Q132 103 146 96" fill="none" stroke="#F4F3F7" strokeWidth="2.8" strokeLinecap="round" />
-            </>
-          )}
-
-          {/* Nose & minimal cat mouth */}
-          <polygon points="110,111 116,116 110,120 104,116" fill="#B469FF" />
-          <path
-            d="M101 124 Q106 128 110 123 Q114 128 119 124"
-            fill="none"
-            stroke="#F4F3F7"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </motion.g>
-      </svg>
+      {stageContent}
     </motion.button>
   );
 }

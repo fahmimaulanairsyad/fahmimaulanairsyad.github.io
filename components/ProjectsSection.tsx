@@ -1,11 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion, useReducedMotion } from "motion/react";
 import ProjectImage from "@/components/ProjectImage";
 import ProjectModal from "@/components/ProjectModal";
+import MagneticButton from "@/components/MagneticButton";
 import { PROJECTS, type ProjectItem } from "@/data/portfolio";
 
 export default function ProjectsSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
 
@@ -18,9 +24,41 @@ export default function ProjectsSection() {
     setSelectedProject(null);
   }, []);
 
+  // GSAP ScrollTrigger tactile depth scrub on project visual frames (transform-only, zero opacity fades!)
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>("[data-project-media]").forEach((frame) => {
+        const img = frame.querySelector("img");
+        if (!img) return;
+        gsap.fromTo(
+          img,
+          { scale: 1.07, yPercent: -3.5 },
+          {
+            scale: 1.01,
+            yPercent: 3.5,
+            ease: "none",
+            scrollTrigger: {
+              trigger: frame,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.45,
+            },
+          }
+        );
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
       id="proyek"
+      ref={sectionRef}
       className="py-20 sm:py-24 border-b border-[rgba(244,243,247,0.12)]"
     >
       <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
@@ -44,27 +82,33 @@ export default function ProjectsSection() {
             return (
               <article
                 key={project.id}
-                className="py-12 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
+                className="py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
               >
                 <div
+                  data-project-media
                   className={`${mediaColClass} ${
                     mediaFirst ? "lg:order-1" : "lg:order-2"
                   } min-w-0`}
                 >
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={prefersReducedMotion ? undefined : { y: -4 }}
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
                     onClick={(event) => openProject(project, event.currentTarget)}
                     aria-label={`Buka detail proyek ${project.title}`}
                     className="group block w-full text-left bg-transparent border-0 p-0 cursor-pointer rounded-xl focus-visible:outline-offset-4"
                   >
-                    <ProjectImage
-                      src={coverShot.src}
-                      alt={coverShot.alt}
-                      aspectClass="aspect-[16/10]"
-                      radiusClass="rounded-xl"
-                      hoverZoom
-                    />
-                  </button>
+                    <div className="rounded-xl transition-colors duration-200 ring-1 ring-transparent group-hover:ring-[#B469FF]/55">
+                      <ProjectImage
+                        src={coverShot.src}
+                        alt={coverShot.alt}
+                        aspectClass="aspect-[16/10]"
+                        radiusClass="rounded-xl"
+                        hoverZoom
+                      />
+                    </div>
+                  </motion.button>
                 </div>
 
                 <div
@@ -86,33 +130,39 @@ export default function ProjectsSection() {
 
                   <div className="flex flex-wrap gap-2 pt-1">
                     {project.stack.map((tech) => (
-                      <span
+                      <motion.span
                         key={tech}
-                        className="font-mono text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-[#13121A] border border-[rgba(244,243,247,0.14)] text-[#F4F3F7]"
+                        whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                        className="font-mono text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-[#13121A] border border-[rgba(244,243,247,0.14)] text-[#F4F3F7] hover:border-[#B469FF]/60 transition-colors"
                       >
                         {tech}
-                      </span>
+                      </motion.span>
                     ))}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <button
+                    <MagneticButton
+                      as="button"
                       type="button"
+                      strength={5}
                       onClick={(event) => openProject(project, event.currentTarget)}
-                      className="btn-press inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#13121A] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF] cursor-pointer"
+                      className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#13121A] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF] transition-colors cursor-pointer"
                     >
                       Lihat Detail
-                    </button>
+                    </MagneticButton>
 
                     {project.liveUrl && (
-                      <a
+                      <MagneticButton
+                        as="a"
+                        strength={6}
                         href={project.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-press inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF]"
+                        className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF] transition-colors"
                       >
                         Buka Aplikasi
-                      </a>
+                      </MagneticButton>
                     )}
                   </div>
                 </div>

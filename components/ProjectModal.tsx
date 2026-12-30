@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "@phosphor-icons/react";
 import ProjectImage from "@/components/ProjectImage";
+import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
 import type { ProjectItem } from "@/data/portfolio";
 
@@ -22,6 +23,7 @@ export default function ProjectModal({
   const { pauseScroll, resumeScroll } = useSmoothScroll();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const onCloseRef = useRef(onClose);
   const [activeShotIndex, setActiveShotIndex] = useState(0);
 
@@ -93,6 +95,24 @@ export default function ProjectModal({
     ? project.screenshots[activeShotIndex] ?? project.screenshots[0]
     : null;
 
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number,
+    total: number
+  ) => {
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") nextIdx = (idx + 1) % total;
+    else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + total) % total;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = total - 1;
+
+    if (nextIdx !== null) {
+      event.preventDefault();
+      setActiveShotIndex(nextIdx);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
+
   return (
     <AnimatePresence>
       {project && currentShot && (
@@ -112,14 +132,14 @@ export default function ProjectModal({
             aria-modal="true"
             aria-labelledby="project-modal-title"
             data-lenis-prevent
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.95, y: 14 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={
               prefersReducedMotion
                 ? { opacity: 0, transition: { duration: 0 } }
                 : { opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.14, ease: "easeIn" } }
             }
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            transition={{ type: "spring", stiffness: 360, damping: 28 }}
             onClick={(event) => event.stopPropagation()}
             className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto overscroll-contain rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
           >
@@ -141,23 +161,33 @@ export default function ProjectModal({
               <button
                 ref={closeButtonRef}
                 type="button"
-                onClick={onClose}
+                onClick={() => onCloseRef.current()}
                 aria-label="Tutup detail proyek"
-                className="btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.2)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
+                className="btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.2)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] cursor-pointer"
               >
                 <X size={20} weight="bold" />
               </button>
             </div>
 
-            {/* Concentric inner frame (modal 16px -> inner frame 8px) */}
+            {/* Concentric inner frame (modal 16px -> inner frame 8px) with full ARIA tabpanel */}
             <div className="space-y-3">
-              <ProjectImage
-                src={currentShot.src}
-                alt={currentShot.alt}
-                aspectClass="aspect-[16/10]"
-                radiusClass="rounded-lg"
-                priority
-              />
+              <div
+                id={`modal-panel-${project.id}-${activeShotIndex}`}
+                role={project.screenshots.length > 1 ? "tabpanel" : undefined}
+                aria-labelledby={
+                  project.screenshots.length > 1
+                    ? `modal-tab-${project.id}-${activeShotIndex}`
+                    : undefined
+                }
+              >
+                <ProjectImage
+                  src={currentShot.src}
+                  alt={currentShot.alt}
+                  aspectClass="aspect-[16/10]"
+                  radiusClass="rounded-lg"
+                  priority
+                />
+              </div>
 
               {project.screenshots.length > 1 && (
                 <div
@@ -170,11 +200,18 @@ export default function ProjectModal({
                     return (
                       <button
                         key={shot.src}
+                        ref={(el) => {
+                          tabRefs.current[idx] = el;
+                        }}
+                        id={`modal-tab-${project.id}-${idx}`}
                         type="button"
                         role="tab"
+                        tabIndex={isActive ? 0 : -1}
                         aria-selected={isActive}
+                        aria-controls={`modal-panel-${project.id}-${idx}`}
                         onClick={() => setActiveShotIndex(idx)}
-                        className={`btn-press inline-flex items-center min-h-[44px] px-3.5 rounded-[10px] border text-sm font-medium cursor-pointer ${
+                        onKeyDown={(e) => handleTabKeyDown(e, idx, project.screenshots.length)}
+                        className={`relative btn-press inline-flex items-center min-h-[44px] px-3.5 rounded-[10px] border text-sm font-medium cursor-pointer transition-colors ${
                           isActive
                             ? "border-[#B469FF] bg-[#1B1926] text-[#F4F3F7]"
                             : "border-[rgba(244,243,247,0.14)] bg-transparent text-[#A9A5B8] hover:border-[rgba(244,243,247,0.3)] hover:text-[#F4F3F7]"
@@ -235,22 +272,26 @@ export default function ProjectModal({
 
               <div className="flex flex-wrap items-center gap-3">
                 {project.liveUrl && (
-                  <a
+                  <MagneticButton
+                    as="a"
+                    strength={5}
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-press inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF]"
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF] transition-colors"
                   >
                     Buka Aplikasi
-                  </a>
+                  </MagneticButton>
                 )}
-                <button
+                <MagneticButton
+                  as="button"
                   type="button"
-                  onClick={onClose}
-                  className="btn-press inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF]"
+                  strength={4}
+                  onClick={() => onCloseRef.current()}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF] transition-colors cursor-pointer"
                 >
                   Tutup
-                </button>
+                </MagneticButton>
               </div>
             </div>
           </motion.div>
