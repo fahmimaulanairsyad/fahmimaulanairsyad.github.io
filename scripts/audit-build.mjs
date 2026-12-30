@@ -323,59 +323,78 @@ async function run() {
     const heroShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
 
-    // Capture Projects + Contact desktop screenshots + verify ScrollVoidCat walks down & up on Lenis wheel scroll
+    // Capture Projects + Contact desktop screenshots + verify ScrollVoidCat walks in a zigzag staircase down & up
     const scrollWalkSamples = [];
-    // Scroll down past hero and sample multiple walking stride frames
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: 95,
+        deltaY: 110,
       });
-      await sleep(140);
+      await sleep(130);
       const sample = await evalVal(`(() => {
         const el = document.querySelector('[data-scroll-void-cat]');
         if (!el) return null;
         return {
           frame: el.getAttribute('data-walk-frame'),
           state: el.getAttribute('data-walk-state'),
+          facing: el.getAttribute('data-walk-facing'),
           visible: el.getAttribute('aria-hidden') === 'false',
           transform: el.style.transform,
         };
       })()`);
       scrollWalkSamples.push(sample);
     }
-    // Scroll back up slightly to confirm upward walk state
-    for (let i = 0; i < 3; i++) {
+    // Scroll back up to confirm reverse staircase climb
+    for (let i = 0; i < 4; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: -95,
+        deltaY: -110,
       });
-      await sleep(140);
+      await sleep(130);
       const sample = await evalVal(`(() => {
         const el = document.querySelector('[data-scroll-void-cat]');
         if (!el) return null;
         return {
           frame: el.getAttribute('data-walk-frame'),
           state: el.getAttribute('data-walk-state'),
+          facing: el.getAttribute('data-walk-facing'),
           visible: el.getAttribute('aria-hidden') === 'false',
           transform: el.style.transform,
         };
       })()`);
       scrollWalkSamples.push(sample);
     }
-    const sawWalkVisible = scrollWalkSamples.some((s) => s?.visible);
-    const sawDown = scrollWalkSamples.some((s) => s?.visible && s.state === "down");
-    const sawUp = scrollWalkSamples.some((s) => s?.visible && s.state === "up");
-    const uniqueFrames = new Set(scrollWalkSamples.filter((s) => s?.visible).map((s) => s.frame));
-    console.log("SCROLL_WALK_CAT_AUDIT:", JSON.stringify({ sawWalkVisible, sawDown, sawUp, uniqueFrames: [...uniqueFrames] }));
-    if (!sawWalkVisible || !sawDown || !sawUp || uniqueFrames.size < 2) {
-      failures.push(`ScrollVoidCat failed bi-directional walk verification: ${JSON.stringify(scrollWalkSamples)}`);
+    const visibleSamples = scrollWalkSamples.filter((s) => s?.visible);
+    const sawWalkVisible = visibleSamples.length > 0;
+    const sawDown = visibleSamples.some((s) => s.state === "down");
+    const sawUp = visibleSamples.some((s) => s.state === "up");
+    const uniqueFrames = new Set(visibleSamples.map((s) => s.frame));
+    const uniqueFacings = new Set(visibleSamples.map((s) => s.facing));
+    const xValues = visibleSamples
+      .map((s) => {
+        const m = /translate3d\((-?[\d.]+)px/.exec(s.transform || "");
+        return m ? parseFloat(m[1]) : 0;
+      });
+    const xRange = xValues.length ? Math.max(...xValues) - Math.min(...xValues) : 0;
+    console.log(
+      "SCROLL_WALK_CAT_AUDIT:",
+      JSON.stringify({
+        sawWalkVisible,
+        sawDown,
+        sawUp,
+        uniqueFrames: [...uniqueFrames],
+        uniqueFacings: [...uniqueFacings],
+        xRange: Number(xRange.toFixed(1)),
+      })
+    );
+    if (!sawWalkVisible || !sawDown || !sawUp || uniqueFrames.size < 2 || uniqueFacings.size < 2 || xRange < 12) {
+      failures.push(`ScrollVoidCat failed zigzag staircase verification: ${JSON.stringify(scrollWalkSamples)}`);
     }
 
     await evalVal("window.scrollTo(0, 920)");

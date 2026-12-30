@@ -94,12 +94,20 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Right 5 columns: DTE Portrait with animated Chibi Void Cat perched directly on Fahmi's shoulder (NO box!) */}
+        {/* Right 5 columns: DTE Portrait with asymmetrical Chibi Void Cat lounging ON TOP of the photo box */}
         <div
           data-hero-enter
-          className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end"
+          className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-20 sm:pt-20 lg:pt-14"
         >
           <div className="relative w-full max-w-[300px] sm:max-w-[355px]">
+            {/* Minimalist Chibi Cosmic Void Cat sitting directly ON TOP of the portrait card border (dangling paw overlaps lip) */}
+            <div
+              data-hero-cat-stage
+              className="absolute z-10 w-[56%] right-[5%] bottom-full translate-y-[11%]"
+            >
+              <BlackCatMascot variant="perch" className="w-full" />
+            </div>
+
             <ProjectImage
               src={PORTFOLIO_OWNER.portraitPath}
               alt={HERO_CONTENT.portraitAlt}
@@ -108,14 +116,6 @@ export default function HeroSection() {
               imgClassName="object-cover object-top"
               priority
             />
-
-            {/* Minimalist Chibi Cosmic Void Cat perched directly on Fahmi's left shoulder seam */}
-            <div
-              data-hero-cat-stage
-              className="absolute z-10 w-[35%] right-[4%] top-[24.5%] rotate-[4deg]"
-            >
-              <BlackCatMascot variant="shoulder" className="w-full" />
-            </div>
           </div>
         </div>
       </div>

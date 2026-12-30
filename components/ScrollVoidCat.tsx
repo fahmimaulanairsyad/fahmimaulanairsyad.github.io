@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import BlackCatMascot from "@/components/BlackCatMascot";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
+import { computeZigzagStairPose } from "@/lib/catZigzagMath";
 
 /**
- * Multi-frame chibi void cat scroll companion that walks slowly down/up
- * along the right desktop margin synced directly to Lenis scroll velocity.
+ * Multi-frame chibi void cat scroll companion that walks in a switchback zigzag
+ * staircase pattern (down-left, down-right, and climbs back up in reverse) synced
+ * directly to Lenis scroll.
  */
 export default function ScrollVoidCat() {
   const prefersReducedMotion = useReducedMotion();
@@ -18,6 +20,7 @@ export default function ScrollVoidCat() {
   const [visible, setVisible] = useState(false);
   const [walkFrame, setWalkFrame] = useState<0 | 1 | 2 | 3>(0);
   const [walkState, setWalkState] = useState<"idle" | "down" | "up">("idle");
+  const [facing, setFacing] = useState<"left" | "right">("left");
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -30,18 +33,29 @@ export default function ScrollVoidCat() {
       const shouldShow = scroll > 340 && limit - scroll > 220;
       setVisible((prev) => (prev === shouldShow ? prev : shouldShow));
 
+      // Keep horizontal zigzag amplitude strictly inside the right desktop margin so content is never covered
+      const gutter = Math.max(0, (window.innerWidth - 1160) / 2);
+      const horizontalSpan = Math.min(62, Math.max(28, gutter - 82));
+
+      const pose = computeZigzagStairPose({
+        scroll,
+        progress,
+        velocity,
+        direction,
+        viewportHeight: window.innerHeight,
+        horizontalSpan,
+        flightPx: 360,
+        stepPx: 60,
+      });
+
       if (containerRef.current) {
-        const travelPx = Math.max(0, (window.innerHeight - 230) * Math.min(1, Math.max(0, progress)));
-        containerRef.current.style.transform = `translate3d(0, ${travelPx.toFixed(1)}px, 0)`;
+        containerRef.current.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0)`;
       }
 
-      if (Math.abs(velocity) > 0.1 && direction !== 0) {
-        const nextState = direction === 1 ? "down" : "up";
-        setWalkState((prev) => (prev === nextState ? prev : nextState));
-
-        // Deterministic stride cycle from scroll offset so down steps 0->1->2->3 and up steps 3->2->1->0 cleanly
-        const nextFrame = (Math.floor(Math.max(0, scroll) / 56) % 4) as 0 | 1 | 2 | 3;
-        setWalkFrame((prev) => (prev === nextFrame ? prev : nextFrame));
+      if (pose.state !== "idle") {
+        setWalkState((prev) => (prev === pose.state ? prev : pose.state));
+        setWalkFrame((prev) => (prev === pose.frame ? prev : pose.frame));
+        setFacing((prev) => (prev === pose.facing ? prev : pose.facing));
 
         if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
         idleTimerRef.current = window.setTimeout(() => {
@@ -62,8 +76,9 @@ export default function ScrollVoidCat() {
       data-scroll-void-cat
       data-walk-frame={walkFrame}
       data-walk-state={walkState}
+      data-walk-facing={facing}
       aria-hidden={!visible}
-      className={`hidden xl:block fixed right-4 top-[88px] z-40 w-[94px] transition-opacity duration-300 ${
+      className={`hidden xl:block fixed right-3 top-[88px] z-40 w-[86px] transition-opacity duration-300 ${
         visible ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
       style={{ willChange: "transform" }}
@@ -72,6 +87,7 @@ export default function ScrollVoidCat() {
         variant="walk"
         walkFrame={walkFrame}
         walkState={walkState}
+        facing={facing}
         className="w-full"
       />
     </div>
