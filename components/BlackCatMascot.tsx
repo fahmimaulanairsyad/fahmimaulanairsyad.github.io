@@ -19,20 +19,20 @@ export interface BlackCatMascotProps {
 interface EyeSpec {
   cx: number;
   cy: number;
-  /** Sleek feline tilted eye contour */
-  almondPath: string;
-  /** Crisp dark feline upper lid sweep */
-  lashPath: string;
-  /** Clean closed feline blink arc */
+  /** Fierce narrowed predatory cat-eye contour */
+  eyePath: string;
+  /** Heavy dark furrowed brow/lash sweep */
+  browPath: string;
+  /** Sinister V-slanted closed blink slit */
   blinkPath: string;
-  /** Soulful vertical feline slit-oval pupil radii */
-  pupilRx: number;
-  pupilRy: number;
-  /** Crisp upper-left highlight offset */
-  shineDx: number;
-  shineDy: number;
-  shineR: number;
-  /** Max pupil travel inside iris */
+  /** Needle-sharp tapered vertical predator slit pupil dimensions */
+  slitHalfW: number;
+  slitHalfH: number;
+  /** Thin eerie glint line offset */
+  glintDx: number;
+  glintDy: number;
+  glintR: number;
+  /** Max pupil travel inside eye contour */
   maxRx: number;
   maxRy: number;
 }
@@ -41,114 +41,118 @@ const EYE_SPECS: Record<
   "perch" | "walk" | "peek",
   { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec }
 > = {
-  // 3/4 view facing left toward Hero headline: cute feline slanted eyes (inspired by vibrant purple chibi black cats)
+  // 3/4 stalking predator pose perched ON TOP of Fahmi's photo box
   perch: {
-    vbW: 240,
-    vbH: 174,
+    vbW: 244,
+    vbH: 178,
     left: {
       cx: 60,
-      cy: 75,
-      almondPath: "M 49 71 C 51.5 63.5 65 64 69 74 C 67 83.5 52.5 83.5 49 71 Z",
-      lashPath: "M 46.5 69.5 C 51 61.8 65.5 62.5 70.5 73",
-      blinkPath: "M 49 75.5 C 54.5 71 62.5 71.5 68 75",
-      pupilRx: 4.0,
-      pupilRy: 6.8,
-      shineDx: -2.4,
-      shineDy: -2.8,
-      shineR: 2.3,
-      maxRx: 3.1,
-      maxRy: 2.1,
-    },
-    right: {
-      cx: 96,
-      cy: 73,
-      almondPath: "M 83 73 C 86.5 62 103.5 60.5 108.5 70.5 C 106.5 82 87.5 83.5 83 73 Z",
-      lashPath: "M 81.8 71.5 C 86 60 104.5 58.5 111 69",
-      blinkPath: "M 83.5 74.5 C 90.5 69.5 100.5 69 107.5 73",
-      pupilRx: 4.7,
-      pupilRy: 7.4,
-      shineDx: -2.8,
-      shineDy: -3.0,
-      shineR: 2.6,
-      maxRx: 3.8,
-      maxRy: 2.3,
-    },
-  },
-  // 3/4 walking profile facing left (mirrored via scaleX(-1) when facing === "right")
-  walk: {
-    vbW: 174,
-    vbH: 138,
-    left: {
-      cx: 41,
-      cy: 55,
-      almondPath: "M 33 52.2 C 35 46.5 44.8 46.8 47.8 54.2 C 46.4 61.2 35.8 61.2 33 52.2 Z",
-      lashPath: "M 31.2 51 C 34.8 45 45.2 45.5 48.8 53.4",
-      blinkPath: "M 33.2 55.2 C 37.2 51.8 43.2 52 47.2 54.8",
-      pupilRx: 3.1,
-      pupilRy: 5.2,
-      shineDx: -1.8,
-      shineDy: -2.1,
-      shineR: 1.8,
-      maxRx: 2.4,
-      maxRy: 1.6,
-    },
-    right: {
-      cx: 67.5,
-      cy: 53.5,
-      almondPath: "M 57.5 53.5 C 60.2 45.2 73.5 44 77.2 51.6 C 75.6 60.4 61 61.5 57.5 53.5 Z",
-      lashPath: "M 56.6 52.2 C 60 43.6 74.2 42.5 79.2 50.4",
-      blinkPath: "M 58 54.6 C 63.4 50.6 71 50.2 76.5 53.2",
-      pupilRx: 3.7,
-      pupilRy: 5.7,
-      shineDx: -2.1,
-      shineDy: -2.3,
-      shineR: 2.0,
-      maxRx: 2.9,
+      cy: 76,
+      eyePath: "M 47 68 C 55 69.5 64.5 73 70 79 C 62 84.5 51 80.5 47 68 Z",
+      browPath: "M 44 65.5 C 54 67.5 64.5 71.8 71.5 78.5",
+      blinkPath: "M 47.5 71.5 Q 58.5 76.5 69 78.5",
+      slitHalfW: 2.3,
+      slitHalfH: 7.4,
+      glintDx: -3.2,
+      glintDy: -2.0,
+      glintR: 1.45,
+      maxRx: 3.4,
       maxRy: 1.8,
     },
+    right: {
+      cx: 98,
+      cy: 74,
+      eyePath: "M 83 78.5 C 89.5 70.5 101 66.5 112.5 65.5 C 109.5 79.5 93.5 84.5 83 78.5 Z",
+      browPath: "M 81.5 77.8 C 88.5 68.5 101.5 64.5 115.5 63.5",
+      blinkPath: "M 84 77.5 Q 97.5 74 111.5 69.5",
+      slitHalfW: 2.6,
+      slitHalfH: 8.2,
+      glintDx: -3.6,
+      glintDy: -2.1,
+      glintR: 1.65,
+      maxRx: 4.1,
+      maxRy: 2.0,
+    },
   },
-  // Asymmetrical 3/4 tilted peek over #kontak horizontal ledge
-  peek: {
-    vbW: 224,
-    vbH: 122,
+  // 3/4 sinister prowling walker facing left (mirrored via scaleX(-1) when facing === "right")
+  walk: {
+    vbW: 178,
+    vbH: 140,
     left: {
-      cx: 77,
-      cy: 69,
-      almondPath: "M 65 65.5 C 68 56.5 83.5 57 88 68 C 85.8 78.8 69.5 79 65 65.5 Z",
-      lashPath: "M 62.5 64 C 67.5 54.5 84.5 55.2 89.8 66.8",
-      blinkPath: "M 65.5 70 C 71.5 65 80.5 65.5 87.2 69.5",
-      pupilRx: 4.5,
-      pupilRy: 7.4,
-      shineDx: -2.6,
-      shineDy: -3.0,
-      shineR: 2.6,
-      maxRx: 3.5,
-      maxRy: 2.2,
+      cx: 41,
+      cy: 56,
+      eyePath: "M 32 50.5 C 37.8 51.5 44.5 54 48.2 58.5 C 42.5 62.5 34.8 59.5 32 50.5 Z",
+      browPath: "M 29.8 48.8 C 36.8 50 44.5 53 49.5 58",
+      blinkPath: "M 32.5 53 Q 40 56.5 47.5 58",
+      slitHalfW: 1.8,
+      slitHalfH: 5.5,
+      glintDx: -2.4,
+      glintDy: -1.5,
+      glintR: 1.1,
+      maxRx: 2.5,
+      maxRy: 1.4,
     },
     right: {
-      cx: 120,
-      cy: 65,
-      almondPath: "M 106 65.5 C 110 53.5 128.5 51.5 133.5 62.5 C 131.2 75 111 76.8 106 65.5 Z",
-      lashPath: "M 104.5 64 C 109.5 51.5 129.8 49.5 136.2 60.8",
-      blinkPath: "M 106.5 66.8 C 114 61.2 124.5 60.8 132.5 65",
-      pupilRx: 5.2,
-      pupilRy: 8.0,
-      shineDx: -2.9,
-      shineDy: -3.2,
-      shineR: 2.9,
-      maxRx: 4.1,
-      maxRy: 2.4,
+      cx: 68.5,
+      cy: 54.5,
+      eyePath: "M 57.5 58 C 62 52 70.5 49 79 48.2 C 76.8 58.8 65 62.2 57.5 58 Z",
+      browPath: "M 56.2 57.4 C 61.5 50.5 71 47.5 81.2 46.8",
+      blinkPath: "M 58.2 57.2 Q 68 54.5 78.2 51.2",
+      slitHalfW: 2.0,
+      slitHalfH: 6.1,
+      glintDx: -2.7,
+      glintDy: -1.6,
+      glintR: 1.25,
+      maxRx: 3.1,
+      maxRy: 1.5,
+    },
+  },
+  // Sinister shadow cat lurking over #kontak horizontal divider with claws & fang
+  peek: {
+    vbW: 230,
+    vbH: 126,
+    left: {
+      cx: 77,
+      cy: 71,
+      eyePath: "M 63 62 C 71.8 63.8 82.5 67.8 89 74.5 C 79.8 80.5 67.5 76 63 62 Z",
+      browPath: "M 60 59.5 C 70.8 61.8 82.8 66.2 90.8 73.8",
+      blinkPath: "M 63.8 66 Q 76 71.5 88 73.8",
+      slitHalfW: 2.6,
+      slitHalfH: 8.2,
+      glintDx: -3.5,
+      glintDy: -2.2,
+      glintR: 1.6,
+      maxRx: 3.8,
+      maxRy: 2.0,
+    },
+    right: {
+      cx: 122,
+      cy: 67,
+      eyePath: "M 105.5 72.5 C 112.5 63.5 125.5 59 138.5 57.8 C 135 73.2 117 79 105.5 72.5 Z",
+      browPath: "M 103.5 71.8 C 111.5 61.2 126 56.8 141.5 55.8",
+      blinkPath: "M 106.5 71.5 Q 121.5 67.5 137 62.5",
+      slitHalfW: 2.9,
+      slitHalfH: 9.0,
+      glintDx: -3.9,
+      glintDy: -2.4,
+      glintR: 1.8,
+      maxRx: 4.5,
+      maxRy: 2.2,
     },
   },
 };
 
-const VOID_STARS_BURST = [
-  { id: 0, dx: -24, dy: -30, size: 5.5 },
-  { id: 1, dx: 28, dy: -26, size: 5 },
-  { id: 2, dx: -34, dy: -4, size: 4 },
-  { id: 3, dx: 34, dy: 4, size: 4.5 },
-  { id: 4, dx: 2, dy: -38, size: 6.5 },
+const VOID_SHARDS_BURST = [
+  { id: 0, dx: -26, dy: -32, size: 6 },
+  { id: 1, dx: 30, dy: -28, size: 5.5 },
+  { id: 2, dx: -38, dy: -6, size: 4.5 },
+  { id: 3, dx: 38, dy: 4, size: 5 },
+  { id: 4, dx: 3, dy: -42, size: 7 },
 ];
+
+function buildSlitPath(cx: number, cy: number, halfW: number, halfH: number) {
+  return `M ${cx} ${cy - halfH} Q ${cx + halfW * 1.45} ${cy} ${cx} ${cy + halfH} Q ${cx - halfW * 1.45} ${cy} ${cx} ${cy - halfH} Z`;
+}
 
 export default function BlackCatMascot({
   variant,
@@ -234,7 +238,6 @@ export default function BlackCatMascot({
         220
       );
 
-      // Invert local X offset when SVG is mirrored with scaleX(-1) so eyes still track true screen cursor
       const dirSign = mirrored ? -1 : 1;
 
       if (leftPupilRef.current) {
@@ -274,55 +277,58 @@ export default function BlackCatMascot({
     burstTimerRef.current = window.setTimeout(() => setShowBurst(false), 450);
   };
 
-  // Shared cosmic void-body gradients & PURE crystal-violet feline eyes (zero white lower-sclera bleed!)
+  // Darker shadow-obsidian void palette + piercing incandescent crystal-violet predator eyes
   const renderVoidDefs = (leftEye?: EyeSpec, rightEye?: EyeSpec) => (
     <defs>
-      <radialGradient id={`voidBase-${uid}`} cx="48%" cy="56%" r="74%">
-        <stop offset="0%" stopColor="#2A1268" />
-        <stop offset="44%" stopColor="#130934" />
-        <stop offset="80%" stopColor="#09051A" />
-        <stop offset="100%" stopColor="#05040B" />
+      <radialGradient id={`voidBase-${uid}`} cx="50%" cy="58%" r="72%">
+        <stop offset="0%" stopColor="#240D59" />
+        <stop offset="42%" stopColor="#0E0626" />
+        <stop offset="76%" stopColor="#060312" />
+        <stop offset="100%" stopColor="#030207" />
       </radialGradient>
       <radialGradient id={`voidNebulaViolet-${uid}`} cx="62%" cy="62%" r="48%">
-        <stop offset="0%" stopColor="#C084FC" stopOpacity="0.62" />
-        <stop offset="45%" stopColor="#7C3AED" stopOpacity="0.34" />
-        <stop offset="100%" stopColor="#05040B" stopOpacity="0" />
+        <stop offset="0%" stopColor="#B469FF" stopOpacity="0.62" />
+        <stop offset="46%" stopColor="#6D28D9" stopOpacity="0.34" />
+        <stop offset="100%" stopColor="#030207" stopOpacity="0" />
       </radialGradient>
-      <radialGradient id={`voidNebulaIndigo-${uid}`} cx="32%" cy="38%" r="44%">
-        <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.28" />
-        <stop offset="52%" stopColor="#4338CA" stopOpacity="0.24" />
-        <stop offset="100%" stopColor="#05040B" stopOpacity="0" />
+      <radialGradient id={`voidNebulaIndigo-${uid}`} cx="30%" cy="40%" r="44%">
+        <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.26" />
+        <stop offset="52%" stopColor="#3730A3" stopOpacity="0.26" />
+        <stop offset="100%" stopColor="#030207" stopOpacity="0" />
       </radialGradient>
       <radialGradient id={`voidNebulaPink-${uid}`} cx="78%" cy="76%" r="36%">
-        <stop offset="0%" stopColor="#E879F9" stopOpacity="0.36" />
-        <stop offset="100%" stopColor="#05040B" stopOpacity="0" />
+        <stop offset="0%" stopColor="#E879F9" stopOpacity="0.38" />
+        <stop offset="100%" stopColor="#030207" stopOpacity="0" />
       </radialGradient>
       <radialGradient id={`voidTailGrad-${uid}`} cx="58%" cy="34%" r="72%">
         <stop offset="0%" stopColor="#A855F7" />
-        <stop offset="38%" stopColor="#3B1D8C" />
-        <stop offset="76%" stopColor="#120933" />
-        <stop offset="100%" stopColor="#06040D" />
+        <stop offset="36%" stopColor="#33157D" />
+        <stop offset="74%" stopColor="#0E0626" />
+        <stop offset="100%" stopColor="#030207" />
       </radialGradient>
-      {/* Pure glowing crystal-violet feline iris (NO white sclera gradient!) */}
-      <linearGradient id={`amethystIris-${uid}`} x1="0%" y1="0%" x2="12%" y2="100%">
-        <stop offset="0%" stopColor="#6D28D9" />
-        <stop offset="52%" stopColor="#A855F7" />
-        <stop offset="100%" stopColor="#C084FC" />
-      </linearGradient>
+      {/* Piercing glowing void-predator iris (electric violet-magenta core, zero white human sclera!) */}
+      <radialGradient id={`predatorIris-${uid}`} cx="50%" cy="54%" r="62%">
+        <stop offset="0%" stopColor="#F5D0FE" />
+        <stop offset="48%" stopColor="#C084FC" />
+        <stop offset="100%" stopColor="#6B21A8" />
+      </radialGradient>
+      <filter id={`eyeGlow-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
+        <feDropShadow dx="0" dy="0" stdDeviation="2.2" floodColor="#C084FC" floodOpacity="0.82" />
+      </filter>
       {leftEye && (
         <clipPath id={`eyeClipL-${uid}`}>
-          <path d={leftEye.almondPath} />
+          <path d={leftEye.eyePath} />
         </clipPath>
       )}
       {rightEye && (
         <clipPath id={`eyeClipR-${uid}`}>
-          <path d={rightEye.almondPath} />
+          <path d={rightEye.eyePath} />
         </clipPath>
       )}
     </defs>
   );
 
-  // Sleek vibrant crystal-violet feline eyes with vertical slit-oval pupils and 100%-closed blink
+  // Fierce narrowed glowing predator eyes with razor-thin diamond slit pupils and 100%-closed glare blink
   const renderEyes = (left: EyeSpec, right: EyeSpec) => {
     if (isBlinking) {
       return (
@@ -330,15 +336,15 @@ export default function BlackCatMascot({
           <path
             d={left.blinkPath}
             fill="none"
-            stroke="#D8B4FE"
-            strokeWidth="2.5"
+            stroke="#C084FC"
+            strokeWidth="2.4"
             strokeLinecap="round"
           />
           <path
             d={right.blinkPath}
             fill="none"
-            stroke="#D8B4FE"
-            strokeWidth="2.7"
+            stroke="#C084FC"
+            strokeWidth="2.6"
             strokeLinecap="round"
           />
         </g>
@@ -347,245 +353,241 @@ export default function BlackCatMascot({
 
     return (
       <g>
-        {/* Far eye (left) */}
-        <path d={left.almondPath} fill={`url(#amethystIris-${uid})`} />
+        {/* Far predator eye (left) */}
+        <path
+          d={left.eyePath}
+          fill={`url(#predatorIris-${uid})`}
+          filter={`url(#eyeGlow-${uid})`}
+        />
         <g clipPath={`url(#eyeClipL-${uid})`}>
           <g ref={leftPupilRef} data-pupil="left" style={{ willChange: "transform" }}>
-            <ellipse
-              cx={left.cx}
-              cy={left.cy + 0.3}
-              rx={left.pupilRx}
-              ry={left.pupilRy}
-              fill="#110626"
+            <path
+              d={buildSlitPath(left.cx, left.cy, left.slitHalfW, left.slitHalfH)}
+              fill="#060110"
             />
             <circle
-              cx={left.cx + left.shineDx}
-              cy={left.cy + left.shineDy}
-              r={left.shineR}
-              fill="#FFFFFF"
+              cx={left.cx + left.glintDx}
+              cy={left.cy + left.glintDy}
+              r={left.glintR}
+              fill="#FAF5FF"
+              opacity="0.9"
             />
           </g>
         </g>
         <path
-          d={left.lashPath}
+          d={left.browPath}
           fill="none"
-          stroke="#05030B"
-          strokeWidth="2.4"
+          stroke="#040208"
+          strokeWidth="2.8"
           strokeLinecap="round"
         />
 
-        {/* Near eye (right) */}
-        <path d={right.almondPath} fill={`url(#amethystIris-${uid})`} />
+        {/* Near predator eye (right) */}
+        <path
+          d={right.eyePath}
+          fill={`url(#predatorIris-${uid})`}
+          filter={`url(#eyeGlow-${uid})`}
+        />
         <g clipPath={`url(#eyeClipR-${uid})`}>
           <g ref={rightPupilRef} data-pupil="right" style={{ willChange: "transform" }}>
-            <ellipse
-              cx={right.cx}
-              cy={right.cy + 0.3}
-              rx={right.pupilRx}
-              ry={right.pupilRy}
-              fill="#110626"
+            <path
+              d={buildSlitPath(right.cx, right.cy, right.slitHalfW, right.slitHalfH)}
+              fill="#060110"
             />
             <circle
-              cx={right.cx + right.shineDx}
-              cy={right.cy + right.shineDy}
-              r={right.shineR}
-              fill="#FFFFFF"
+              cx={right.cx + right.glintDx}
+              cy={right.cy + right.glintDy}
+              r={right.glintR}
+              fill="#FAF5FF"
+              opacity="0.92"
             />
           </g>
         </g>
         <path
-          d={right.lashPath}
+          d={right.browPath}
           fill="none"
-          stroke="#05030B"
-          strokeWidth="2.6"
+          stroke="#040208"
+          strokeWidth="3.0"
           strokeLinecap="round"
         />
       </g>
     );
   };
 
-  // Navbar compact asymmetrical chibi cosmic-void mark (pointed feline ears + pure violet cat eyes, zero forehead dot)
+  // Navbar menacing shadow-void cat mark (spiky cheeks, notched ear, narrowed glowing slit eyes, sharp fang)
   if (variant === "mark") {
     return (
       <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" className={className}>
         {renderVoidDefs()}
         <g transform="rotate(-4 32 34)">
           <path
-            d="M14 27 L11 8 L26 19 C31 17.5 36.5 17.5 41 19 L54 7 L51 27 C55 34 54 43 48 49 C43 54 35 56 27 55 C19 54 13 48 11 40 C10 34 11.5 30 14 27 Z"
+            d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z"
             fill={`url(#voidBase-${uid})`}
-            stroke="#3B2378"
-            strokeWidth="1.6"
+            stroke="#5B21B6"
+            strokeWidth="1.5"
             strokeLinejoin="round"
           />
           <path
-            d="M14 27 L11 8 L26 19 C31 17.5 36.5 17.5 41 19 L54 7 L51 27 C55 34 54 43 48 49 C43 54 35 56 27 55 C19 54 13 48 11 40 C10 34 11.5 30 14 27 Z"
+            d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z"
             fill={`url(#voidNebulaViolet-${uid})`}
           />
-          <path d="M16 25 L14.5 13 L23 20 Z" fill="#8B5CF6" opacity="0.82" />
-          <path d="M49 25 L50.5 12.5 L42 20 Z" fill="#C084FC" opacity="0.88" />
-          <circle cx="46" cy="46" r="1.0" fill="#93C5FD" />
-          <path d="M18.5 35.5 C20.2 31.2 26.8 31.5 28.8 36.5 C27.6 41.2 20.4 41.2 18.5 35.5 Z" fill={`url(#amethystIris-${uid})`} />
-          <path d="M35 36 C36.8 30.5 44.8 29.8 47 34.8 C45.8 40.6 37.2 41.2 35 36 Z" fill={`url(#amethystIris-${uid})`} />
-          <ellipse cx="23.8" cy="36.2" rx="2.0" ry="3.6" fill="#110626" />
-          <ellipse cx="41.2" cy="35.4" rx="2.3" ry="3.9" fill="#110626" />
-          <circle cx="22.2" cy="34.2" r="1.3" fill="#FFFFFF" />
-          <circle cx="39.4" cy="33.4" r="1.45" fill="#FFFFFF" />
-          <polygon points="31.5,42.5 33.4,44.2 31.5,45.3 29.6,44.2" fill="#C084FC" />
+          <path d="M15.5 24 L14 15 L22 21 Z" fill="#7C3AED" opacity="0.82" />
+          <path d="M49 24 L51.5 11.5 L42.5 20.5 Z" fill="#C084FC" opacity="0.9" />
+          {/* Piercing slanted glowing eyes with sharp vertical slits */}
+          <path d="M17.5 32.5 C21.8 33.4 26.5 35.2 29 38.2 C24.8 40.8 19.2 38.8 17.5 32.5 Z" fill={`url(#predatorIris-${uid})`} />
+          <path d="M35 38 C38.2 34.2 43.8 32.2 49.2 31.8 C47.6 38.6 40 41 35 38 Z" fill={`url(#predatorIris-${uid})`} />
+          <path d="M23.5 33.5 Q25 36.2 23.5 39 Q22 36.2 23.5 33.5 Z" fill="#060110" />
+          <path d="M42.2 32.8 Q43.8 35.8 42.2 39 Q40.6 35.8 42.2 32.8 Z" fill="#060110" />
+          {/* Crooked smirk + sharp white fang */}
+          <path d="M26.5 46 Q32 48.2 38.5 45.2" fill="none" stroke="#C4B5FD" strokeWidth="1.4" strokeLinecap="round" />
+          <polygon points="34.5,46.6 36.6,46.1 35.8,49.8" fill="#F8F7FC" />
         </g>
       </svg>
     );
   }
 
-  // Variant 1: PERCH (Asymmetrical 3/4 cosmic-void cat lounging ON TOP of Fahmi's portrait photo card!)
-  // Top border of portrait card aligns cleanly at y = 154, with right paw dangling casually over the lip to y = 168.
+  // Variant 1: PERCH (Sinister jagged cosmic-void predator cat crouching ON TOP of Fahmi's portrait photo card!)
+  // Top border of portrait card aligns cleanly at y = 156, with sharp clawed paw hooking over the edge to y = 172.
   if (variant === "perch") {
     const spec = EYE_SPECS.perch;
     const svg = (
       <svg
         ref={svgRef}
-        viewBox="0 0 240 174"
+        viewBox="0 0 244 178"
         aria-hidden="true"
         className="w-full h-auto block select-none overflow-visible"
       >
         {renderVoidDefs(spec.left, spec.right)}
 
-        {/* Flowing asymmetrical cosmic-nebula tail curving lazily up-right */}
+        {/* Jagged whip-like shadowy cosmic tail crackling with void energy */}
         <motion.g
-          animate={prefersReducedMotion ? undefined : { rotate: [0, 4.5, -2.5, 0] }}
-          transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
-          style={{ transformOrigin: "168px 138px" }}
+          animate={prefersReducedMotion ? undefined : { rotate: [0, 5.5, -3.5, 0] }}
+          transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "170px 140px" }}
         >
           <path
-            d="M164 142 C192 144 220 126 226 98 C230 80 222 66 211 69 C215 75 211 81 204 80 C208 94 202 114 168 124 Z"
+            d="M166 144 C194 146 218 128 228 100 L236 94 L228 88 C233 74 228 58 214 58 L220 69 L211 72 L216 82 C210 98 202 116 170 126 Z"
             fill={`url(#voidTailGrad-${uid})`}
-            stroke="#362070"
+            stroke="#5B21B6"
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
           <path
-            d="M164 142 C192 144 220 126 226 98 C230 80 222 66 211 69 C215 75 211 81 204 80 C208 94 202 114 168 124 Z"
+            d="M166 144 C194 146 218 128 228 100 L236 94 L228 88 C233 74 228 58 214 58 L220 69 L211 72 L216 82 C210 98 202 116 170 126 Z"
             fill={`url(#voidNebulaPink-${uid})`}
           />
-          <circle cx="212" cy="90" r="1.5" fill="#FAF5FF" />
-          <circle cx="201" cy="114" r="1.2" fill="#93C5FD" />
-          <circle cx="218" cy="108" r="1.0" fill="#F0ABFC" />
-          <path
-            d="M214 76 L215.2 79.2 L218.4 80.4 L215.2 81.6 L214 84.8 L212.8 81.6 L209.6 80.4 L212.8 79.2 Z"
-            fill="#FAF5FF"
-          />
+          <circle cx="218" cy="88" r="1.4" fill="#FAF5FF" />
+          <circle cx="206" cy="112" r="1.2" fill="#93C5FD" />
+          <polygon points="222,70 225,74 222,78 219,74" fill="#F0ABFC" />
         </motion.g>
 
-        {/* Asymmetrical 3/4 cozy loafing body resting flat on top of photo box edge (y = 154) */}
+        {/* Hunched jagged shadow-cat body resting on photo box edge (y = 156) with spiky dorsal fur */}
         <path
-          d="M62 154 C56 136 62 110 82 100 C104 90 138 88 162 100 C180 110 186 134 176 150 C172 154 162 154 150 154 Z"
+          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
           fill={`url(#voidBase-${uid})`}
-          stroke="#362070"
+          stroke="#4C1D95"
           strokeWidth="1.6"
           strokeLinejoin="round"
         />
         <path
-          d="M62 154 C56 136 62 110 82 100 C104 90 138 88 162 100 C180 110 186 134 176 150 C172 154 162 154 150 154 Z"
+          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
           fill={`url(#voidNebulaViolet-${uid})`}
         />
         <path
-          d="M62 154 C56 136 62 110 82 100 C104 90 138 88 162 100 C180 110 186 134 176 150 C172 154 162 154 150 154 Z"
+          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
           fill={`url(#voidNebulaIndigo-${uid})`}
         />
         <path
-          d="M62 154 C56 136 62 110 82 100 C104 90 138 88 162 100 C180 110 186 134 176 150 C172 154 162 154 150 154 Z"
+          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
           fill={`url(#voidNebulaPink-${uid})`}
         />
 
-        {/* Cosmic stardust specks inside body (zero fish) */}
-        <circle cx="118" cy="124" r="1.6" fill="#FAF5FF" />
-        <circle cx="148" cy="132" r="1.4" fill="#93C5FD" />
-        <circle cx="162" cy="118" r="1.5" fill="#F0ABFC" />
-        <circle cx="132" cy="142" r="1.1" fill="#C4B5FD" />
-        <circle cx="102" cy="136" r="1.0" fill="#E9D5FF" />
-        <path
-          d="M140 112 L141.3 115.6 L144.9 116.9 L141.3 118.2 L140 121.8 L138.7 118.2 L135.1 116.9 L138.7 115.6 Z"
-          fill="#FAF5FF"
-        />
+        {/* Cosmic stardust & void shards inside the shadowed body (zero fish) */}
+        <circle cx="122" cy="126" r="1.5" fill="#FAF5FF" />
+        <circle cx="152" cy="134" r="1.3" fill="#93C5FD" />
+        <circle cx="166" cy="118" r="1.5" fill="#F0ABFC" />
+        <circle cx="136" cy="144" r="1.1" fill="#C4B5FD" />
+        <polygon points="142,110 144.5,114.5 142,119 139.5,114.5" fill="#FAF5FF" />
 
-        {/* Left front paw tucked neatly on top of the box border */}
+        {/* Tucked front shadow paw gripping top edge */}
         <path
-          d="M52 154 C50 144 58 140 68 142 C74 144 76 150 74 154 Z"
-          fill="#12092E"
-          stroke="#3E2580"
+          d="M50 156 C48 146 57 141 68 143 C74 145 76 151 74 156 Z"
+          fill="#0B051E"
+          stroke="#4C1D95"
           strokeWidth="1.5"
           strokeLinejoin="round"
         />
 
-        {/* Right front paw dangling playfully OVER the top lip of Fahmi's portrait card! */}
+        {/* Clawed front shadow paw hooking menacingly OVER the top lip of Fahmi's portrait card! */}
         <path
-          d="M84 142 C82 154 84 167 93 169 C101 170 105 160 103 144 Z"
-          fill="#170C3A"
-          stroke="#462A8F"
+          d="M84 144 C82 154 84 166 93 168 C101 169 106 160 104 146 Z"
+          fill="#0E0626"
+          stroke="#5B21B6"
           strokeWidth="1.6"
           strokeLinejoin="round"
         />
-        <line x1="90" y1="160" x2="90" y2="167" stroke="#7E67B8" strokeWidth="1.3" strokeLinecap="round" />
-        <line x1="96" y1="160" x2="96" y2="167" stroke="#7E67B8" strokeWidth="1.3" strokeLinecap="round" />
+        {/* 3 sharp curved pale-violet claws gripping the frame lip */}
+        <polygon points="86,164 89,165 85,174" fill="#E9D5FF" />
+        <polygon points="92.5,166 95.5,166 93.5,176" fill="#E9D5FF" />
+        <polygon points="99,164 102,163 102,173" fill="#E9D5FF" />
 
-        {/* Asymmetrical 3/4 tilted chibi head with taller pointed feline ears */}
+        {/* Sinister jagged asymmetrical 3/4 shadow-cat head */}
         <motion.g
           key={`pr-head-${reactTick}`}
           initial={false}
           animate={
             reactTick > 0 && !prefersReducedMotion
-              ? { y: [0, -6, 0], rotate: [0, -4.5, 2.5, 0] }
+              ? { y: [0, -6, 0], rotate: [0, -5, 3, 0] }
               : prefersReducedMotion
                 ? { y: 0, rotate: 0 }
                 : { y: [0, -1.6, 0] }
           }
           transition={
             reactTick > 0
-              ? { duration: 0.36, ease: "easeOut" }
-              : { duration: 3.6, repeat: Infinity, ease: "easeInOut" }
+              ? { duration: 0.34, ease: "easeOut" }
+              : { duration: 3.4, repeat: Infinity, ease: "easeInOut" }
           }
-          style={{ transformOrigin: "82px 102px" }}
+          style={{ transformOrigin: "82px 104px" }}
         >
+          {/* Jagged spiky cheek tufts + tall swept-back sharp ears with battle-scar notch on left ear */}
           <path
-            d="M44 54 L36 19 C36 15 41 14 45 18 L63 40 C72 37 82 37 87 33 C89 37 95 37 100 39 L120 11 C124 8 128 11 128 16 L124 52 C131 63 132 78 126 89 C130 91 127 97 121 99 C111 109 94 112 76 111 C57 110 44 101 39 89 C35 77 37 64 44 54 Z"
+            d="M44 56 L32 14 L48 27 L46 31 L63 40 L73 36 L78 39 L88 33 L94 38 L101 38 L125 6 L124 49 L136 56 L129 66 L138 74 L126 84 L132 91 L120 97 C110 108 92 112 75 111 C57 110 44 101 38 90 L30 84 L38 77 L28 70 L38 64 Z"
             fill={`url(#voidBase-${uid})`}
-            stroke="#3E2580"
+            stroke="#5B21B6"
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
           <path
-            d="M44 54 L36 19 C36 15 41 14 45 18 L63 40 C72 37 82 37 87 33 C89 37 95 37 100 39 L120 11 C124 8 128 11 128 16 L124 52 C131 63 132 78 126 89 C130 91 127 97 121 99 C111 109 94 112 76 111 C57 110 44 101 39 89 C35 77 37 64 44 54 Z"
+            d="M44 56 L32 14 L48 27 L46 31 L63 40 L73 36 L78 39 L88 33 L94 38 L101 38 L125 6 L124 49 L136 56 L129 66 L138 74 L126 84 L132 91 L120 97 C110 108 92 112 75 111 C57 110 44 101 38 90 L30 84 L38 77 L28 70 L38 64 Z"
             fill={`url(#voidNebulaViolet-${uid})`}
           />
           <path
-            d="M44 54 L36 19 C36 15 41 14 45 18 L63 40 C72 37 82 37 87 33 C89 37 95 37 100 39 L120 11 C124 8 128 11 128 16 L124 52 C131 63 132 78 126 89 C130 91 127 97 121 99 C111 109 94 112 76 111 C57 110 44 101 39 89 C35 77 37 64 44 54 Z"
+            d="M44 56 L32 14 L48 27 L46 31 L63 40 L73 36 L78 39 L88 33 L94 38 L101 38 L125 6 L124 49 L136 56 L129 66 L138 74 L126 84 L132 91 L120 97 C110 108 92 112 75 111 C57 110 44 101 38 90 L30 84 L38 77 L28 70 L38 64 Z"
             fill={`url(#voidNebulaIndigo-${uid})`}
           />
 
-          {/* Pointed asymmetrical inner ears */}
-          <path d="M46 50 L41.5 25 L57 42 Z" fill="#8B5CF6" opacity="0.82" />
-          <path d="M119 49 L122 20 L105 42 Z" fill="#C084FC" opacity="0.9" />
+          {/* Sharp dark-violet inner ears */}
+          <path d="M46 50 L39 23 L57 42 Z" fill="#7C3AED" opacity="0.76" />
+          <path d="M120 47 L122 17 L106 41 Z" fill="#C084FC" opacity="0.88" />
 
-          {/* Off-center stardust on outer cheek (zero center forehead dot) */}
-          <circle cx="115" cy="90" r="1.2" fill="#93C5FD" />
-          <circle cx="107" cy="48" r="1.0" fill="#FAF5FF" />
+          {/* Off-center faint stardust on dark cheek */}
+          <circle cx="117" cy="90" r="1.1" fill="#93C5FD" />
 
-          {/* Organic asymmetrical whiskers */}
-          <path d="M24 82 L39 84 M27 90 L40 89" stroke="#6E59A8" strokeWidth="1.4" strokeLinecap="round" />
-          <path d="M144 79 L127 82 M142 88 L126 88" stroke="#6E59A8" strokeWidth="1.4" strokeLinecap="round" />
-
-          {/* Pure crystal-violet feline eyes */}
+          {/* Piercing glowing predator slit eyes */}
           {renderEyes(spec.left, spec.right)}
 
-          {/* Tiny lavender nose & subtle cat smile */}
-          <polygon points="75,85.5 78.6,88.4 75,90.4 71.4,88.4" fill="#C084FC" />
+          {/* Tiny sharp obsidian-violet nose */}
+          <polygon points="75,85.5 78.2,87.8 75,89.6 71.8,87.8" fill="#A855F7" />
+
+          {/* Eerie crooked shadow-cat smirk + ONE sharp white fang! */}
           <path
-            d="M69 93.5 Q72.5 96.4 75 92.8 Q77.8 96.4 81.5 93.2"
+            d="M64 95 Q75 99.5 91 93"
             fill="none"
             stroke="#C4B5FD"
-            strokeWidth="1.55"
+            strokeWidth="1.65"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
+          <polygon points="82.5,95.4 86.2,94.2 84.8,101.2" fill="#F8F7FC" />
         </motion.g>
       </svg>
     );
@@ -597,18 +599,18 @@ export default function BlackCatMascot({
         whileHover={prefersReducedMotion ? undefined : { y: -2 }}
         whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
         transition={{ type: "spring", stiffness: 360, damping: 22 }}
-        aria-label="Maskot kucing void chibi di atas bingkai foto. Klik untuk melihat reaksinya."
+        aria-label="Maskot kucing bayangan void di atas bingkai foto. Klik untuk melihat reaksinya."
         className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
       >
         {svg}
         <AnimatePresence>
           {showBurst && !prefersReducedMotion && (
             <div aria-hidden="true" className="pointer-events-none absolute left-[36%] top-[18%] -translate-x-1/2">
-              {VOID_STARS_BURST.map((s) => (
+              {VOID_SHARDS_BURST.map((s) => (
                 <motion.span
                   key={`${reactTick}-${s.id}`}
                   initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 45 }}
-                  animate={{ opacity: 0, x: s.dx, y: s.dy, scale: 1.15, rotate: 135 }}
+                  animate={{ opacity: 0, x: s.dx, y: s.dy, scale: 1.2, rotate: 135 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.42, ease: "easeOut" }}
                   style={{ width: s.size, height: s.size }}
@@ -622,15 +624,15 @@ export default function BlackCatMascot({
     );
   }
 
-  // Variant 2: WALK (Asymmetrical 3/4 cosmic-void staircase walker synced to Lenis zigzag!)
+  // Variant 2: WALK (Sinister stalking shadow-void cat prowling corner-to-corner zigzag across viewport!)
   if (variant === "walk") {
     const spec = EYE_SPECS.walk;
     const isMoving = walkState !== "idle";
     const strideTable = [
-      { bob: 0, flRot: -20, frRot: 18, blRot: 18, brRot: -18, tailDeg: -8 },
-      { bob: -3.8, flRot: -4, frRot: 4, blRot: 4, brRot: -4, tailDeg: 5 },
-      { bob: 0, flRot: 18, frRot: -20, blRot: -18, brRot: 18, tailDeg: 10 },
-      { bob: -3.8, flRot: 4, frRot: -4, blRot: -4, brRot: 4, tailDeg: -3 },
+      { bob: 0, flRot: -22, frRot: 20, blRot: 20, brRot: -20, tailDeg: -10 },
+      { bob: -4.2, flRot: -4, frRot: 4, blRot: 4, brRot: -4, tailDeg: 6 },
+      { bob: 0, flRot: 20, frRot: -22, blRot: -20, brRot: 20, tailDeg: 11 },
+      { bob: -4.2, flRot: 4, frRot: -4, blRot: -4, brRot: 4, tailDeg: -4 },
     ];
     const pose = isMoving
       ? strideTable[walkFrame]
@@ -643,7 +645,7 @@ export default function BlackCatMascot({
         onClick={handleCatTap}
         whileHover={prefersReducedMotion ? undefined : { scale: 1.07 }}
         whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-        aria-label="Kucing void chibi berjalan zigzag mengikuti scroll. Klik untuk menyapa."
+        aria-label="Kucing bayangan void berjalan zigzag melintasi layar. Klik untuk melihat reaksinya."
         className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
       >
         <div
@@ -654,98 +656,89 @@ export default function BlackCatMascot({
         >
           <svg
             ref={svgRef}
-            viewBox="0 0 174 138"
+            viewBox="0 0 178 140"
             aria-hidden="true"
             className="w-full h-auto block select-none overflow-visible"
           >
             {renderVoidDefs(spec.left, spec.right)}
-            <g transform={`translate(0, ${pose.bob}) rotate(${walkTilt} 86 78)`}>
-              {/* Fluffy arched cosmic nebula tail */}
-              <g transform={`rotate(${pose.tailDeg} 126 78)`}>
+            <g transform={`translate(0, ${pose.bob}) rotate(${walkTilt} 88 78)`}>
+              {/* Jagged whip cosmic tail */}
+              <g transform={`rotate(${pose.tailDeg} 128 78)`}>
                 <path
-                  d="M122 82 C144 78 164 58 162 34 C161 25 153 21 146 26 C149 31 144 35 139 34 C142 46 136 64 118 72 Z"
+                  d="M124 84 C146 80 164 60 168 36 L174 30 L166 26 C167 18 160 15 153 20 L156 27 L149 29 C150 44 142 64 122 72 Z"
                   fill={`url(#voidTailGrad-${uid})`}
-                  stroke="#362070"
-                  strokeWidth="1.6"
+                  stroke="#5B21B6"
+                  strokeWidth="1.5"
                   strokeLinejoin="round"
                 />
-                <circle cx="150" cy="46" r="1.4" fill="#FAF5FF" />
-                <circle cx="141" cy="62" r="1.1" fill="#93C5FD" />
-                <circle cx="154" cy="56" r="1.0" fill="#F0ABFC" />
+                <circle cx="156" cy="44" r="1.3" fill="#FAF5FF" />
+                <circle cx="146" cy="60" r="1.1" fill="#F0ABFC" />
               </g>
 
-              {/* Far legs */}
+              {/* Far stalking shadow legs */}
               <g transform={`rotate(${pose.frRot} 66 96)`}>
-                <rect x="60" y="94" width="11" height="25" rx="5.5" fill="#0F0726" stroke="#311E63" strokeWidth="1.4" />
+                <path d="M61 94 L71 94 L69 120 L60 119 Z" fill="#080316" stroke="#3B1D8C" strokeWidth="1.3" strokeLinejoin="round" />
               </g>
-              <g transform={`rotate(${pose.brRot} 106 96)`}>
-                <rect x="100" y="94" width="11" height="25" rx="5.5" fill="#0F0726" stroke="#311E63" strokeWidth="1.4" />
+              <g transform={`rotate(${pose.brRot} 108 96)`}>
+                <path d="M103 94 L113 94 L111 120 L102 119 Z" fill="#080316" stroke="#3B1D8C" strokeWidth="1.3" strokeLinejoin="round" />
               </g>
 
-              {/* Sleek plump chibi void torso */}
+              {/* Arching jagged shadow torso with spiky dorsal fur */}
               <path
-                d="M48 76 C49 61 68 58 90 60 C112 62 128 71 128 88 C128 102 113 109 90 109 C64 109 46 99 48 76 Z"
+                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
                 fill={`url(#voidBase-${uid})`}
-                stroke="#3E2580"
+                stroke="#4C1D95"
                 strokeWidth="1.6"
+                strokeLinejoin="round"
               />
               <path
-                d="M48 76 C49 61 68 58 90 60 C112 62 128 71 128 88 C128 102 113 109 90 109 C64 109 46 99 48 76 Z"
+                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
                 fill={`url(#voidNebulaViolet-${uid})`}
               />
               <path
-                d="M48 76 C49 61 68 58 90 60 C112 62 128 71 128 88 C128 102 113 109 90 109 C64 109 46 99 48 76 Z"
+                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
                 fill={`url(#voidNebulaIndigo-${uid})`}
               />
               <path
-                d="M48 76 C49 61 68 58 90 60 C112 62 128 71 128 88 C128 102 113 109 90 109 C64 109 46 99 48 76 Z"
+                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
                 fill={`url(#voidNebulaPink-${uid})`}
               />
 
-              {/* Cosmic stardust inside body */}
-              <circle cx="86" cy="81" r="1.5" fill="#FAF5FF" />
-              <circle cx="105" cy="89" r="1.3" fill="#F0ABFC" />
+              {/* Cosmic shards & stars inside shadow torso */}
+              <circle cx="86" cy="82" r="1.4" fill="#FAF5FF" />
+              <circle cx="107" cy="89" r="1.3" fill="#F0ABFC" />
               <circle cx="72" cy="93" r="1.1" fill="#93C5FD" />
-              <path
-                d="M96 72 L97.1 75 L100.1 76.1 L97.1 77.2 L96 80.2 L94.9 77.2 L91.9 76.1 L94.9 75 Z"
-                fill="#FAF5FF"
-              />
+              <polygon points="97,71 99,74.5 97,78 95,74.5" fill="#FAF5FF" />
 
-              {/* Near legs */}
+              {/* Near stalking shadow legs with sharp paw tips */}
               <g transform={`rotate(${pose.flRot} 58 97)`}>
-                <rect x="52" y="95" width="12" height="26" rx="6" fill="#180C3D" stroke="#462A8F" strokeWidth="1.5" />
+                <path d="M52 95 L63 95 L60 122 L51 121 Z" fill="#10062B" stroke="#5B21B6" strokeWidth="1.4" strokeLinejoin="round" />
               </g>
-              <g transform={`rotate(${pose.blRot} 98 97)`}>
-                <rect x="92" y="95" width="12" height="26" rx="6" fill="#180C3D" stroke="#462A8F" strokeWidth="1.5" />
+              <g transform={`rotate(${pose.blRot} 100 97)`}>
+                <path d="M94 95 L105 95 L102 122 L93 121 Z" fill="#10062B" stroke="#5B21B6" strokeWidth="1.4" strokeLinejoin="round" />
               </g>
 
-              {/* Asymmetrical 3/4 chibi head with pointed feline ears */}
+              {/* Jagged menacing 3/4 stalking head */}
               <g>
                 <path
-                  d="M28 38 L22 13 C22 10 26 9 29 12 L43 29 C51 26.5 59.5 26.5 67 28.5 L82 9 C85 7 88 9 88 13 L85 37 C91 46 91 60 85 70 C78 80 66 84 54 83 C39 83 28 76 24 66 C20 55 22 45 28 38 Z"
+                  d="M28 40 L18 10 L32 20 L31 24 L43 29 L53 26 L67 28 L84 6 L85 36 L94 42 L88 49 L95 56 L86 64 L90 70 L81 74 C74 82 62 84 52 83 C38 82 28 76 24 67 L17 62 L23 56 L15 50 L24 46 Z"
                   fill={`url(#voidBase-${uid})`}
-                  stroke="#3E2580"
-                  strokeWidth="1.6"
+                  stroke="#5B21B6"
+                  strokeWidth="1.5"
                   strokeLinejoin="round"
                 />
                 <path
-                  d="M28 38 L22 13 C22 10 26 9 29 12 L43 29 C51 26.5 59.5 26.5 67 28.5 L82 9 C85 7 88 9 88 13 L85 37 C91 46 91 60 85 70 C78 80 66 84 54 83 C39 83 28 76 24 66 C20 55 22 45 28 38 Z"
+                  d="M28 40 L18 10 L32 20 L31 24 L43 29 L53 26 L67 28 L84 6 L85 36 L94 42 L88 49 L95 56 L86 64 L90 70 L81 74 C74 82 62 84 52 83 C38 82 28 76 24 67 L17 62 L23 56 L15 50 L24 46 Z"
                   fill={`url(#voidNebulaViolet-${uid})`}
                 />
-                <path d="M29.5 35.5 L26.5 18 L38.5 31 Z" fill="#8B5CF6" opacity="0.82" />
-                <path d="M81 35 L83.5 16 L71 30.5 Z" fill="#C084FC" opacity="0.9" />
-                <path d="M13 60 L24 61 M15 66 L25 65" stroke="#6E59A8" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M29 36 L24.5 17 L38 30.5 Z" fill="#7C3AED" opacity="0.8" />
+                <path d="M81 34 L82.5 15 L71 30 Z" fill="#C084FC" opacity="0.9" />
 
                 {renderEyes(spec.left, spec.right)}
 
-                <polygon points="52.5,62 55.6,64.6 52.5,66.2 49.4,64.6" fill="#C084FC" />
-                <path
-                  d="M47.5 69 Q50.5 71.4 52.5 68.5 Q54.6 71.4 57.5 68.8"
-                  fill="none"
-                  stroke="#C4B5FD"
-                  strokeWidth="1.35"
-                  strokeLinecap="round"
-                />
+                <polygon points="52.5,63 55.2,65 52.5,66.4 49.8,65" fill="#A855F7" />
+                <path d="M44.5 70 Q52.5 73.2 63.5 68.5" fill="none" stroke="#C4B5FD" strokeWidth="1.35" strokeLinecap="round" />
+                <polygon points="57.2,70.5 60,69.6 59,74.8" fill="#F8F7FC" />
               </g>
             </g>
           </svg>
@@ -754,109 +747,107 @@ export default function BlackCatMascot({
     );
   }
 
-  // Variant 3: PEEK (Asymmetrical tilted chibi head + pointed feline ears + uneven paws + peeking nebula tail)
+  // Variant 3: PEEK (Sinister shadow-void cat lurking over #kontak divider with sharp claws, fang & whip tail)
   const spec = EYE_SPECS.peek;
   const peekSvg = (
     <svg
       ref={svgRef}
-      viewBox="0 0 224 122"
+      viewBox="0 0 230 126"
       aria-hidden="true"
       className="w-full h-auto block select-none"
     >
       {renderVoidDefs(spec.left, spec.right)}
 
-      {/* Curled cosmic tail tip peeking playfully up on the far right */}
+      {/* Jagged whip-like cosmic tail tip rising menacingly on the right */}
       <motion.g
-        animate={prefersReducedMotion ? undefined : { rotate: [0, 5, -3, 0] }}
-        transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
-        style={{ transformOrigin: "190px 120px" }}
+        animate={prefersReducedMotion ? undefined : { rotate: [0, 6, -4, 0] }}
+        transition={{ duration: 4.0, repeat: Infinity, ease: "easeInOut" }}
+        style={{ transformOrigin: "194px 124px" }}
       >
         <path
-          d="M178 121 C182 98 196 78 209 78 C216 78 218 86 212 90 C206 94 202 106 198 121 Z"
+          d="M180 125 C185 100 198 80 212 76 L222 72 L214 84 L220 90 C212 96 206 108 202 125 Z"
           fill={`url(#voidTailGrad-${uid})`}
-          stroke="#3E2580"
+          stroke="#5B21B6"
           strokeWidth="1.7"
           strokeLinejoin="round"
         />
-        <circle cx="204" cy="92" r="1.4" fill="#FAF5FF" />
-        <circle cx="195" cy="106" r="1.1" fill="#F0ABFC" />
+        <circle cx="206" cy="94" r="1.4" fill="#FAF5FF" />
+        <circle cx="198" cy="109" r="1.1" fill="#F0ABFC" />
       </motion.g>
 
-      {/* Asymmetrical tilted chibi void head peeking over the ledge */}
+      {/* Sinister jagged head lurking over the divider */}
       <motion.g
         key={`pk-head-${reactTick}`}
         initial={false}
         animate={
           reactTick > 0 && !prefersReducedMotion
-            ? { y: [0, -5, 0], rotate: [0, -3, 2, 0] }
+            ? { y: [0, -5, 0], rotate: [0, -3.5, 2.5, 0] }
             : { y: 0, rotate: 0 }
         }
-        transition={{ duration: 0.36, ease: "easeOut" }}
-        style={{ transformOrigin: "102px 108px" }}
+        transition={{ duration: 0.34, ease: "easeOut" }}
+        style={{ transformOrigin: "102px 112px" }}
       >
         <path
-          d="M48 52 L39 14 C39 10 44 9 49 13 L71 37 C82 32 94 31 101 26 C104 31 112 31 120 32 L144 4 C148 1 153 4 153 10 L150 46 C160 60 161 82 152 102 C142 114 123 119 101 119 C78 119 58 113 48 100 C38 84 39 64 48 52 Z"
+          d="M48 54 L34 10 L53 26 L51 31 L71 38 L84 32 L90 36 L102 28 L108 34 L120 33 L150 2 L149 46 L163 54 L155 66 L166 76 L154 88 L160 97 L148 106 C138 117 120 122 100 122 C77 122 57 116 46 102 L36 94 L45 86 L34 78 L44 70 Z"
           fill={`url(#voidBase-${uid})`}
-          stroke="#3E2580"
-          strokeWidth="1.9"
+          stroke="#5B21B6"
+          strokeWidth="1.8"
           strokeLinejoin="round"
         />
         <path
-          d="M48 52 L39 14 C39 10 44 9 49 13 L71 37 C82 32 94 31 101 26 C104 31 112 31 120 32 L144 4 C148 1 153 4 153 10 L150 46 C160 60 161 82 152 102 C142 114 123 119 101 119 C78 119 58 113 48 100 C38 84 39 64 48 52 Z"
+          d="M48 54 L34 10 L53 26 L51 31 L71 38 L84 32 L90 36 L102 28 L108 34 L120 33 L150 2 L149 46 L163 54 L155 66 L166 76 L154 88 L160 97 L148 106 C138 117 120 122 100 122 C77 122 57 116 46 102 L36 94 L45 86 L34 78 L44 70 Z"
           fill={`url(#voidNebulaViolet-${uid})`}
         />
         <path
-          d="M48 52 L39 14 C39 10 44 9 49 13 L71 37 C82 32 94 31 101 26 C104 31 112 31 120 32 L144 4 C148 1 153 4 153 10 L150 46 C160 60 161 82 152 102 C142 114 123 119 101 119 C78 119 58 113 48 100 C38 84 39 64 48 52 Z"
+          d="M48 54 L34 10 L53 26 L51 31 L71 38 L84 32 L90 36 L102 28 L108 34 L120 33 L150 2 L149 46 L163 54 L155 66 L166 76 L154 88 L160 97 L148 106 C138 117 120 122 100 122 C77 122 57 116 46 102 L36 94 L45 86 L34 78 L44 70 Z"
           fill={`url(#voidNebulaIndigo-${uid})`}
         />
 
-        {/* Pointed asymmetrical inner ears */}
-        <path d="M51 47 L46 21 L65 39 Z" fill="#8B5CF6" opacity="0.82" />
-        <path d="M144 43 L147 14 L127 36 Z" fill="#C084FC" opacity="0.9" />
+        {/* Sharp inner ears */}
+        <path d="M51 48 L43 19 L65 39 Z" fill="#7C3AED" opacity="0.78" />
+        <path d="M144 43 L147 13 L127 36 Z" fill="#C084FC" opacity="0.9" />
 
-        {/* Asymmetric stardust on outer cheeks (no center forehead dot) */}
-        <circle cx="140" cy="86" r="1.3" fill="#93C5FD" />
-        <circle cx="62" cy="92" r="1.1" fill="#F0ABFC" />
-        <circle cx="128" cy="44" r="1.0" fill="#FAF5FF" />
+        {/* Faint off-center cosmic dust */}
+        <circle cx="142" cy="90" r="1.2" fill="#93C5FD" />
+        <circle cx="60" cy="96" r="1.1" fill="#F0ABFC" />
 
-        {/* Asymmetrical whiskers */}
-        <path d="M24 76 L43 78 M27 85 L44 84" stroke="#6E59A8" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M174 70 L157 73 M172 80 L156 80" stroke="#6E59A8" strokeWidth="1.6" strokeLinecap="round" />
-
-        {/* Pure crystal-violet feline eyes */}
+        {/* Piercing glowing predator slit eyes */}
         {renderEyes(spec.left, spec.right)}
 
-        {/* Nose & subtle relaxed smile */}
-        <polygon points="97,80 101.6,83.6 97,86.2 92.4,83.6" fill="#C084FC" />
+        {/* Sharp nose + eerie shadow smirk + crisp white fang */}
+        <polygon points="97,81 101,84 97,86.2 93,84" fill="#A855F7" />
         <path
-          d="M90 90 Q94 93.2 97 89.4 Q100.5 93.2 104.5 89.6"
+          d="M84 92.5 Q97 97.5 115 90"
           fill="none"
           stroke="#C4B5FD"
-          strokeWidth="1.7"
+          strokeWidth="1.8"
           strokeLinecap="round"
         />
+        <polygon points="105,92.8 109.2,91.5 107.6,99.5" fill="#F8F7FC" />
       </motion.g>
 
-      {/* Uneven asymmetrical void paws gripping #kontak horizontal divider */}
+      {/* Uneven clawed shadow paws gripping #kontak divider */}
       <path
-        d="M24 121 C24 106 35 100 47 101 C58 102 63 109 63 121 Z"
-        fill="#140A34"
-        stroke="#462A8F"
-        strokeWidth="1.9"
+        d="M22 125 C22 109 34 102 47 103 C58 104 64 111 64 125 Z"
+        fill="#0D0524"
+        stroke="#5B21B6"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <line x1="38" y1="110" x2="38" y2="120" stroke="#7E67B8" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="48" y1="110" x2="48" y2="120" stroke="#7E67B8" strokeWidth="1.5" strokeLinecap="round" />
+      <polygon points="31,116 35,116 32,126" fill="#E9D5FF" />
+      <polygon points="41,115 45,115 43,126" fill="#E9D5FF" />
+      <polygon points="51,116 55,116 54,126" fill="#E9D5FF" />
 
       <path
-        d="M126 121 C126 109 133 102 144 102 C155 102 163 108 163 121 Z"
-        fill="#140A34"
-        stroke="#462A8F"
-        strokeWidth="1.9"
+        d="M128 125 C128 111 135 104 147 104 C159 104 167 110 167 125 Z"
+        fill="#0D0524"
+        stroke="#5B21B6"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <line x1="140" y1="111" x2="140" y2="120" stroke="#7E67B8" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="150" y1="111" x2="150" y2="120" stroke="#7E67B8" strokeWidth="1.5" strokeLinecap="round" />
+      <polygon points="136,116 140,116 138,126" fill="#E9D5FF" />
+      <polygon points="146,115 150,115 148,126" fill="#E9D5FF" />
+      <polygon points="156,116 160,116 159,126" fill="#E9D5FF" />
     </svg>
   );
 
@@ -870,18 +861,18 @@ export default function BlackCatMascot({
       onClick={handleCatTap}
       whileHover={prefersReducedMotion ? undefined : { y: -2 }}
       whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-      aria-label="Maskot kucing void chibi mengintip. Klik untuk melihat reaksinya."
+      aria-label="Maskot kucing bayangan void mengintip. Klik untuk melihat reaksinya."
       className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-xl ${className}`}
     >
       {peekSvg}
       <AnimatePresence>
         {showBurst && !prefersReducedMotion && (
           <div aria-hidden="true" className="pointer-events-none absolute left-[46%] top-[16%] -translate-x-1/2">
-            {VOID_STARS_BURST.map((s) => (
+            {VOID_SHARDS_BURST.map((s) => (
               <motion.span
                 key={`${reactTick}-${s.id}`}
                 initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 45 }}
-                animate={{ opacity: 0, x: s.dx, y: s.dy, scale: 1.15, rotate: 135 }}
+                animate={{ opacity: 0, x: s.dx, y: s.dy, scale: 1.2, rotate: 135 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.42, ease: "easeOut" }}
                 style={{ width: s.size, height: s.size }}

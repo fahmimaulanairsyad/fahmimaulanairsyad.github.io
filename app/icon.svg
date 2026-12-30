@@ -1,33 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <defs>
-    <radialGradient id="voidHeadGrad" cx="46%" cy="56%" r="72%">
-      <stop offset="0%" stop-color="#3B168A"/>
-      <stop offset="48%" stop-color="#130934"/>
-      <stop offset="100%" stop-color="#05040B"/>
+    <radialGradient id="voidHeadGrad" cx="50%" cy="58%" r="72%">
+      <stop offset="0%" stop-color="#240D59"/>
+      <stop offset="44%" stop-color="#0E0626"/>
+      <stop offset="100%" stop-color="#030207"/>
     </radialGradient>
     <radialGradient id="voidNebula" cx="68%" cy="60%" r="48%">
-      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.62"/>
-      <stop offset="100%" stop-color="#05040B" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#B469FF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#030207" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="amethystEye" x1="0%" y1="0%" x2="12%" y2="100%">
-      <stop offset="0%" stop-color="#6D28D9"/>
-      <stop offset="52%" stop-color="#A855F7"/>
-      <stop offset="100%" stop-color="#C084FC"/>
-    </linearGradient>
+    <radialGradient id="predatorIris" cx="50%" cy="54%" r="62%">
+      <stop offset="0%" stop-color="#F5D0FE"/>
+      <stop offset="50%" stop-color="#C084FC"/>
+      <stop offset="100%" stop-color="#6B21A8"/>
+    </radialGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="#0B0A0F"/>
   <g transform="rotate(-4 32 34)">
-    <path d="M14 27 L11 8 L26 19 C31 17.5 36.5 17.5 41 19 L54 7 L51 27 C55 34 54 43 48 49 C43 54 35 56 27 55 C19 54 13 48 11 40 C10 34 11.5 30 14 27 Z" fill="url(#voidHeadGrad)" stroke="#3B2378" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M14 27 L11 8 L26 19 C31 17.5 36.5 17.5 41 19 L54 7 L51 27 C55 34 54 43 48 49 C43 54 35 56 27 55 C19 54 13 48 11 40 C10 34 11.5 30 14 27 Z" fill="url(#voidNebula)"/>
-    <path d="M16 25 L14.5 13 L23 20 Z" fill="#8B5CF6" opacity="0.82"/>
-    <path d="M49 25 L50.5 12.5 L42 20 Z" fill="#C084FC" opacity="0.88"/>
-    <circle cx="46" cy="46" r="1.0" fill="#93C5FD"/>
-    <path d="M18.5 35.5 C20.2 31.2 26.8 31.5 28.8 36.5 C27.6 41.2 20.4 41.2 18.5 35.5 Z" fill="url(#amethystEye)"/>
-    <path d="M35 36 C36.8 30.5 44.8 29.8 47 34.8 C45.8 40.6 37.2 41.2 35 36 Z" fill="url(#amethystEye)"/>
-    <ellipse cx="23.8" cy="36.2" rx="2.0" ry="3.6" fill="#110626"/>
-    <ellipse cx="41.2" cy="35.4" rx="2.3" ry="3.9" fill="#110626"/>
-    <circle cx="22.2" cy="34.2" r="1.3" fill="#FFFFFF"/>
-    <circle cx="39.4" cy="33.4" r="1.45" fill="#FFFFFF"/>
-    <polygon points="31.5,42.5 33.4,44.2 31.5,45.3 29.6,44.2" fill="#C084FC"/>
+    <path d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z" fill="url(#voidHeadGrad)" stroke="#5B21B6" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z" fill="url(#voidNebula)"/>
+    <path d="M15.5 24 L14 15 L22 21 Z" fill="#7C3AED" opacity="0.82"/>
+    <path d="M49 24 L51.5 11.5 L42.5 20.5 Z" fill="#C084FC" opacity="0.9"/>
+    <path d="M17.5 32.5 C21.8 33.4 26.5 35.2 29 38.2 C24.8 40.8 19.2 38.8 17.5 32.5 Z" fill="url(#predatorIris)"/>
+    <path d="M35 38 C38.2 34.2 43.8 32.2 49.2 31.8 C47.6 38.6 40 41 35 38 Z" fill="url(#predatorIris)"/>
+    <path d="M23.5 33.5 Q25 36.2 23.5 39 Q22 36.2 23.5 33.5 Z" fill="#060110"/>
+    <path d="M42.2 32.8 Q43.8 35.8 42.2 39 Q40.6 35.8 42.2 32.8 Z" fill="#060110"/>
+    <path d="M26.5 46 Q32 48.2 38.5 45.2" fill="none" stroke="#C4B5FD" stroke-width="1.4" stroke-linecap="round"/>
+    <polygon points="34.5,46.6 36.6,46.1 35.8,49.8" fill="#F8F7FC"/>
   </g>
 </svg>

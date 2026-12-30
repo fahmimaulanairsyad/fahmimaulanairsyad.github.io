@@ -1,5 +1,5 @@
 export interface ZigzagPose {
-  /** Horizontal offset in px relative to the right margin anchor (negative moves left) */
+  /** Horizontal offset in px from the left rail anchor (0 = far left corner, horizontalSpan = far right corner) */
   x: number;
   /** Vertical offset in px along the viewport rail */
   y: number;
@@ -17,18 +17,21 @@ export interface ZigzagInput {
   velocity: number;
   direction: 1 | -1 | 0;
   viewportHeight: number;
-  /** Horizontal zigzag amplitude in px (e.g., 44..64px inside the right desktop gutter) */
+  /** Full cross-screen horizontal travel in px (e.g., viewportWidth - catWidth - 32) */
   horizontalSpan: number;
-  /** Scroll distance per diagonal flight before reversing horizontal direction */
+  /** Scroll offset where the companion starts its first right-to-left diagonal flight */
+  startScroll?: number;
+  /** Scroll distance per full corner-to-corner diagonal flight */
   flightPx?: number;
   /** Scroll distance per discrete stair step */
   stepPx?: number;
 }
 
 /**
- * Computes a switchback / zigzag staircase trajectory synced deterministically to Lenis scroll.
- * - Going down: alternates diagonal down-left and down-right flights with subtle stair-hop arcs.
- * - Going up: climbs the exact same zigzag staircase in reverse, always facing its direction of travel.
+ * Computes a full corner-to-corner switchback / zigzag staircase trajectory synced to Lenis scroll:
+ * - Flight 0 (even): starts at far right corner (x = horizontalSpan) and walks diagonally down to far left corner (x = 0).
+ * - Flight 1 (odd): flips direction and walks diagonally from far left corner (x = 0) all the way back to far right corner (x = horizontalSpan).
+ * - Scrolling UP climbs the exact same cross-screen zigzag staircase in reverse, flipping facing direction accordingly.
  */
 export function computeZigzagStairPose({
   scroll,
@@ -37,37 +40,38 @@ export function computeZigzagStairPose({
   direction,
   viewportHeight,
   horizontalSpan,
-  flightPx = 360,
-  stepPx = 60,
+  startScroll = 320,
+  flightPx = 950,
+  stepPx = 68,
 }: ZigzagInput): ZigzagPose {
   const safeScroll = Number.isFinite(scroll) ? Math.max(0, scroll) : 0;
+  const localScroll = Math.max(0, safeScroll - startScroll);
   const safeProgress = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
   const safeSpan = Number.isFinite(horizontalSpan) ? Math.max(0, horizontalSpan) : 0;
-  const safeFlight = Math.max(120, flightPx);
+  const safeFlight = Math.max(200, flightPx);
   const safeStep = Math.max(24, stepPx);
 
-  const flightIndex = Math.floor(safeScroll / safeFlight);
-  const flightFrac = (safeScroll % safeFlight) / safeFlight;
+  const flightIndex = Math.floor(localScroll / safeFlight);
+  const flightFrac = (localScroll % safeFlight) / safeFlight;
 
-  // Triangle wave in [0, 1]: even flights travel right -> left (0 -> 1), odd flights travel left -> right (1 -> 0)
+  // Even flights travel Right Corner (1) -> Left Corner (0); odd flights travel Left Corner (0) -> Right Corner (1)
   const goingLeftOnDown = flightIndex % 2 === 0;
-  const leftRatio = goingLeftOnDown ? flightFrac : 1 - flightFrac;
+  const rightRatio = goingLeftOnDown ? 1 - flightFrac : flightFrac;
 
-  // Subtle stair-step vertical hop synced to each stepPx stride
-  const stepIndex = Math.floor(safeScroll / safeStep);
-  const stepFrac = (safeScroll % safeStep) / safeStep;
+  // Stair-step hop arc synced to each stride step
+  const stepIndex = Math.floor(localScroll / safeStep);
+  const stepFrac = (localScroll % safeStep) / safeStep;
   const isMoving = Math.abs(velocity) > 0.1 && direction !== 0;
-  const stairHop = isMoving ? -Math.sin(Math.PI * stepFrac) * 6.5 : 0;
+  const stairHop = isMoving ? -Math.sin(Math.PI * stepFrac) * 7.5 : 0;
 
   const railHeight = Math.max(0, viewportHeight - 230);
   const baseY = railHeight * safeProgress;
 
-  // Horizontal offset: 0 at right edge, -safeSpan at leftmost corner of the zigzag lane
-  const x = Number((-leftRatio * safeSpan).toFixed(1));
+  const x = Number((rightRatio * safeSpan).toFixed(1));
   const y = Number((baseY + stairHop).toFixed(1));
   const frame = (stepIndex % 4) as 0 | 1 | 2 | 3;
 
-  // Face the actual horizontal travel direction (reverses cleanly when climbing back UP!)
+  // Face actual direction of travel (reverses smoothly when climbing back UP)
   let facing: "left" | "right";
   if (direction === -1) {
     facing = goingLeftOnDown ? "right" : "left";

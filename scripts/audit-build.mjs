@@ -323,17 +323,17 @@ async function run() {
     const heroShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
 
-    // Capture Projects + Contact desktop screenshots + verify ScrollVoidCat walks in a zigzag staircase down & up
+    // Capture Projects + Contact desktop screenshots + verify ScrollVoidCat walks FULL corner-to-corner zigzag down & up
     const scrollWalkSamples = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 16; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: 110,
+        deltaY: 140,
       });
-      await sleep(130);
+      await sleep(125);
       const sample = await evalVal(`(() => {
         const el = document.querySelector('[data-scroll-void-cat]');
         if (!el) return null;
@@ -347,16 +347,16 @@ async function run() {
       })()`);
       scrollWalkSamples.push(sample);
     }
-    // Scroll back up to confirm reverse staircase climb
-    for (let i = 0; i < 4; i++) {
+    // Scroll back up to confirm reverse corner-to-corner climb
+    for (let i = 0; i < 6; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: -110,
+        deltaY: -140,
       });
-      await sleep(130);
+      await sleep(125);
       const sample = await evalVal(`(() => {
         const el = document.querySelector('[data-scroll-void-cat]');
         if (!el) return null;
@@ -390,11 +390,13 @@ async function run() {
         sawUp,
         uniqueFrames: [...uniqueFrames],
         uniqueFacings: [...uniqueFacings],
+        xMin: xValues.length ? Math.min(...xValues) : null,
+        xMax: xValues.length ? Math.max(...xValues) : null,
         xRange: Number(xRange.toFixed(1)),
       })
     );
-    if (!sawWalkVisible || !sawDown || !sawUp || uniqueFrames.size < 2 || uniqueFacings.size < 2 || xRange < 12) {
-      failures.push(`ScrollVoidCat failed zigzag staircase verification: ${JSON.stringify(scrollWalkSamples)}`);
+    if (!sawWalkVisible || !sawDown || !sawUp || uniqueFrames.size < 2 || uniqueFacings.size < 2 || xRange < 500) {
+      failures.push(`ScrollVoidCat failed full corner-to-corner zigzag verification: ${JSON.stringify(scrollWalkSamples)}`);
     }
 
     await evalVal("window.scrollTo(0, 920)");
