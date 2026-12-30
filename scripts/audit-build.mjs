@@ -1,0 +1,473 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const outDir = path.join(rootDir, "out");
+const shotsDir = path.join(rootDir, ".superpowers", "sdd", "2026-12-31-portfolio-yve-cat", "shots");
+
+const chromePath = fs.existsSync("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe")
+  ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  : "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+  ".pdf": "application/pdf",
+  ".json": "application/json",
+  ".txt": "text/plain",
+};
+
+function startStaticServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const cleanUrl = (req.url || "/").split("?")[0];
+      let filePath = path.join(outDir, cleanUrl === "/" ? "index.html" : cleanUrl);
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(filePath, "index.html");
+      }
+      if (!fs.existsSync(filePath)) {
+        res.writeHead(404);
+        res.end("Not Found");
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port });
+    });
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function run() {
+  if (!fs.existsSync(path.join(outDir, "index.html"))) {
+    throw new Error("out/index.html missing. Run npm run build first.");
+  }
+  fs.mkdirSync(shotsDir, { recursive: true });
+
+  const { server, port } = await startStaticServer();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const cdpPort = 9420 + Math.floor(Math.random() * 350);
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-audit-"));
+
+  const chrome = spawn(
+    chromePath,
+    [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-sandbox",
+      "--hide-scrollbars",
+      `--remote-debugging-port=${cdpPort}`,
+      `--user-data-dir=${userDataDir}`,
+      "--window-size=1440,900",
+      "about:blank",
+    ],
+    { stdio: "ignore" }
+  );
+
+  const failures = [];
+  const consoleErrors = [];
+  const failedRequests = [];
+
+  try {
+    // 1. Verify CV PDF served with valid %PDF header
+    const pdfRes = await fetch(`${baseUrl}/cv/CV-Fahmi-Maulana-Irsyad.pdf`);
+    if (pdfRes.status !== 200) failures.push(`CV PDF HTTP status ${pdfRes.status}`);
+    const pdfBuf = Buffer.from(await pdfRes.arrayBuffer());
+    if (!pdfBuf.subarray(0, 4).toString("ascii").startsWith("%PDF")) {
+      failures.push("CV PDF missing %PDF magic header");
+    }
+
+    // Connect CDP
+    let wsUrl = null;
+    for (let i = 0; i < 40; i++) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
+        const targets = await res.json();
+        const page = targets.find((t) => t.type === "page");
+        if (page?.webSocketDebuggerUrl) {
+          wsUrl = page.webSocketDebuggerUrl;
+          break;
+        }
+      } catch {}
+      await sleep(200);
+    }
+    if (!wsUrl) throw new Error("CDP target timed out");
+
+    const ws = new WebSocket(wsUrl);
+    await new Promise((res, rej) => {
+      ws.addEventListener("open", res);
+      ws.addEventListener("error", rej);
+    });
+
+    let nextId = 1;
+    const pending = new Map();
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(ev.data.toString());
+      if (msg.id && pending.has(msg.id)) {
+        const { res, rej } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) rej(new Error(msg.error.message));
+        else res(msg.result);
+      } else if (msg.method === "Runtime.exceptionThrown") {
+        consoleErrors.push(msg.params.exceptionDetails?.text || "Runtime exception");
+      } else if (msg.method === "Log.entryAdded" && msg.params.entry?.level === "error") {
+        consoleErrors.push(msg.params.entry.text);
+      } else if (msg.method === "Network.responseReceived") {
+        const st = msg.params.response?.status;
+        const u = msg.params.response?.url;
+        if (st >= 400 && !u.includes("og-share.jpg")) {
+          failedRequests.push(`${st} ${u}`);
+        }
+      }
+    });
+
+    const send = (method, params = {}) =>
+      new Promise((res, rej) => {
+        const id = nextId++;
+        pending.set(id, { res, rej });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+
+    const evalVal = async (expression) => {
+      const out = await send("Runtime.evaluate", {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      if (out.exceptionDetails) {
+        throw new Error(out.exceptionDetails.text || "Eval error");
+      }
+      return out.result?.value;
+    };
+
+    await send("Page.enable");
+    await send("Runtime.enable");
+    await send("Log.enable");
+    await send("Network.enable");
+
+    // 2. Desktop 1440x900 full check + hero shot
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await send("Page.navigate", { url: `${baseUrl}/` });
+    await sleep(1800);
+
+    // Wait for all images including lazy images by scrolling smoothly through page and back
+    await evalVal(`(async () => {
+      const maxY = document.documentElement.scrollHeight;
+      for (let y = 0; y <= maxY; y += 500) {
+        window.scrollTo(0, y);
+        await new Promise(r => setTimeout(r, 120));
+      }
+      window.scrollTo(0, 0);
+      await new Promise(r => setTimeout(r, 350));
+    })()`);
+
+    const domAudit = await evalVal(`(() => {
+      const issues = [];
+      const bodyText = document.body.innerText || "";
+
+      // Em dash check
+      if (bodyText.includes("\\u2014")) issues.push("Found em dash U+2014 in rendered text");
+
+      // Slop words & interview traps
+      const forbidden = [
+        [/\\bquiet\\b/i, "AI-slop word 'quiet'"],
+        [/\\breal\\b/i, "AI-slop word 'real'"],
+        [/[·•●]/, "Dot separator between words"],
+        [/✨/, "Sparkle icon"],
+        [/\\b(PDO|CSRF|FastAPI|Flask|Next\\.js|Techcomfest|irstyad)\\b/i, "Forbidden interview-trap or typo term"],
+      ];
+      for (const [rx, label] of forbidden) {
+        if (rx.test(bodyText)) issues.push("Forbidden text: " + label);
+      }
+
+      // Arrows in buttons/links
+      const arrowRe = /[→↗➔➜⇒⟶]/;
+      document.querySelectorAll("button, a").forEach((el) => {
+        if (arrowRe.test(el.innerText || "")) issues.push("Arrow character inside control: " + el.innerText.trim());
+      });
+
+      // Numbered section headings or italic words in H1/H2
+      document.querySelectorAll("h1, h2").forEach((h) => {
+        if (/^0[1-9]\\b/.test((h.innerText || "").trim())) issues.push("Numbered section heading: " + h.innerText);
+        if (h.querySelector("em, i")) issues.push("Italic element inside heading: " + h.innerText);
+        const fam = getComputedStyle(h).fontFamily || "";
+        if (/Instrument Serif/i.test(fam)) issues.push("Instrument Serif used");
+      });
+
+      // Sections opacity check (no fade-on-scroll hidden sections)
+      document.querySelectorAll("main > section").forEach((sec) => {
+        const op = parseFloat(getComputedStyle(sec).opacity);
+        if (op < 0.99) issues.push("Section opacity < 1: #" + sec.id + " (" + op + ")");
+      });
+
+      // Images loaded check
+      const imgs = Array.from(document.querySelectorAll("img"));
+      const brokenImgs = imgs.filter((im) => !im.complete || im.naturalWidth === 0).map((im) => im.getAttribute("src"));
+      if (brokenImgs.length) issues.push("Broken images: " + brokenImgs.join(", "));
+
+      // Hero above fold check
+      const h1 = document.querySelector("h1");
+      const h1Rect = h1?.getBoundingClientRect();
+      const cta = document.querySelector("#beranda a[href='#proyek']");
+      const ctaRect = cta?.getBoundingClientRect();
+      if (!h1Rect || h1Rect.top < 0 || h1Rect.bottom > 900) issues.push("Hero H1 outside first viewport");
+      if (!ctaRect || ctaRect.bottom > 900) issues.push("Hero primary CTA below fold at 1440x900");
+
+      return {
+        issues,
+        imgCount: imgs.length,
+        sectionCount: document.querySelectorAll("main > section").length,
+        h1Font: h1 ? getComputedStyle(h1).fontFamily : "",
+        h1Weight: h1 ? getComputedStyle(h1).fontWeight : "",
+        bgColor: getComputedStyle(document.body).backgroundColor,
+      };
+    })()`);
+
+    console.log("DOM_AUDIT:", JSON.stringify(domAudit));
+    failures.push(...domAudit.issues);
+
+    // 3. Test Black Cat pointer eye tracking
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 180, y: 120 });
+    await sleep(160);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1280, y: 760 });
+    await sleep(160);
+    const pupilTransforms = await evalVal(`(() => {
+      const left = document.querySelector('#beranda [data-pupil="left"]');
+      const right = document.querySelector('#beranda [data-pupil="right"]');
+      return {
+        left: left ? left.style.transform : null,
+        right: right ? right.style.transform : null,
+      };
+    })()`);
+    console.log("PUPIL_TRACKING:", JSON.stringify(pupilTransforms));
+    if (!pupilTransforms.left || pupilTransforms.left === "translate(0px, 0px)" || pupilTransforms.left.includes("NaN")) {
+      failures.push(`Black Cat left pupil failed to track cursor: ${pupilTransforms.left}`);
+    }
+
+    // Capture 1440 hero + full desktop sections
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 460, y: 360 });
+    await sleep(120);
+    const heroShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
+
+    // Capture Projects + Contact desktop screenshots
+    await evalVal("window.scrollTo(0, 920)");
+    await sleep(450);
+    const projShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-projects.png"), Buffer.from(projShot.data, "base64"));
+
+    await evalVal("window.scrollTo(0, document.documentElement.scrollHeight)");
+    await sleep(550);
+    const contactShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-contact.png"), Buffer.from(contactShot.data, "base64"));
+
+    // 4. Test Copy Email optimistic success AND clipboard failure rollback
+    const copyAudit = await evalVal(`(async () => {
+      const btn = document.querySelector('button[data-copy-status]');
+      if (!btn) return { ok: false, reason: 'Missing copy email button' };
+
+      // Case A: clipboard succeeds
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => undefined },
+      });
+      btn.click();
+      await new Promise(r => setTimeout(r, 80));
+      const successStatus = btn.getAttribute('data-copy-status');
+      const successText = btn.innerText.trim();
+
+      // Case B: clipboard fails -> must rollback to error state cleanly
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => { throw new Error('Permission denied'); } },
+      });
+      btn.click();
+      await new Promise(r => setTimeout(r, 80));
+      const errorStatus = btn.getAttribute('data-copy-status');
+      const liveText = document.querySelector('#kontak [role="status"]')?.innerText.trim() || '';
+
+      return { ok: true, successStatus, successText, errorStatus, liveText };
+    })()`);
+    console.log("COPY_EMAIL_AUDIT:", JSON.stringify(copyAudit));
+    if (!copyAudit.ok || copyAudit.successStatus !== "copied" || copyAudit.errorStatus !== "error" || !copyAudit.liveText.includes("manual")) {
+      failures.push(`Copy Email optimistic/rollback check failed: ${JSON.stringify(copyAudit)}`);
+    }
+
+    // 5. Test ProjectModal on Aplikasi PAS (no external link) and Lifevuww (has gallery + external link) + Escape focus restore
+    await evalVal("document.getElementById('proyek').scrollIntoView({ behavior: 'instant' })");
+    await sleep(300);
+
+    const pasModalCheck = await evalVal(`(async () => {
+      const btns = Array.from(document.querySelectorAll('#proyek article button')).filter(b => b.innerText.trim() === 'Lihat Detail');
+      if (btns.length !== 4) return { ok: false, reason: 'Expected 4 Lihat Detail buttons, found ' + btns.length };
+      btns[0].focus();
+      btns[0].click();
+      await new Promise(r => setTimeout(r, 250));
+      const dlg = document.querySelector('[role="dialog"]');
+      if (!dlg) return { ok: false, reason: 'PAS modal did not open' };
+      const hasExternal = !!dlg.querySelector('a[href^="http"]');
+      const hasTabs = !!dlg.querySelector('[role="tablist"]');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise(r => setTimeout(r, 260));
+      const closed = !document.querySelector('[role="dialog"]');
+      const focusRestored = document.activeElement === btns[0];
+      return { ok: true, hasExternal, hasTabs, closed, focusRestored };
+    })()`);
+    console.log("PAS_MODAL_AUDIT:", JSON.stringify(pasModalCheck));
+    if (!pasModalCheck.ok || pasModalCheck.hasExternal || pasModalCheck.hasTabs || !pasModalCheck.closed || !pasModalCheck.focusRestored) {
+      failures.push(`PAS modal check failed: ${JSON.stringify(pasModalCheck)}`);
+    }
+
+    // Open Lifevuww modal and take screenshot
+    const lvModalCheck = await evalVal(`(async () => {
+      const btns = Array.from(document.querySelectorAll('#proyek article button')).filter(b => b.innerText.trim() === 'Lihat Detail');
+      btns[2].click();
+      await new Promise(r => setTimeout(r, 320));
+      const dlg = document.querySelector('[role="dialog"]');
+      if (!dlg) return { ok: false };
+      const extHref = dlg.querySelector('a[href^="http"]')?.getAttribute('href') || null;
+      const tabCount = dlg.querySelectorAll('[role="tab"]').length;
+      return { ok: true, extHref, tabCount };
+    })()`);
+    console.log("LIFEVUWW_MODAL_AUDIT:", JSON.stringify(lvModalCheck));
+    if (!lvModalCheck.ok || lvModalCheck.extHref !== "https://lifevuww.42web.io/?i=1" || lvModalCheck.tabCount < 2) {
+      failures.push(`Lifevuww modal check failed: ${JSON.stringify(lvModalCheck)}`);
+    }
+    const modalShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-modal.png"), Buffer.from(modalShot.data, "base64"));
+
+    await evalVal("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+    await sleep(250);
+
+    // 6. Capture OG Share image frame at 1200x630
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 1200,
+      height: 630,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await evalVal("window.scrollTo(0, 0)");
+    await sleep(300);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 520, y: 315 });
+    await sleep(120);
+    const ogShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "og-raw-1200x630.png"), Buffer.from(ogShot.data, "base64"));
+
+    // 7. Multi-viewport overflow & mobile tap target checks
+    const viewports = [
+      { w: 1440, h: 900, mobile: false },
+      { w: 1024, h: 768, mobile: false },
+      { w: 768, h: 1024, mobile: false, shot: "tablet-768.png" },
+      { w: 390, h: 844, mobile: true, shot: "mobile-390.png" },
+      { w: 320, h: 568, mobile: true },
+    ];
+
+    for (const vp of viewports) {
+      await send("Emulation.setDeviceMetricsOverride", {
+        width: vp.w,
+        height: vp.h,
+        deviceScaleFactor: 1,
+        mobile: vp.mobile,
+      });
+      await evalVal("window.scrollTo(0, 0)");
+      await sleep(250);
+      const vpCheck = await evalVal(`(() => {
+        const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        const smallTargets = [];
+        if (window.innerWidth <= 420) {
+          document.querySelectorAll('header a, header button, main a, main button').forEach((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) return;
+            if (el.closest('p')) return;
+            if (r.height < 43.5) {
+              smallTargets.push({ text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height) });
+            }
+          });
+        }
+        return { overflow, smallTargets };
+      })()`);
+      console.log(`VP_${vp.w}x${vp.h}:`, JSON.stringify(vpCheck));
+      if (vpCheck.overflow > 1) {
+        failures.push(`Horizontal overflow at ${vp.w}px: +${vpCheck.overflow}px`);
+      }
+      if (vpCheck.smallTargets.length > 0) {
+        failures.push(`Tap targets < 44px at ${vp.w}px: ${JSON.stringify(vpCheck.smallTargets)}`);
+      }
+      if (vp.shot) {
+        const s = await send("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(path.join(shotsDir, vp.shot), Buffer.from(s.data, "base64"));
+      }
+    }
+
+    // 8. Reduced-motion emulation check
+    await send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await send("Page.reload");
+    await sleep(900);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1300, y: 780 });
+    await sleep(150);
+    const reducedCheck = await evalVal(`(() => {
+      const hiddenSections = Array.from(document.querySelectorAll('main > section')).filter(s => parseFloat(getComputedStyle(s).opacity) < 0.99).length;
+      const leftT = document.querySelector('#beranda [data-pupil="left"]')?.style.transform || "";
+      return { hiddenSections, leftT };
+    })()`);
+    console.log("REDUCED_MOTION_AUDIT:", JSON.stringify(reducedCheck));
+    if (reducedCheck.hiddenSections > 0) {
+      failures.push(`Reduced motion hid ${reducedCheck.hiddenSections} sections`);
+    }
+    if (reducedCheck.leftT && reducedCheck.leftT !== "translate(0px, 0px)") {
+      failures.push(`Pupil moved under prefers-reduced-motion: ${reducedCheck.leftT}`);
+    }
+
+    if (consoleErrors.length) failures.push(`Console errors: ${consoleErrors.join(" | ")}`);
+    if (failedRequests.length) failures.push(`Failed network requests: ${failedRequests.join(" | ")}`);
+
+    ws.close();
+  } finally {
+    chrome.kill("SIGKILL");
+    server.close();
+    await sleep(300);
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
+  }
+
+  if (failures.length > 0) {
+    console.error("AUDIT: FAIL");
+    for (const f of failures) console.error(" -", f);
+    process.exit(1);
+  }
+  console.log("AUDIT: PASS");
+}
+
+run().catch((err) => {
+  console.error("AUDIT_ERROR:", err);
+  process.exit(1);
+});

@@ -38,7 +38,7 @@ export default function HeroSection() {
         <div className="lg:col-span-7 min-w-0 space-y-6">
           <h1
             data-hero-enter
-            className="font-display font-extrabold text-[#F4F3F7] text-[clamp(2.45rem,5.1vw,4.35rem)] leading-[1.04] tracking-[-0.03em]"
+            className="font-display font-extrabold text-[#F4F3F7] text-[clamp(1.95rem,5.1vw,4.35rem)] leading-[1.04] tracking-[-0.03em]"
           >
             {HERO_CONTENT.headline}
           </h1>
@@ -78,7 +78,7 @@ export default function HeroSection() {
         {/* Right 5 columns: Clean DTE Studio Portrait + Interactive 2D Black Cat Companion */}
         <div
           data-hero-enter
-          className="lg:col-span-5 min-w-0 grid grid-cols-[1.15fr_0.85fr] gap-4 sm:gap-5 items-end"
+          className="lg:col-span-5 min-w-0 max-w-[490px] lg:max-w-none grid grid-cols-[1.15fr_0.85fr] gap-4 sm:gap-5 items-end"
         >
           <div className="min-w-0">
             <ProjectImage

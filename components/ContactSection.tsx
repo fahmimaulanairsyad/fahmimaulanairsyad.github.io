@@ -64,31 +64,31 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="kontak" ref={sectionRef} className="relative pt-20 sm:pt-24 pb-16 sm:pb-20">
-      {/* Peeking Black Cat rising smoothly above top border of contact band */}
-      <div
-        className="max-w-[1160px] mx-auto px-5 sm:px-8 pointer-events-none flex justify-end overflow-hidden -mt-20 sm:-mt-24 mb-4"
-      >
-        <div
-          ref={peekWrapRef}
-          className="w-[132px] sm:w-[158px] pointer-events-auto"
-          style={{ willChange: "transform" }}
-        >
-          <BlackCatMascot variant="peek" className="w-full h-auto block" />
-        </div>
-      </div>
+    <section id="kontak" ref={sectionRef} className="relative pt-16 sm:pt-20 pb-16 sm:pb-20">
+      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 space-y-0">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="max-w-[58ch] space-y-3 pb-8">
+            <h2 className="font-display font-extrabold text-[clamp(1.75rem,3.4vw,2.75rem)] text-[#F4F3F7] leading-[1.1] tracking-[-0.025em]">
+              Mari Terhubung
+            </h2>
+            <p className="text-base text-[#A9A5B8] leading-relaxed">
+              Terbuka untuk kesempatan magang, posisi kerja junior, atau diskusi proyek web dan otomasi di Surabaya maupun jarak jauh. Hubungi langsung lewat jalur di bawah ini.
+            </p>
+          </div>
 
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 space-y-10">
-        <div className="max-w-[58ch] space-y-3">
-          <h2 className="font-display font-extrabold text-[clamp(1.9rem,3.4vw,2.75rem)] text-[#F4F3F7] leading-[1.1] tracking-[-0.025em]">
-            Mari Terhubung
-          </h2>
-          <p className="text-base text-[#A9A5B8] leading-relaxed">
-            Terbuka untuk kesempatan magang, posisi kerja junior, atau diskusi proyek web dan otomasi di Surabaya maupun jarak jauh. Hubungi langsung lewat jalur di bawah ini.
-          </p>
+          {/* Peeking Black Cat paws resting directly on the horizontal divider ledge */}
+          <div className="overflow-hidden self-end shrink-0 -mb-[2px]">
+            <div
+              ref={peekWrapRef}
+              className="w-[136px] sm:w-[162px]"
+              style={{ willChange: "transform" }}
+            >
+              <BlackCatMascot variant="peek" className="w-full h-auto block" />
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.12)]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.14)]">
           {/* Email + Optimistic Copy */}
           <div className="min-w-0 space-y-3 pb-6 border-b border-[rgba(244,243,247,0.12)]">
             <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">Email</span>

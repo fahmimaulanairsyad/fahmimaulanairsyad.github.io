@@ -68,8 +68,8 @@ export default function ProjectModal({
           key="project-modal-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+          exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0 : 0.14 } }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
           onClick={onClose}
           className="fixed inset-0 z-[80] bg-[#0B0A0F]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
         >
@@ -80,8 +80,12 @@ export default function ProjectModal({
             aria-labelledby="project-modal-title"
             initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0, transition: { duration: 0 } }
+                : { opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.14, ease: "easeIn" } }
+            }
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
             onClick={(event) => event.stopPropagation()}
             className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
           >
