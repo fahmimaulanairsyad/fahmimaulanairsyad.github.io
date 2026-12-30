@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const publicDir = path.join(rootDir, "public");
+
+import {
+  SITE_META,
+  PORTFOLIO_OWNER,
+  NAV_LINKS,
+  HERO_CONTENT,
+  PROJECTS,
+  EDUCATION,
+  SKILL_GROUPS,
+  ACHIEVEMENTS,
+  ACTIVITIES,
+  CONTACT_CHANNELS,
+} from "../data/portfolio.ts";
+
+test("owner contact details match CV 1:1 with exact email spelling", () => {
+  assert.equal(PORTFOLIO_OWNER.name, "Fahmi Maulana Irsyad");
+  assert.equal(PORTFOLIO_OWNER.email, "fahmimaulanairsyad230705@gmail.com");
+  assert.doesNotMatch(PORTFOLIO_OWNER.email, /irstyad/i);
+  assert.equal(PORTFOLIO_OWNER.phoneDisplay, "0858-4292-5376");
+  assert.equal(PORTFOLIO_OWNER.whatsappUrl, "https://wa.me/6285842925376");
+  assert.equal(PORTFOLIO_OWNER.githubUrl, "https://github.com/fahmimaulanairsyad");
+  assert.equal(PORTFOLIO_OWNER.location, "Surabaya, Jawa Timur");
+});
+
+test("projects list contains exactly the 4 approved CV projects and Lifevuww-only liveUrl", () => {
+  assert.deepEqual(
+    PROJECTS.map((p) => p.id),
+    ["pas", "clipvuww", "lifevuww", "classreserve"]
+  );
+
+  for (const project of PROJECTS) {
+    assert.ok(project.screenshots.length >= 1, `${project.id} must have at least 1 screenshot`);
+    assert.ok(project.modalDetails.purpose.length > 10, `${project.id} missing purpose`);
+    assert.ok(project.modalDetails.roleSummary.length > 10, `${project.id} missing roleSummary`);
+    assert.ok(project.modalDetails.scopeItems.length >= 2, `${project.id} missing scopeItems`);
+
+    if (project.id === "lifevuww") {
+      assert.equal(project.liveUrl, "https://lifevuww.42web.io/?i=1");
+    } else {
+      assert.equal(project.liveUrl, null, `${project.id} must not expose an unverified liveUrl`);
+    }
+  }
+});
+
+test("all serialized copy contains zero interview-trap terms, AI slop tokens, or em dashes", () => {
+  const payload = JSON.stringify({
+    SITE_META,
+    PORTFOLIO_OWNER,
+    NAV_LINKS,
+    HERO_CONTENT,
+    PROJECTS,
+    EDUCATION,
+    SKILL_GROUPS,
+    ACHIEVEMENTS,
+    ACTIVITIES,
+    CONTACT_CHANNELS,
+  });
+
+  const forbiddenInterviewTerms = [
+    /\bPDO\b/i,
+    /\bCSRF\b/i,
+    /\bSQL RPC\b/i,
+    /\bFastAPI\b/i,
+    /\bFlask\b/i,
+    /\bNext\.js\b/i,
+    /\bTechcomfest\b/i,
+    /normalisasi 8 tabel/i,
+  ];
+  for (const pattern of forbiddenInterviewTerms) {
+    assert.doesNotMatch(payload, pattern, `Forbidden interview-trap term matched: ${pattern}`);
+  }
+
+  assert.doesNotMatch(payload, /\bquiet\b/i, "Forbidden AI-slop word 'quiet' found");
+  assert.doesNotMatch(payload, /\breal\b/i, "Forbidden AI-slop word 'real' found");
+  assert.doesNotMatch(payload, /[·•●]/, "Forbidden dot separator found");
+  assert.doesNotMatch(payload, /\u2014/, "Forbidden em dash (U+2014) found");
+});
+
+test("all local CV PDF, portrait, and project screenshot assets exist and are non-empty", () => {
+  const assetPaths = [
+    PORTFOLIO_OWNER.cvPdfPath,
+    PORTFOLIO_OWNER.portraitPath,
+    ...PROJECTS.flatMap((p) => p.screenshots.map((s) => s.src)),
+  ];
+
+  for (const relUrl of assetPaths) {
+    assert.ok(relUrl.startsWith("/"), `Asset URL must start at root /: ${relUrl}`);
+    const fullPath = path.join(publicDir, relUrl.slice(1));
+    assert.ok(fs.existsSync(fullPath), `Missing public asset on disk: ${fullPath}`);
+    const stat = fs.statSync(fullPath);
+    assert.ok(stat.size > 1000, `Asset file suspiciously small (${stat.size}B): ${fullPath}`);
+  }
+});
+
+test("education, skills, achievements, and activities match CV facts", () => {
+  assert.equal(EDUCATION.length, 2);
+  assert.equal(SKILL_GROUPS.length, 4);
+  assert.equal(ACHIEVEMENTS.length, 2);
+  assert.equal(ACTIVITIES.length, 4);
+  const ibm = ACTIVITIES.find((item) => item.verifyUrl);
+  assert.equal(ibm?.verifyUrl, "https://www.credly.com/go/B8fmoz89");
+});
