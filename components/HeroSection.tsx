@@ -17,7 +17,6 @@ export default function HeroSection() {
     if (reduced || !heroRef.current) return;
 
     const ctx = gsap.context(() => {
-      // Kinetic split-line mask reveal on H1 (transform-only, zero blur)
       gsap.from("[data-hero-line]", {
         yPercent: 108,
         duration: 0.72,
@@ -46,8 +45,8 @@ export default function HeroSection() {
       ref={heroRef}
       className="min-h-[calc(100svh-64px)] flex items-center py-12 md:py-16 border-b border-[rgba(244,243,247,0.12)]"
     >
-      <div className="max-w-[1160px] w-full mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
-        {/* Left 7 columns: Decluttered high-impact kinetic H1 + 1 crisp credential line + 2 magnetic actions */}
+      <div className="max-w-[1160px] w-full mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Left 7 columns: Decluttered kinetic H1 + 1 crisp credential line + 2 magnetic actions */}
         <div className="lg:col-span-7 min-w-0 space-y-6">
           <h1
             aria-label={HERO_CONTENT.headline}
@@ -88,36 +87,34 @@ export default function HeroSection() {
               href={PORTFOLIO_OWNER.cvPdfPath}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-base hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
+              className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-base hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
             >
               {HERO_CONTENT.secondaryCta}
             </MagneticButton>
           </div>
         </div>
 
-        {/* Right 5 columns: Portrait + Chibi Void Cat merged seamlessly (ZERO box around the cat!) */}
+        {/* Right 5 columns: DTE Portrait with animated Chibi Void Cat perched directly on Fahmi's shoulder (NO box!) */}
         <div
           data-hero-enter
-          className="lg:col-span-5 min-w-0 flex items-end justify-start lg:justify-end"
+          className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end"
         >
-          <div className="relative w-full max-w-[420px] sm:max-w-[460px] flex items-end">
-            <div className="w-[68%] sm:w-[66%] shrink-0">
-              <ProjectImage
-                src={PORTFOLIO_OWNER.portraitPath}
-                alt={HERO_CONTENT.portraitAlt}
-                aspectClass="aspect-[4/5]"
-                radiusClass="rounded-2xl"
-                imgClassName="object-cover object-top"
-                priority
-              />
-            </div>
+          <div className="relative w-full max-w-[300px] sm:max-w-[355px]">
+            <ProjectImage
+              src={PORTFOLIO_OWNER.portraitPath}
+              alt={HERO_CONTENT.portraitAlt}
+              aspectClass="aspect-[4/5]"
+              radiusClass="rounded-2xl"
+              imgClassName="object-cover object-top"
+              priority
+            />
 
-            {/* Transparent Chibi Void Cat perched organically beside/overlapping the portrait edge with NO box */}
+            {/* Minimalist Chibi Cosmic Void Cat perched directly on Fahmi's left shoulder seam */}
             <div
               data-hero-cat-stage
-              className="relative z-10 w-[47%] sm:w-[48%] -ml-[15%] -mb-3 shrink-0"
+              className="absolute z-10 w-[35%] right-[4%] top-[24.5%] rotate-[4deg]"
             >
-              <BlackCatMascot variant="full" className="w-full" />
+              <BlackCatMascot variant="shoulder" className="w-full" />
             </div>
           </div>
         </div>

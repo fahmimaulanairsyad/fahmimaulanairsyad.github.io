@@ -13,10 +13,21 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
+export interface ScrollStateSnapshot {
+  scroll: number;
+  limit: number;
+  progress: number;
+  velocity: number;
+  direction: 1 | -1 | 0;
+}
+
+type ScrollSubscriber = (snapshot: ScrollStateSnapshot) => void;
+
 interface SmoothScrollContextValue {
   pauseScroll: () => void;
   resumeScroll: () => void;
   scrollToSection: (href: string) => void;
+  subscribeScroll: (fn: ScrollSubscriber) => () => void;
   activeSection: string;
 }
 
@@ -24,6 +35,7 @@ const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   pauseScroll: () => {},
   resumeScroll: () => {},
   scrollToSection: () => {},
+  subscribeScroll: () => () => {},
   activeSection: "#beranda",
 });
 
@@ -31,11 +43,20 @@ export function useSmoothScroll() {
   return useContext(SmoothScrollContext);
 }
 
-const SECTION_IDS = ["beranda", "proyek", "profil", "prestasi", "kontak"];
+const SECTION_IDS = [
+  "beranda",
+  "proyek",
+  "pendidikan",
+  "keterampilan",
+  "prestasi",
+  "pengalaman",
+  "kontak",
+];
 
 export default function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const subscribersRef = useRef<Set<ScrollSubscriber>>(new Set());
   const [activeSection, setActiveSection] = useState("#beranda");
 
   const pauseScroll = useCallback(() => {
@@ -46,6 +67,13 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
     lenisRef.current?.start();
   }, []);
 
+  const subscribeScroll = useCallback((fn: ScrollSubscriber) => {
+    subscribersRef.current.add(fn);
+    return () => {
+      subscribersRef.current.delete(fn);
+    };
+  }, []);
+
   const scrollToSection = useCallback((href: string) => {
     if (!href.startsWith("#")) return;
     const id = href.slice(1);
@@ -54,7 +82,7 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (lenisRef.current && !reduced) {
-      lenisRef.current.scrollTo(target, { offset: -68, duration: 1.15 });
+      lenisRef.current.scrollTo(target, { offset: -68, duration: 1.2 });
     } else {
       target.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
     }
@@ -66,6 +94,10 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
 
     let ctx: gsap.Context | null = null;
     let tickFn: ((time: number) => void) | null = null;
+
+    const notify = (snapshot: ScrollStateSnapshot) => {
+      subscribersRef.current.forEach((fn) => fn(snapshot));
+    };
 
     const teardown = () => {
       if (ctx) {
@@ -85,7 +117,6 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
     const setup = (reducedMotion: boolean) => {
       teardown();
 
-      // Section spy & progress hairline
       ctx = gsap.context(() => {
         if (progressBarRef.current) {
           if (reducedMotion) {
@@ -124,15 +155,26 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
       if (reducedMotion) return;
 
       const lenis = new Lenis({
-        lerp: 0.085,
-        duration: 1.2,
+        lerp: 0.08,
+        duration: 1.25,
         wheelMultiplier: 1.05,
         smoothWheel: true,
         touchMultiplier: 1,
       });
       lenisRef.current = lenis;
 
-      lenis.on("scroll", ScrollTrigger.update);
+      lenis.on("scroll", (instance: Lenis) => {
+        ScrollTrigger.update();
+        const dir: 1 | -1 | 0 =
+          instance.velocity > 0.05 ? 1 : instance.velocity < -0.05 ? -1 : 0;
+        notify({
+          scroll: instance.scroll,
+          limit: instance.limit,
+          progress: instance.progress,
+          velocity: instance.velocity,
+          direction: dir,
+        });
+      });
 
       tickFn = (time: number) => {
         lenis.raf(time * 1000);
@@ -156,7 +198,13 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
 
   return (
     <SmoothScrollContext.Provider
-      value={{ pauseScroll, resumeScroll, scrollToSection, activeSection }}
+      value={{
+        pauseScroll,
+        resumeScroll,
+        scrollToSection,
+        subscribeScroll,
+        activeSection,
+      }}
     >
       <div
         ref={progressBarRef}

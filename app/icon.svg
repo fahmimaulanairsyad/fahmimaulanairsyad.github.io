@@ -1,14 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="voidHeadGrad" cx="38%" cy="62%" r="68%">
+      <stop offset="0%" stop-color="#6D28D9"/>
+      <stop offset="48%" stop-color="#22124D"/>
+      <stop offset="100%" stop-color="#07060F"/>
+    </radialGradient>
+    <radialGradient id="voidNebula" cx="72%" cy="35%" r="48%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#07060F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
   <rect width="64" height="64" rx="14" fill="#0B0A0F"/>
-  <!-- Asymmetric shaggy void cat head mark -->
-  <path d="M13 15 L24 22 L30 19 L34 22 L49 11 L52 30 L56 34 L50 40 C49 50 41 55 31 55 C21 55 13 49 12 39 L8 35 L13 31 Z" fill="#12101B" stroke="#B469FF" stroke-width="2.2" stroke-linejoin="round"/>
-  <polygon points="17,20 22,25 16,28" fill="#B469FF"/>
-  <polygon points="46,18 41,24 47,27" fill="#B469FF"/>
-  <ellipse cx="24" cy="36" rx="5.5" ry="4.8" transform="rotate(-8 24 36)" fill="#F4F3F7"/>
-  <ellipse cx="40" cy="35" rx="5.5" ry="4.8" transform="rotate(6 40 35)" fill="#F4F3F7"/>
-  <ellipse cx="24.5" cy="36" rx="2.1" ry="3.6" fill="#0B0A0F"/>
-  <ellipse cx="40.5" cy="35" rx="2.1" ry="3.6" fill="#0B0A0F"/>
-  <circle cx="25.5" cy="34.5" r="1.1" fill="#B469FF"/>
-  <circle cx="41.5" cy="33.5" r="1.1" fill="#B469FF"/>
-  <polygon points="32,42 34.5,44.5 32,46.2 29.5,44.5" fill="#B469FF"/>
+  <!-- Minimalist chibi cosmic-void head -->
+  <path d="M13 18 C14 11 19 10 24 18 C29 16 35 16 40 17 C45 9 50 11 51 19 C54 27 54 37 50 44 C46 51 39 54 32 54 C24 54 17 50 14 43 C10 36 10 26 13 18 Z" fill="url(#voidHeadGrad)" stroke="#3B256B" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M13 18 C14 11 19 10 24 18 C29 16 35 16 40 17 C45 9 50 11 51 19 C54 27 54 37 50 44 C46 51 39 54 32 54 C24 54 17 50 14 43 C10 36 10 26 13 18 Z" fill="url(#voidNebula)"/>
+  <!-- Inner ears -->
+  <path d="M16 20 C17 16 20 16 22 21 Z" fill="#B469FF" opacity="0.85"/>
+  <path d="M48 20 C47 16 44 16 42 21 Z" fill="#B469FF" opacity="0.85"/>
+  <!-- Tiny stardust inside void head -->
+  <circle cx="31" cy="24" r="1.2" fill="#F8F7FC"/>
+  <circle cx="44" cy="45" r="1" fill="#E9D5FF"/>
+  <circle cx="20" cy="44" r="0.9" fill="#93C5FD"/>
+  <!-- Expressive luminous purple chibi eyes -->
+  <ellipse cx="24" cy="36" rx="5.2" ry="4.8" fill="#E9D5FF"/>
+  <ellipse cx="40" cy="35.5" rx="5.2" ry="4.8" fill="#E9D5FF"/>
+  <ellipse cx="24.5" cy="36" rx="2.4" ry="3.5" fill="#0B0618"/>
+  <ellipse cx="40.5" cy="35.5" rx="2.4" ry="3.5" fill="#0B0618"/>
+  <circle cx="22.8" cy="34.2" r="1.3" fill="#FFFFFF"/>
+  <circle cx="38.8" cy="33.7" r="1.3" fill="#FFFFFF"/>
+  <!-- Tiny nose -->
+  <polygon points="32,41 34,43 32,44.4 30,43" fill="#C084FC"/>
 </svg>

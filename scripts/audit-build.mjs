@@ -27,6 +27,7 @@ const MIME = {
   ".pdf": "application/pdf",
   ".json": "application/json",
   ".txt": "text/plain",
+  ".ico": "image/x-icon",
 };
 
 function startStaticServer() {
@@ -128,7 +129,10 @@ async function run() {
         if (msg.error) rej(new Error(msg.error.message));
         else res(msg.result);
       } else if (msg.method === "Runtime.exceptionThrown") {
-        consoleErrors.push(msg.params.exceptionDetails?.text || "Runtime exception");
+        const d = msg.params.exceptionDetails || {};
+        const desc = d.exception?.description || d.text || "Runtime exception";
+        const loc = d.url ? ` @ ${d.url}:${d.lineNumber}:${d.columnNumber}` : "";
+        consoleErrors.push(`${desc}${loc}`);
       } else if (msg.method === "Log.entryAdded" && msg.params.entry?.level === "error") {
         consoleErrors.push(msg.params.entry.text);
       } else if (msg.method === "Network.responseReceived") {
@@ -252,6 +256,11 @@ async function run() {
         }
       }
 
+      // Verify 7 separated sections and ScrollVoidCat present
+      const sections = Array.from(document.querySelectorAll("main > section"));
+      if (sections.length !== 7) issues.push("Expected 7 dedicated sections, found " + sections.length);
+      if (!document.querySelector("[data-scroll-void-cat]")) issues.push("Missing ScrollVoidCat walk companion");
+
       // Hero above fold check
       const h1 = document.querySelector("h1");
       const h1Rect = h1?.getBoundingClientRect();
@@ -291,17 +300,99 @@ async function run() {
       failures.push(`Black Cat left pupil failed to track cursor: ${pupilTransforms.left}`);
     }
 
+    // 3b. Verify cat blink completely hides open eyeballs (zero sclera/pupil leak when blinking!)
+    const blinkAudit = await evalVal(`(async () => {
+      const catBtn = document.querySelector('#beranda [data-hero-cat-stage] button');
+      if (!catBtn) return { ok: false, reason: 'Missing hero shoulder cat button' };
+      catBtn.click();
+      await new Promise(r => setTimeout(r, 40));
+      const eyesClosed = !!catBtn.querySelector('[data-eyes-closed="true"]');
+      const leakingPupils = catBtn.querySelectorAll('[data-pupil]').length;
+      await new Promise(r => setTimeout(r, 260));
+      const reopenedPupils = catBtn.querySelectorAll('[data-pupil]').length;
+      return { ok: true, eyesClosed, leakingPupils, reopenedPupils };
+    })()`);
+    console.log("CAT_BLINK_AUDIT:", JSON.stringify(blinkAudit));
+    if (!blinkAudit.ok || !blinkAudit.eyesClosed || blinkAudit.leakingPupils !== 0 || blinkAudit.reopenedPupils !== 2) {
+      failures.push(`Cat blink check failed: ${JSON.stringify(blinkAudit)}`);
+    }
+
     // Capture 1440 hero + full desktop sections
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 460, y: 360 });
     await sleep(120);
     const heroShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
 
-    // Capture Projects + Contact desktop screenshots
+    // Capture Projects + Contact desktop screenshots + verify ScrollVoidCat walks down & up on Lenis wheel scroll
+    const scrollWalkSamples = [];
+    // Scroll down past hero and sample multiple walking stride frames
+    for (let i = 0; i < 8; i++) {
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        x: 720,
+        y: 450,
+        deltaX: 0,
+        deltaY: 95,
+      });
+      await sleep(140);
+      const sample = await evalVal(`(() => {
+        const el = document.querySelector('[data-scroll-void-cat]');
+        if (!el) return null;
+        return {
+          frame: el.getAttribute('data-walk-frame'),
+          state: el.getAttribute('data-walk-state'),
+          visible: el.getAttribute('aria-hidden') === 'false',
+          transform: el.style.transform,
+        };
+      })()`);
+      scrollWalkSamples.push(sample);
+    }
+    // Scroll back up slightly to confirm upward walk state
+    for (let i = 0; i < 3; i++) {
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        x: 720,
+        y: 450,
+        deltaX: 0,
+        deltaY: -95,
+      });
+      await sleep(140);
+      const sample = await evalVal(`(() => {
+        const el = document.querySelector('[data-scroll-void-cat]');
+        if (!el) return null;
+        return {
+          frame: el.getAttribute('data-walk-frame'),
+          state: el.getAttribute('data-walk-state'),
+          visible: el.getAttribute('aria-hidden') === 'false',
+          transform: el.style.transform,
+        };
+      })()`);
+      scrollWalkSamples.push(sample);
+    }
+    const sawWalkVisible = scrollWalkSamples.some((s) => s?.visible);
+    const sawDown = scrollWalkSamples.some((s) => s?.visible && s.state === "down");
+    const sawUp = scrollWalkSamples.some((s) => s?.visible && s.state === "up");
+    const uniqueFrames = new Set(scrollWalkSamples.filter((s) => s?.visible).map((s) => s.frame));
+    console.log("SCROLL_WALK_CAT_AUDIT:", JSON.stringify({ sawWalkVisible, sawDown, sawUp, uniqueFrames: [...uniqueFrames] }));
+    if (!sawWalkVisible || !sawDown || !sawUp || uniqueFrames.size < 2) {
+      failures.push(`ScrollVoidCat failed bi-directional walk verification: ${JSON.stringify(scrollWalkSamples)}`);
+    }
+
     await evalVal("window.scrollTo(0, 920)");
     await sleep(450);
     const projShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-projects.png"), Buffer.from(projShot.data, "base64"));
+
+    // Capture Education & Skills desktop screenshot to visually inspect PENS/MAN1 logos and skill brand icons
+    await evalVal("document.getElementById('pendidikan').scrollIntoView({ behavior: 'instant' })");
+    await sleep(350);
+    const eduShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-education.png"), Buffer.from(eduShot.data, "base64"));
+
+    await evalVal("document.getElementById('keterampilan').scrollIntoView({ behavior: 'instant' })");
+    await sleep(350);
+    const skillsShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-skills.png"), Buffer.from(skillsShot.data, "base64"));
 
     await evalVal("window.scrollTo(0, document.documentElement.scrollHeight)");
     await sleep(550);

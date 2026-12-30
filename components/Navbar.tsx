@@ -10,6 +10,8 @@ import { NAV_LINKS, PORTFOLIO_OWNER } from "@/data/portfolio";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [brandHovered, setBrandHovered] = useState(false);
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
   const { activeSection, scrollToSection } = useSmoothScroll();
   const prefersReducedMotion = useReducedMotion();
@@ -39,46 +41,75 @@ export default function Navbar() {
         <a
           href="#beranda"
           onClick={(e) => handleAnchorClick(e, "#beranda")}
+          onPointerEnter={() => setBrandHovered(true)}
+          onPointerLeave={() => setBrandHovered(false)}
           className="inline-flex items-center gap-2.5 min-h-[44px] min-w-0 text-[#F4F3F7] font-display font-bold text-sm sm:text-base tracking-tight hover:text-[#B469FF] transition-colors"
         >
-          <BlackCatMascot variant="mark" interactive={false} className="shrink-0" />
+          <motion.span
+            animate={
+              brandHovered && !prefersReducedMotion
+                ? { rotate: -8, scale: 1.12, y: -1 }
+                : { rotate: 0, scale: 1, y: 0 }
+            }
+            transition={{ type: "spring", stiffness: 420, damping: 20 }}
+            className="inline-flex shrink-0"
+          >
+            <BlackCatMascot variant="mark" interactive={false} />
+          </motion.span>
           <span className="truncate">{PORTFOLIO_OWNER.name}</span>
         </a>
 
-        <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-7">
+        <nav
+          aria-label="Navigasi utama"
+          onPointerLeave={() => setHoveredHref(null)}
+          className="hidden lg:flex items-center gap-1"
+        >
           {NAV_LINKS.map((item) => {
             const isActive = activeSection === item.href;
+            const isHovered = hoveredHref === item.href;
             return (
-              <a
+              <motion.a
                 key={item.href}
                 href={item.href}
                 onClick={(e) => handleAnchorClick(e, item.href)}
+                onPointerEnter={() => setHoveredHref(item.href)}
                 aria-current={isActive ? "location" : undefined}
-                className={`relative text-sm font-medium transition-colors py-2 ${
-                  isActive ? "text-[#F4F3F7]" : "text-[#A9A5B8] hover:text-[#F4F3F7]"
+                whileHover={prefersReducedMotion ? undefined : { y: -1 }}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                transition={{ type: "spring", stiffness: 440, damping: 28 }}
+                className={`relative px-3.5 py-2 rounded-[10px] text-sm font-medium transition-colors ${
+                  isActive || isHovered ? "text-[#F4F3F7]" : "text-[#A9A5B8]"
                 }`}
               >
-                {item.label}
+                {isHovered && (
+                  <motion.span
+                    layoutId={prefersReducedMotion ? undefined : "nav-hover-pill"}
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[10px] bg-[#1B1926] border border-[rgba(244,243,247,0.12)] -z-10"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
                 {isActive && (
                   <motion.span
                     layoutId={prefersReducedMotion ? undefined : "nav-active-underline"}
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute left-0 right-0 -bottom-[2px] h-[2px] bg-[#B469FF] rounded-full"
+                    className="absolute left-3.5 right-3.5 bottom-[2px] h-[2px] bg-[#B469FF] rounded-full"
                   />
                 )}
-              </a>
+              </motion.a>
             );
           })}
         </nav>
 
-        <div className="hidden md:flex items-center">
+        <div className="hidden lg:flex items-center shrink-0">
           <MagneticButton
             as="a"
             strength={5}
             href={PORTFOLIO_OWNER.cvPdfPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-sm font-semibold text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
+            className="inline-flex items-center justify-center whitespace-nowrap min-h-[40px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-sm font-semibold text-[#F4F3F7] hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
           >
             Unduh CV
           </MagneticButton>
@@ -91,7 +122,7 @@ export default function Navbar() {
           aria-expanded={menuOpen}
           aria-controls="mobile-nav-panel"
           aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-          className="md:hidden btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.18)] text-[#F4F3F7] hover:border-[#B469FF]"
+          className="lg:hidden btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.18)] text-[#F4F3F7] hover:border-[#B469FF]"
         >
           {menuOpen ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
         </button>
@@ -105,7 +136,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: "easeOut" }}
-            className="md:hidden bg-[#0B0A0F] border-b border-[rgba(244,243,247,0.14)] px-5 py-4"
+            className="lg:hidden bg-[#0B0A0F] border-b border-[rgba(244,243,247,0.14)] px-5 py-4"
           >
             <nav aria-label="Navigasi mobile" className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (

@@ -28,11 +28,19 @@ export interface EducationItem {
   program: string;
   scoreLabel: string;
   scoreValue: string;
+  logoPath: string;
+  logoAlt: string;
+}
+
+export interface SkillEntry {
+  name: string;
+  iconSrc?: string;
+  fallbackIcon?: "sql" | "api" | "sensor";
 }
 
 export interface SkillGroup {
   title: string;
-  items: string[];
+  items: SkillEntry[];
 }
 
 export interface AchievementItem {
@@ -79,7 +87,8 @@ export const PORTFOLIO_OWNER = {
 
 export const NAV_LINKS = [
   { label: "Proyek", href: "#proyek" },
-  { label: "Profil", href: "#profil" },
+  { label: "Pendidikan", href: "#pendidikan" },
+  { label: "Keterampilan", href: "#keterampilan" },
   { label: "Prestasi", href: "#prestasi" },
   { label: "Kontak", href: "#kontak" },
 ] as const;
@@ -223,6 +232,8 @@ export const EDUCATION: EducationItem[] = [
     program: "D4 Teknologi Rekayasa Internet",
     scoreLabel: "IPK",
     scoreValue: "3.54/4.00",
+    logoPath: "/images/schools/pens.webp",
+    logoAlt: "Logo resmi Politeknik Elektronika Negeri Surabaya (PENS)",
   },
   {
     institution: "MAN 1 Kota Kediri",
@@ -230,25 +241,45 @@ export const EDUCATION: EducationItem[] = [
     program: "Matematika dan Ilmu Pengetahuan Alam",
     scoreLabel: "Nilai",
     scoreValue: "8.8/10",
+    logoPath: "/images/schools/man1-kediri.webp",
+    logoAlt: "Logo resmi MAN 1 Kota Kediri",
   },
 ];
 
 export const SKILL_GROUPS: SkillGroup[] = [
   {
     title: "Pemrograman (Dasar)",
-    items: ["Python", "JavaScript", "PHP", "SQL"],
+    items: [
+      { name: "Python", iconSrc: "/images/skills/python.svg" },
+      { name: "JavaScript", iconSrc: "/images/skills/javascript.svg" },
+      { name: "PHP", iconSrc: "/images/skills/php.svg" },
+      { name: "SQL", fallbackIcon: "sql" },
+    ],
   },
   {
     title: "Database dan Backend",
-    items: ["PostgreSQL (Supabase)", "MySQL", "REST API (Dasar)"],
+    items: [
+      { name: "PostgreSQL (Supabase)", iconSrc: "/images/skills/supabase.svg" },
+      { name: "MySQL", iconSrc: "/images/skills/mysql.svg" },
+      { name: "REST API (Dasar)", fallbackIcon: "api" },
+    ],
   },
   {
     title: "IoT dan Sistem Embedded",
-    items: ["ESP32", "Arduino", "Sensor Interfacing"],
+    items: [
+      { name: "ESP32", iconSrc: "/images/skills/espressif.svg" },
+      { name: "Arduino", iconSrc: "/images/skills/arduino.svg" },
+      { name: "Sensor Interfacing", fallbackIcon: "sensor" },
+    ],
   },
   {
     title: "Tools",
-    items: ["Git", "GitHub", "Linux (Debian/Ubuntu)", "Docker (Dasar)"],
+    items: [
+      { name: "Git", iconSrc: "/images/skills/git.svg" },
+      { name: "GitHub", iconSrc: "/images/skills/github.svg" },
+      { name: "Linux (Debian/Ubuntu)", iconSrc: "/images/skills/linux.svg" },
+      { name: "Docker (Dasar)", iconSrc: "/images/skills/docker.svg" },
+    ],
   },
 ];
 
