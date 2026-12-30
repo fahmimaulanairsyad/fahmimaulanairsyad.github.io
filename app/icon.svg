@@ -9,6 +9,17 @@
       <stop offset="0%" stop-color="#B469FF" stop-opacity="0.62"/>
       <stop offset="100%" stop-color="#030207" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="voidFlameOuter" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#3B0764"/>
+      <stop offset="45%" stop-color="#7C3AED"/>
+      <stop offset="80%" stop-color="#C084FC"/>
+      <stop offset="100%" stop-color="#F5D0FE"/>
+    </linearGradient>
+    <linearGradient id="voidFlameCore" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#04020A"/>
+      <stop offset="60%" stop-color="#120630"/>
+      <stop offset="100%" stop-color="#4C1D95" stop-opacity="0.72"/>
+    </linearGradient>
     <radialGradient id="predatorIris" cx="50%" cy="54%" r="62%">
       <stop offset="0%" stop-color="#F5D0FE"/>
       <stop offset="50%" stop-color="#C084FC"/>
@@ -16,16 +27,18 @@
     </radialGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="#0B0A0F"/>
-  <g transform="rotate(-4 32 34)">
-    <path d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z" fill="url(#voidHeadGrad)" stroke="#5B21B6" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z" fill="url(#voidNebula)"/>
-    <path d="M15.5 24 L14 15 L22 21 Z" fill="#7C3AED" opacity="0.82"/>
-    <path d="M49 24 L51.5 11.5 L42.5 20.5 Z" fill="#C084FC" opacity="0.9"/>
-    <path d="M17.5 32.5 C21.8 33.4 26.5 35.2 29 38.2 C24.8 40.8 19.2 38.8 17.5 32.5 Z" fill="url(#predatorIris)"/>
-    <path d="M35 38 C38.2 34.2 43.8 32.2 49.2 31.8 C47.6 38.6 40 41 35 38 Z" fill="url(#predatorIris)"/>
-    <path d="M23.5 33.5 Q25 36.2 23.5 39 Q22 36.2 23.5 33.5 Z" fill="#060110"/>
-    <path d="M42.2 32.8 Q43.8 35.8 42.2 39 Q40.6 35.8 42.2 32.8 Z" fill="#060110"/>
-    <path d="M26.5 46 Q32 48.2 38.5 45.2" fill="none" stroke="#C4B5FD" stroke-width="1.4" stroke-linecap="round"/>
-    <polygon points="34.5,46.6 36.6,46.1 35.8,49.8" fill="#F8F7FC"/>
+  <g transform="rotate(-3 32 36)">
+    <path d="M17 24 C16 14 23 12 24 4 C27 10 31 11 33 2 C37 9 39 13 43 7 C44 14 48 16 48 25 Z" fill="url(#voidFlameOuter)"/>
+    <path d="M22 24 C23 17 27 15 29 10 C31 15 35 16 37 12 C39 17 42 19 43 24 Z" fill="url(#voidFlameCore)"/>
+    <path d="M14 31 L9 11 L20 19 L18 22 L27 23 C32 21.5 37 21.5 41 23 L55 9 L51 30 L56 35 L52 39 L55 44 L47 51 C41 56 33 58 26 57 C18 56 12 51 9 43 L12 38 L8 34 Z" fill="url(#voidHeadGrad)" stroke="#6D28D9" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M14 31 L9 11 L20 19 L18 22 L27 23 C32 21.5 37 21.5 41 23 L55 9 L51 30 L56 35 L52 39 L55 44 L47 51 C41 56 33 58 26 57 C18 56 12 51 9 43 L12 38 L8 34 Z" fill="url(#voidNebula)"/>
+    <path d="M15.5 27 L14 18 L22 24 Z" fill="#7C3AED" opacity="0.82"/>
+    <path d="M49 27 L51 15 L42.5 23.5 Z" fill="#C084FC" opacity="0.9"/>
+    <path d="M17.5 35.5 C21.8 36.4 26.5 38.2 29 41.2 C24.8 43.8 19.2 41.8 17.5 35.5 Z" fill="url(#predatorIris)"/>
+    <path d="M35 41 C38.2 37.2 43.8 35.2 49.2 34.8 C47.6 41.6 40 44 35 41 Z" fill="url(#predatorIris)"/>
+    <path d="M23.5 36.5 Q25 39.2 23.5 42 Q22 39.2 23.5 36.5 Z" fill="#060110"/>
+    <path d="M42.2 35.8 Q43.8 38.8 42.2 42 Q40.6 38.8 42.2 35.8 Z" fill="#060110"/>
+    <path d="M26.5 48.5 Q32 50.8 38.5 47.8" fill="none" stroke="#C4B5FD" stroke-width="1.4" stroke-linecap="round"/>
+    <polygon points="34.5,49.1 36.6,48.6 35.8,52.3" fill="#F8F7FC"/>
   </g>
 </svg>

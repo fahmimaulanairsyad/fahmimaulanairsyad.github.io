@@ -94,16 +94,16 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Right 5 columns: DTE Portrait with asymmetrical Chibi Void Cat lounging ON TOP of the photo box */}
+        {/* Right 5 columns: DTE Portrait with blazing Void-Flame Cat crouching ON TOP of the photo box */}
         <div
           data-hero-enter
-          className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-20 sm:pt-20 lg:pt-14"
+          className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-24 sm:pt-24 lg:pt-16"
         >
           <div className="relative w-full max-w-[300px] sm:max-w-[355px]">
-            {/* Minimalist Chibi Cosmic Void Cat sitting directly ON TOP of the portrait card border (dangling paw overlaps lip) */}
+            {/* Blazing Void-Flame Shadow Cat sitting directly ON TOP of the portrait card border */}
             <div
               data-hero-cat-stage
-              className="absolute z-10 w-[56%] right-[5%] bottom-full translate-y-[11%]"
+              className="absolute z-10 w-[58%] right-[4%] bottom-full translate-y-[12%]"
             >
               <BlackCatMascot variant="perch" className="w-full" />
             </div>

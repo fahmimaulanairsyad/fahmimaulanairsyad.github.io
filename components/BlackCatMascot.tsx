@@ -28,7 +28,7 @@ interface EyeSpec {
   /** Needle-sharp tapered vertical predator slit pupil dimensions */
   slitHalfW: number;
   slitHalfH: number;
-  /** Thin eerie glint line offset */
+  /** Thin eerie glint dot offset */
   glintDx: number;
   glintDy: number;
   glintR: number;
@@ -41,16 +41,16 @@ const EYE_SPECS: Record<
   "perch" | "walk" | "peek",
   { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec }
 > = {
-  // 3/4 stalking predator pose perched ON TOP of Fahmi's photo box
+  // 3/4 stalking predator pose perched ON TOP of Fahmi's photo box (extra headroom for blazing void flames)
   perch: {
-    vbW: 244,
-    vbH: 178,
+    vbW: 252,
+    vbH: 202,
     left: {
       cx: 60,
-      cy: 76,
-      eyePath: "M 47 68 C 55 69.5 64.5 73 70 79 C 62 84.5 51 80.5 47 68 Z",
-      browPath: "M 44 65.5 C 54 67.5 64.5 71.8 71.5 78.5",
-      blinkPath: "M 47.5 71.5 Q 58.5 76.5 69 78.5",
+      cy: 98,
+      eyePath: "M 47 90 C 55 91.5 64.5 95 70 101 C 62 106.5 51 102.5 47 90 Z",
+      browPath: "M 44 87.5 C 54 89.5 64.5 93.8 71.5 100.5",
+      blinkPath: "M 47.5 93.5 Q 58.5 98.5 69 100.5",
       slitHalfW: 2.3,
       slitHalfH: 7.4,
       glintDx: -3.2,
@@ -61,10 +61,10 @@ const EYE_SPECS: Record<
     },
     right: {
       cx: 98,
-      cy: 74,
-      eyePath: "M 83 78.5 C 89.5 70.5 101 66.5 112.5 65.5 C 109.5 79.5 93.5 84.5 83 78.5 Z",
-      browPath: "M 81.5 77.8 C 88.5 68.5 101.5 64.5 115.5 63.5",
-      blinkPath: "M 84 77.5 Q 97.5 74 111.5 69.5",
+      cy: 96,
+      eyePath: "M 83 100.5 C 89.5 92.5 101 88.5 112.5 87.5 C 109.5 101.5 93.5 106.5 83 100.5 Z",
+      browPath: "M 81.5 99.8 C 88.5 90.5 101.5 86.5 115.5 85.5",
+      blinkPath: "M 84 99.5 Q 97.5 96 111.5 91.5",
       slitHalfW: 2.6,
       slitHalfH: 8.2,
       glintDx: -3.6,
@@ -76,14 +76,14 @@ const EYE_SPECS: Record<
   },
   // 3/4 sinister prowling walker facing left (mirrored via scaleX(-1) when facing === "right")
   walk: {
-    vbW: 178,
-    vbH: 140,
+    vbW: 184,
+    vbH: 158,
     left: {
       cx: 41,
-      cy: 56,
-      eyePath: "M 32 50.5 C 37.8 51.5 44.5 54 48.2 58.5 C 42.5 62.5 34.8 59.5 32 50.5 Z",
-      browPath: "M 29.8 48.8 C 36.8 50 44.5 53 49.5 58",
-      blinkPath: "M 32.5 53 Q 40 56.5 47.5 58",
+      cy: 72,
+      eyePath: "M 32 66.5 C 37.8 67.5 44.5 70 48.2 74.5 C 42.5 78.5 34.8 75.5 32 66.5 Z",
+      browPath: "M 29.8 64.8 C 36.8 66 44.5 69 49.5 74",
+      blinkPath: "M 32.5 69 Q 40 72.5 47.5 74",
       slitHalfW: 1.8,
       slitHalfH: 5.5,
       glintDx: -2.4,
@@ -94,10 +94,10 @@ const EYE_SPECS: Record<
     },
     right: {
       cx: 68.5,
-      cy: 54.5,
-      eyePath: "M 57.5 58 C 62 52 70.5 49 79 48.2 C 76.8 58.8 65 62.2 57.5 58 Z",
-      browPath: "M 56.2 57.4 C 61.5 50.5 71 47.5 81.2 46.8",
-      blinkPath: "M 58.2 57.2 Q 68 54.5 78.2 51.2",
+      cy: 70.5,
+      eyePath: "M 57.5 74 C 62 68 70.5 65 79 64.2 C 76.8 74.8 65 78.2 57.5 74 Z",
+      browPath: "M 56.2 73.4 C 61.5 66.5 71 63.5 81.2 62.8",
+      blinkPath: "M 58.2 73.2 Q 68 70.5 78.2 67.2",
       slitHalfW: 2.0,
       slitHalfH: 6.1,
       glintDx: -2.7,
@@ -107,16 +107,16 @@ const EYE_SPECS: Record<
       maxRy: 1.5,
     },
   },
-  // Sinister shadow cat lurking over #kontak horizontal divider with claws & fang
+  // Sinister shadow cat lurking over #kontak horizontal divider with blazing void crown & claws
   peek: {
-    vbW: 230,
-    vbH: 126,
+    vbW: 234,
+    vbH: 146,
     left: {
       cx: 77,
-      cy: 71,
-      eyePath: "M 63 62 C 71.8 63.8 82.5 67.8 89 74.5 C 79.8 80.5 67.5 76 63 62 Z",
-      browPath: "M 60 59.5 C 70.8 61.8 82.8 66.2 90.8 73.8",
-      blinkPath: "M 63.8 66 Q 76 71.5 88 73.8",
+      cy: 91,
+      eyePath: "M 63 82 C 71.8 83.8 82.5 87.8 89 94.5 C 79.8 100.5 67.5 96 63 82 Z",
+      browPath: "M 60 79.5 C 70.8 81.8 82.8 86.2 90.8 93.8",
+      blinkPath: "M 63.8 86 Q 76 91.5 88 93.8",
       slitHalfW: 2.6,
       slitHalfH: 8.2,
       glintDx: -3.5,
@@ -127,10 +127,10 @@ const EYE_SPECS: Record<
     },
     right: {
       cx: 122,
-      cy: 67,
-      eyePath: "M 105.5 72.5 C 112.5 63.5 125.5 59 138.5 57.8 C 135 73.2 117 79 105.5 72.5 Z",
-      browPath: "M 103.5 71.8 C 111.5 61.2 126 56.8 141.5 55.8",
-      blinkPath: "M 106.5 71.5 Q 121.5 67.5 137 62.5",
+      cy: 87,
+      eyePath: "M 105.5 92.5 C 112.5 83.5 125.5 79 138.5 77.8 C 135 93.2 117 99 105.5 92.5 Z",
+      browPath: "M 103.5 91.8 C 111.5 81.2 126 76.8 141.5 75.8",
+      blinkPath: "M 106.5 91.5 Q 121.5 87.5 137 82.5",
       slitHalfW: 2.9,
       slitHalfH: 9.0,
       glintDx: -3.9,
@@ -148,6 +148,20 @@ const VOID_SHARDS_BURST = [
   { id: 2, dx: -38, dy: -6, size: 4.5 },
   { id: 3, dx: 38, dy: 4, size: 5 },
   { id: 4, dx: 3, dy: -42, size: 7 },
+];
+
+const PERCH_EMBERS = [
+  { id: 0, cx: 132, cy: 78, r: 2.1, dy: -28, dx: 6, dur: 2.3, delay: 0 },
+  { id: 1, cx: 162, cy: 84, r: 1.7, dy: -32, dx: 10, dur: 2.7, delay: 0.5 },
+  { id: 2, cx: 104, cy: 48, r: 1.6, dy: -24, dx: -4, dur: 2.1, delay: 0.9 },
+  { id: 3, cx: 214, cy: 62, r: 1.9, dy: -26, dx: 8, dur: 2.5, delay: 1.3 },
+  { id: 4, cx: 184, cy: 96, r: 1.5, dy: -26, dx: 5, dur: 2.0, delay: 0.25 },
+];
+
+const PEEK_EMBERS = [
+  { id: 0, cx: 92, cy: 36, r: 1.9, dy: -22, dx: -4, dur: 2.2, delay: 0 },
+  { id: 1, cx: 126, cy: 30, r: 1.6, dy: -24, dx: 5, dur: 2.6, delay: 0.6 },
+  { id: 2, cx: 206, cy: 72, r: 1.8, dy: -22, dx: 7, dur: 2.1, delay: 1.1 },
 ];
 
 function buildSlitPath(cx: number, cy: number, halfW: number, halfH: number) {
@@ -277,7 +291,7 @@ export default function BlackCatMascot({
     burstTimerRef.current = window.setTimeout(() => setShowBurst(false), 450);
   };
 
-  // Darker shadow-obsidian void palette + piercing incandescent crystal-violet predator eyes
+  // Shadow-obsidian void body + blazing void-flame gradients (outer electric-violet fire + dark shadow flame core!)
   const renderVoidDefs = (leftEye?: EyeSpec, rightEye?: EyeSpec) => (
     <defs>
       <radialGradient id={`voidBase-${uid}`} cx="50%" cy="58%" r="72%">
@@ -306,7 +320,24 @@ export default function BlackCatMascot({
         <stop offset="74%" stopColor="#0E0626" />
         <stop offset="100%" stopColor="#030207" />
       </radialGradient>
-      {/* Piercing glowing void-predator iris (electric violet-magenta core, zero white human sclera!) */}
+      {/* Blazing Void Flame outer aura: rises from deep midnight indigo -> electric violet -> incandescent magenta tip */}
+      <linearGradient id={`voidFlameOuter-${uid}`} x1="50%" y1="100%" x2="50%" y2="0%">
+        <stop offset="0%" stopColor="#3B0764" stopOpacity="0.95" />
+        <stop offset="42%" stopColor="#7C3AED" stopOpacity="0.94" />
+        <stop offset="78%" stopColor="#C084FC" stopOpacity="0.96" />
+        <stop offset="100%" stopColor="#F5D0FE" stopOpacity="0.98" />
+      </linearGradient>
+      {/* Dark hollow void core inside the violet flames (signature "void fire" dark-flame look!) */}
+      <linearGradient id={`voidFlameCore-${uid}`} x1="50%" y1="100%" x2="50%" y2="0%">
+        <stop offset="0%" stopColor="#04020A" stopOpacity="0.98" />
+        <stop offset="58%" stopColor="#120630" stopOpacity="0.94" />
+        <stop offset="100%" stopColor="#4C1D95" stopOpacity="0.72" />
+      </linearGradient>
+      {/* Tight crisp void-flame rim luminance (no muddy background blobs) */}
+      <filter id={`flameGlow-${uid}`} x="-25%" y="-25%" width="150%" height="150%">
+        <feDropShadow dx="0" dy="-1" stdDeviation="2.0" floodColor="#B469FF" floodOpacity="0.65" />
+      </filter>
+      {/* Piercing glowing void-predator iris */}
       <radialGradient id={`predatorIris-${uid}`} cx="50%" cy="54%" r="62%">
         <stop offset="0%" stopColor="#F5D0FE" />
         <stop offset="48%" stopColor="#C084FC" />
@@ -353,7 +384,6 @@ export default function BlackCatMascot({
 
     return (
       <g>
-        {/* Far predator eye (left) */}
         <path
           d={left.eyePath}
           fill={`url(#predatorIris-${uid})`}
@@ -382,7 +412,6 @@ export default function BlackCatMascot({
           strokeLinecap="round"
         />
 
-        {/* Near predator eye (right) */}
         <path
           d={right.eyePath}
           fill={`url(#predatorIris-${uid})`}
@@ -414,104 +443,203 @@ export default function BlackCatMascot({
     );
   };
 
-  // Navbar menacing shadow-void cat mark (spiky cheeks, notched ear, narrowed glowing slit eyes, sharp fang)
+  // Navbar menacing void-flame cat mark (blazing crown flames rising from top of head + slit eyes + fang)
   if (variant === "mark") {
     return (
       <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" className={className}>
         {renderVoidDefs()}
-        <g transform="rotate(-4 32 34)">
+        <g transform="rotate(-3 32 36)">
+          {/* Void flame crown licking up from top of head */}
           <path
-            d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z"
+            d="M17 24 C16 14 23 12 24 4 C27 10 31 11 33 2 C37 9 39 13 43 7 C44 14 48 16 48 25 Z"
+            fill={`url(#voidFlameOuter-${uid})`}
+          />
+          <path
+            d="M22 24 C23 17 27 15 29 10 C31 15 35 16 37 12 C39 17 42 19 43 24 Z"
+            fill={`url(#voidFlameCore-${uid})`}
+          />
+          <path
+            d="M14 31 L9 11 L20 19 L18 22 L27 23 C32 21.5 37 21.5 41 23 L55 9 L51 30 L56 35 L52 39 L55 44 L47 51 C41 56 33 58 26 57 C18 56 12 51 9 43 L12 38 L8 34 Z"
             fill={`url(#voidBase-${uid})`}
-            stroke="#5B21B6"
+            stroke="#6D28D9"
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
           <path
-            d="M14 28 L9 7 L20 15 L18 18 L27 20 C32 18.5 37 18.5 41 20 L55 5 L51 27 L56 32 L52 36 L55 41 L47 49 C41 54 33 56 26 55 C18 54 12 49 9 41 L12 36 L8 32 Z"
+            d="M14 31 L9 11 L20 19 L18 22 L27 23 C32 21.5 37 21.5 41 23 L55 9 L51 30 L56 35 L52 39 L55 44 L47 51 C41 56 33 58 26 57 C18 56 12 51 9 43 L12 38 L8 34 Z"
             fill={`url(#voidNebulaViolet-${uid})`}
           />
-          <path d="M15.5 24 L14 15 L22 21 Z" fill="#7C3AED" opacity="0.82" />
-          <path d="M49 24 L51.5 11.5 L42.5 20.5 Z" fill="#C084FC" opacity="0.9" />
-          {/* Piercing slanted glowing eyes with sharp vertical slits */}
-          <path d="M17.5 32.5 C21.8 33.4 26.5 35.2 29 38.2 C24.8 40.8 19.2 38.8 17.5 32.5 Z" fill={`url(#predatorIris-${uid})`} />
-          <path d="M35 38 C38.2 34.2 43.8 32.2 49.2 31.8 C47.6 38.6 40 41 35 38 Z" fill={`url(#predatorIris-${uid})`} />
-          <path d="M23.5 33.5 Q25 36.2 23.5 39 Q22 36.2 23.5 33.5 Z" fill="#060110" />
-          <path d="M42.2 32.8 Q43.8 35.8 42.2 39 Q40.6 35.8 42.2 32.8 Z" fill="#060110" />
-          {/* Crooked smirk + sharp white fang */}
-          <path d="M26.5 46 Q32 48.2 38.5 45.2" fill="none" stroke="#C4B5FD" strokeWidth="1.4" strokeLinecap="round" />
-          <polygon points="34.5,46.6 36.6,46.1 35.8,49.8" fill="#F8F7FC" />
+          <path d="M15.5 27 L14 18 L22 24 Z" fill="#7C3AED" opacity="0.82" />
+          <path d="M49 27 L51 15 L42.5 23.5 Z" fill="#C084FC" opacity="0.9" />
+          <path d="M17.5 35.5 C21.8 36.4 26.5 38.2 29 41.2 C24.8 43.8 19.2 41.8 17.5 35.5 Z" fill={`url(#predatorIris-${uid})`} />
+          <path d="M35 41 C38.2 37.2 43.8 35.2 49.2 34.8 C47.6 41.6 40 44 35 41 Z" fill={`url(#predatorIris-${uid})`} />
+          <path d="M23.5 36.5 Q25 39.2 23.5 42 Q22 39.2 23.5 36.5 Z" fill="#060110" />
+          <path d="M42.2 35.8 Q43.8 38.8 42.2 42 Q40.6 38.8 42.2 35.8 Z" fill="#060110" />
+          <path d="M26.5 48.5 Q32 50.8 38.5 47.8" fill="none" stroke="#C4B5FD" strokeWidth="1.4" strokeLinecap="round" />
+          <polygon points="34.5,49.1 36.6,48.6 35.8,52.3" fill="#F8F7FC" />
         </g>
       </svg>
     );
   }
 
-  // Variant 1: PERCH (Sinister jagged cosmic-void predator cat crouching ON TOP of Fahmi's portrait photo card!)
-  // Top border of portrait card aligns cleanly at y = 156, with sharp clawed paw hooking over the edge to y = 172.
+  // Variant 1: PERCH (Blazing Void-Flame Predator Cat crouching ON TOP of Fahmi's photo box!)
+  // Top border of portrait card aligns cleanly at y = 178, with clawed paw hooking over to y = 196.
   if (variant === "perch") {
     const spec = EYE_SPECS.perch;
     const svg = (
       <svg
         ref={svgRef}
-        viewBox="0 0 244 178"
+        viewBox="0 0 252 202"
         aria-hidden="true"
         className="w-full h-auto block select-none overflow-visible"
       >
         {renderVoidDefs(spec.left, spec.right)}
 
-        {/* Jagged whip-like shadowy cosmic tail crackling with void energy */}
+        {/* LAYER 1: Blazing upper-body void flames rising organically off back, shoulders, and spine! */}
+        <g filter={`url(#flameGlow-${uid})`}>
+          {/* Outer blazing electric-violet flame tongues */}
+          <motion.g
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : { scaleY: [1, 1.11, 0.94, 1.07, 1], skewX: [0, -3.2, 2.6, -1.8, 0] }
+            }
+            transition={{ duration: 2.3, repeat: Infinity, ease: "easeInOut" }}
+            style={{ transformOrigin: "145px 128px" }}
+          >
+            <path
+              d="M78 124 C74 102 88 94 94 74 C98 86 106 86 116 62 C121 76 128 74 138 46 C146 66 156 68 166 44 C170 64 180 68 188 54 C188 78 196 92 192 126 C188 144 176 156 164 156 L80 156 Z"
+              fill={`url(#voidFlameOuter-${uid})`}
+            />
+          </motion.g>
+
+          {/* Inner dark-void shadow flame core flickering in counter-phase (true dark-flame look!) */}
+          <motion.g
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : { scaleY: [1, 0.92, 1.12, 0.96, 1], skewX: [0, 2.8, -2.5, 1.5, 0] }
+            }
+            transition={{ duration: 1.85, repeat: Infinity, ease: "easeInOut" }}
+            style={{ transformOrigin: "142px 132px" }}
+          >
+            <path
+              d="M88 128 C90 112 100 104 106 86 C110 96 118 95 126 74 C131 86 138 86 146 64 C153 80 162 82 170 66 C174 84 184 96 182 132 L92 136 Z"
+              fill={`url(#voidFlameCore-${uid})`}
+            />
+          </motion.g>
+
+          {/* Crown void-flame tongues blazing upward behind/between the sharp ears */}
+          <motion.g
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : { scaleY: [1, 1.13, 0.95, 1], skewX: [0, 2.5, -2.2, 0] }
+            }
+            transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
+            style={{ transformOrigin: "84px 66px" }}
+          >
+            <path
+              d="M52 68 C52 52 63 48 68 30 C74 42 82 40 89 18 C96 36 104 38 112 24 C114 42 122 50 120 68 Z"
+              fill={`url(#voidFlameOuter-${uid})`}
+            />
+            <path
+              d="M62 68 C64 56 72 52 76 40 C80 48 86 48 92 34 C97 46 104 50 108 68 Z"
+              fill={`url(#voidFlameCore-${uid})`}
+            />
+          </motion.g>
+        </g>
+
+        {/* Floating rising void embers drifting upward off the burning back & tail (SSR-safe for reduced motion) */}
+        {PERCH_EMBERS.map((e) => (
+          <motion.circle
+            key={e.id}
+            cx={e.cx}
+            cy={e.cy}
+            r={e.r}
+            fill={e.id % 2 === 0 ? "#F0ABFC" : "#C084FC"}
+            initial={{ opacity: 0 }}
+            animate={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : {
+                    y: [0, e.dy],
+                    x: [0, e.dx],
+                    opacity: [0, 0.95, 0],
+                    scale: [0.6, 1.1, 0.25],
+                  }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : {
+                    duration: e.dur,
+                    delay: e.delay,
+                    repeat: Infinity,
+                    ease: "easeOut",
+                  }
+            }
+          />
+        ))}
+
+        {/* Blazing jagged whip-like shadowy cosmic tail engulfed in rising void flames */}
         <motion.g
           animate={prefersReducedMotion ? undefined : { rotate: [0, 5.5, -3.5, 0] }}
-          transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-          style={{ transformOrigin: "170px 140px" }}
+          transition={{ duration: 4.0, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "170px 162px" }}
         >
+          {/* Flame tongues burning off upper edge of the whip tail */}
           <path
-            d="M166 144 C194 146 218 128 228 100 L236 94 L228 88 C233 74 228 58 214 58 L220 69 L211 72 L216 82 C210 98 202 116 170 126 Z"
+            d="M174 148 C192 138 206 118 210 96 C216 104 222 96 226 76 C234 86 242 84 242 66 C246 86 240 108 228 128 C216 146 196 160 174 164 Z"
+            fill={`url(#voidFlameOuter-${uid})`}
+            filter={`url(#flameGlow-${uid})`}
+          />
+          <path
+            d="M166 166 C194 168 218 150 228 122 L236 116 L228 110 C233 96 228 80 214 80 L220 91 L211 94 L216 104 C210 120 202 138 170 148 Z"
             fill={`url(#voidTailGrad-${uid})`}
-            stroke="#5B21B6"
+            stroke="#6D28D9"
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
           <path
-            d="M166 144 C194 146 218 128 228 100 L236 94 L228 88 C233 74 228 58 214 58 L220 69 L211 72 L216 82 C210 98 202 116 170 126 Z"
+            d="M166 166 C194 168 218 150 228 122 L236 116 L228 110 C233 96 228 80 214 80 L220 91 L211 94 L216 104 C210 120 202 138 170 148 Z"
             fill={`url(#voidNebulaPink-${uid})`}
           />
-          <circle cx="218" cy="88" r="1.4" fill="#FAF5FF" />
-          <circle cx="206" cy="112" r="1.2" fill="#93C5FD" />
-          <polygon points="222,70 225,74 222,78 219,74" fill="#F0ABFC" />
+          <circle cx="218" cy="110" r="1.4" fill="#FAF5FF" />
+          <polygon points="222,92 225,96 222,100 219,96" fill="#F0ABFC" />
         </motion.g>
 
-        {/* Hunched jagged shadow-cat body resting on photo box edge (y = 156) with spiky dorsal fur */}
+        {/* Hunched jagged shadow-cat body resting on photo box edge (y = 178) */}
         <path
-          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
+          d="M62 178 C56 160 62 134 82 122 L96 115 L103 119 L116 109 L123 115 L142 110 L148 117 C166 120 186 138 184 166 C182 176 172 178 154 178 Z"
           fill={`url(#voidBase-${uid})`}
-          stroke="#4C1D95"
+          stroke="#5B21B6"
           strokeWidth="1.6"
           strokeLinejoin="round"
         />
         <path
-          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
+          d="M62 178 C56 160 62 134 82 122 L96 115 L103 119 L116 109 L123 115 L142 110 L148 117 C166 120 186 138 184 166 C182 176 172 178 154 178 Z"
           fill={`url(#voidNebulaViolet-${uid})`}
         />
         <path
-          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
+          d="M62 178 C56 160 62 134 82 122 L96 115 L103 119 L116 109 L123 115 L142 110 L148 117 C166 120 186 138 184 166 C182 176 172 178 154 178 Z"
           fill={`url(#voidNebulaIndigo-${uid})`}
         />
         <path
-          d="M62 156 C56 138 62 112 82 100 L96 93 L103 97 L116 87 L123 93 L142 88 L148 95 C166 98 186 116 184 144 C182 154 172 156 154 156 Z"
+          d="M62 178 C56 160 62 134 82 122 L96 115 L103 119 L116 109 L123 115 L142 110 L148 117 C166 120 186 138 184 166 C182 176 172 178 154 178 Z"
           fill={`url(#voidNebulaPink-${uid})`}
         />
 
-        {/* Cosmic stardust & void shards inside the shadowed body (zero fish) */}
-        <circle cx="122" cy="126" r="1.5" fill="#FAF5FF" />
-        <circle cx="152" cy="134" r="1.3" fill="#93C5FD" />
-        <circle cx="166" cy="118" r="1.5" fill="#F0ABFC" />
-        <circle cx="136" cy="144" r="1.1" fill="#C4B5FD" />
-        <polygon points="142,110 144.5,114.5 142,119 139.5,114.5" fill="#FAF5FF" />
+        {/* Cosmic stardust & shards inside shadowed body */}
+        <circle cx="122" cy="148" r="1.5" fill="#FAF5FF" />
+        <circle cx="152" cy="156" r="1.3" fill="#93C5FD" />
+        <circle cx="166" cy="140" r="1.5" fill="#F0ABFC" />
+        <circle cx="136" cy="166" r="1.1" fill="#C4B5FD" />
+        <polygon points="142,132 144.5,136.5 142,141 139.5,136.5" fill="#FAF5FF" />
 
         {/* Tucked front shadow paw gripping top edge */}
         <path
-          d="M50 156 C48 146 57 141 68 143 C74 145 76 151 74 156 Z"
+          d="M50 178 C48 168 57 163 68 165 C74 167 76 173 74 178 Z"
           fill="#0B051E"
           stroke="#4C1D95"
           strokeWidth="1.5"
@@ -520,16 +648,15 @@ export default function BlackCatMascot({
 
         {/* Clawed front shadow paw hooking menacingly OVER the top lip of Fahmi's portrait card! */}
         <path
-          d="M84 144 C82 154 84 166 93 168 C101 169 106 160 104 146 Z"
+          d="M84 166 C82 176 84 188 93 190 C101 191 106 182 104 168 Z"
           fill="#0E0626"
           stroke="#5B21B6"
           strokeWidth="1.6"
           strokeLinejoin="round"
         />
-        {/* 3 sharp curved pale-violet claws gripping the frame lip */}
-        <polygon points="86,164 89,165 85,174" fill="#E9D5FF" />
-        <polygon points="92.5,166 95.5,166 93.5,176" fill="#E9D5FF" />
-        <polygon points="99,164 102,163 102,173" fill="#E9D5FF" />
+        <polygon points="86,186 89,187 85,196" fill="#E9D5FF" />
+        <polygon points="92.5,188 95.5,188 93.5,198" fill="#E9D5FF" />
+        <polygon points="99,186 102,185 102,195" fill="#E9D5FF" />
 
         {/* Sinister jagged asymmetrical 3/4 shadow-cat head */}
         <motion.g
@@ -547,47 +674,39 @@ export default function BlackCatMascot({
               ? { duration: 0.34, ease: "easeOut" }
               : { duration: 3.4, repeat: Infinity, ease: "easeInOut" }
           }
-          style={{ transformOrigin: "82px 104px" }}
+          style={{ transformOrigin: "82px 126px" }}
         >
-          {/* Jagged spiky cheek tufts + tall swept-back sharp ears with battle-scar notch on left ear */}
           <path
-            d="M44 56 L32 14 L48 27 L46 31 L63 40 L73 36 L78 39 L88 33 L94 38 L101 38 L125 6 L124 49 L136 56 L129 66 L138 74 L126 84 L132 91 L120 97 C110 108 92 112 75 111 C57 110 44 101 38 90 L30 84 L38 77 L28 70 L38 64 Z"
+            d="M44 78 L32 36 L48 49 L46 53 L63 62 L73 58 L78 61 L88 55 L94 60 L101 60 L125 28 L124 71 L136 78 L129 88 L138 96 L126 106 L132 113 L120 119 C110 130 92 134 75 133 C57 132 44 123 38 112 L30 106 L38 99 L28 92 L38 86 Z"
             fill={`url(#voidBase-${uid})`}
             stroke="#5B21B6"
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
           <path
-            d="M44 56 L32 14 L48 27 L46 31 L63 40 L73 36 L78 39 L88 33 L94 38 L101 38 L125 6 L124 49 L136 56 L129 66 L138 74 L126 84 L132 91 L120 97 C110 108 92 112 75 111 C57 110 44 101 38 90 L30 84 L38 77 L28 70 L38 64 Z"
+            d="M44 78 L32 36 L48 49 L46 53 L63 62 L73 58 L78 61 L88 55 L94 60 L101 60 L125 28 L124 71 L136 78 L129 88 L138 96 L126 106 L132 113 L120 119 C110 130 92 134 75 133 C57 132 44 123 38 112 L30 106 L38 99 L28 92 L38 86 Z"
             fill={`url(#voidNebulaViolet-${uid})`}
           />
           <path
-            d="M44 56 L32 14 L48 27 L46 31 L63 40 L73 36 L78 39 L88 33 L94 38 L101 38 L125 6 L124 49 L136 56 L129 66 L138 74 L126 84 L132 91 L120 97 C110 108 92 112 75 111 C57 110 44 101 38 90 L30 84 L38 77 L28 70 L38 64 Z"
+            d="M44 78 L32 36 L48 49 L46 53 L63 62 L73 58 L78 61 L88 55 L94 60 L101 60 L125 28 L124 71 L136 78 L129 88 L138 96 L126 106 L132 113 L120 119 C110 130 92 134 75 133 C57 132 44 123 38 112 L30 106 L38 99 L28 92 L38 86 Z"
             fill={`url(#voidNebulaIndigo-${uid})`}
           />
 
-          {/* Sharp dark-violet inner ears */}
-          <path d="M46 50 L39 23 L57 42 Z" fill="#7C3AED" opacity="0.76" />
-          <path d="M120 47 L122 17 L106 41 Z" fill="#C084FC" opacity="0.88" />
+          <path d="M46 72 L39 45 L57 64 Z" fill="#7C3AED" opacity="0.76" />
+          <path d="M120 69 L122 39 L106 63 Z" fill="#C084FC" opacity="0.88" />
+          <circle cx="117" cy="112" r="1.1" fill="#93C5FD" />
 
-          {/* Off-center faint stardust on dark cheek */}
-          <circle cx="117" cy="90" r="1.1" fill="#93C5FD" />
-
-          {/* Piercing glowing predator slit eyes */}
           {renderEyes(spec.left, spec.right)}
 
-          {/* Tiny sharp obsidian-violet nose */}
-          <polygon points="75,85.5 78.2,87.8 75,89.6 71.8,87.8" fill="#A855F7" />
-
-          {/* Eerie crooked shadow-cat smirk + ONE sharp white fang! */}
+          <polygon points="75,107.5 78.2,109.8 75,111.6 71.8,109.8" fill="#A855F7" />
           <path
-            d="M64 95 Q75 99.5 91 93"
+            d="M64 117 Q75 121.5 91 115"
             fill="none"
             stroke="#C4B5FD"
             strokeWidth="1.65"
             strokeLinecap="round"
           />
-          <polygon points="82.5,95.4 86.2,94.2 84.8,101.2" fill="#F8F7FC" />
+          <polygon points="82.5,117.4 86.2,116.2 84.8,123.2" fill="#F8F7FC" />
         </motion.g>
       </svg>
     );
@@ -599,13 +718,13 @@ export default function BlackCatMascot({
         whileHover={prefersReducedMotion ? undefined : { y: -2 }}
         whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
         transition={{ type: "spring", stiffness: 360, damping: 22 }}
-        aria-label="Maskot kucing bayangan void di atas bingkai foto. Klik untuk melihat reaksinya."
+        aria-label="Maskot kucing kobaran void di atas bingkai foto. Klik untuk melihat reaksinya."
         className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
       >
         {svg}
         <AnimatePresence>
           {showBurst && !prefersReducedMotion && (
-            <div aria-hidden="true" className="pointer-events-none absolute left-[36%] top-[18%] -translate-x-1/2">
+            <div aria-hidden="true" className="pointer-events-none absolute left-[36%] top-[24%] -translate-x-1/2">
               {VOID_SHARDS_BURST.map((s) => (
                 <motion.span
                   key={`${reactTick}-${s.id}`}
@@ -624,19 +743,19 @@ export default function BlackCatMascot({
     );
   }
 
-  // Variant 2: WALK (Sinister stalking shadow-void cat prowling corner-to-corner zigzag across viewport!)
+  // Variant 2: WALK (Sinister void-flame shadow cat prowling corner-to-corner with wind-swept dorsal flames!)
   if (variant === "walk") {
     const spec = EYE_SPECS.walk;
     const isMoving = walkState !== "idle";
     const strideTable = [
-      { bob: 0, flRot: -22, frRot: 20, blRot: 20, brRot: -20, tailDeg: -10 },
-      { bob: -4.2, flRot: -4, frRot: 4, blRot: 4, brRot: -4, tailDeg: 6 },
-      { bob: 0, flRot: 20, frRot: -22, blRot: -20, brRot: 20, tailDeg: 11 },
-      { bob: -4.2, flRot: 4, frRot: -4, blRot: -4, brRot: 4, tailDeg: -4 },
+      { bob: 0, flRot: -22, frRot: 20, blRot: 20, brRot: -20, tailDeg: -10, flameScale: 1.08 },
+      { bob: -4.2, flRot: -4, frRot: 4, blRot: 4, brRot: -4, tailDeg: 6, flameScale: 0.95 },
+      { bob: 0, flRot: 20, frRot: -22, blRot: -20, brRot: 20, tailDeg: 11, flameScale: 1.12 },
+      { bob: -4.2, flRot: 4, frRot: -4, blRot: -4, brRot: 4, tailDeg: -4, flameScale: 0.98 },
     ];
     const pose = isMoving
       ? strideTable[walkFrame]
-      : { bob: 0, flRot: 0, frRot: 0, blRot: 0, brRot: 0, tailDeg: 0 };
+      : { bob: 0, flRot: 0, frRot: 0, blRot: 0, brRot: 0, tailDeg: 0, flameScale: 1 };
     const walkTilt = walkState === "down" ? 6 : walkState === "up" ? -7 : 0;
 
     return (
@@ -645,7 +764,7 @@ export default function BlackCatMascot({
         onClick={handleCatTap}
         whileHover={prefersReducedMotion ? undefined : { scale: 1.07 }}
         whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-        aria-label="Kucing bayangan void berjalan zigzag melintasi layar. Klik untuk melihat reaksinya."
+        aria-label="Kucing kobaran void berjalan zigzag melintasi layar. Klik untuk melihat reaksinya."
         className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
       >
         <div
@@ -656,89 +775,111 @@ export default function BlackCatMascot({
         >
           <svg
             ref={svgRef}
-            viewBox="0 0 178 140"
+            viewBox="0 0 184 158"
             aria-hidden="true"
             className="w-full h-auto block select-none overflow-visible"
           >
             {renderVoidDefs(spec.left, spec.right)}
-            <g transform={`translate(0, ${pose.bob}) rotate(${walkTilt} 88 78)`}>
-              {/* Jagged whip cosmic tail */}
-              <g transform={`rotate(${pose.tailDeg} 128 78)`}>
+            <g transform={`translate(0, ${pose.bob}) rotate(${walkTilt} 88 94)`}>
+              {/* Swept-back blazing void flames roaring off upper back & shoulders while prowling! */}
+              <g filter={`url(#flameGlow-${uid})`}>
+                <g transform={`translate(0, ${((1 - pose.flameScale) * 28).toFixed(1)}) scale(1, ${pose.flameScale})`}>
+                  <path
+                    d="M66 86 C70 64 84 60 94 34 C99 48 108 48 119 26 C124 44 134 46 146 30 C145 50 154 60 144 86 L72 90 Z"
+                    fill={`url(#voidFlameOuter-${uid})`}
+                  />
+                  <path
+                    d="M78 86 C82 70 92 66 100 48 C105 58 113 58 122 42 C126 56 135 60 134 86 Z"
+                    fill={`url(#voidFlameCore-${uid})`}
+                  />
+                </g>
+              </g>
+
+              {/* Blazing jagged whip tail */}
+              <g transform={`rotate(${pose.tailDeg} 128 94)`}>
                 <path
-                  d="M124 84 C146 80 164 60 168 36 L174 30 L166 26 C167 18 160 15 153 20 L156 27 L149 29 C150 44 142 64 122 72 Z"
+                  d="M128 84 C146 74 162 56 168 32 C174 42 182 38 180 22 C184 44 178 66 166 82 C154 96 140 100 124 98 Z"
+                  fill={`url(#voidFlameOuter-${uid})`}
+                  filter={`url(#flameGlow-${uid})`}
+                />
+                <path
+                  d="M124 100 C146 96 164 76 168 52 L174 46 L166 42 C167 34 160 31 153 36 L156 43 L149 45 C150 60 142 80 122 88 Z"
                   fill={`url(#voidTailGrad-${uid})`}
-                  stroke="#5B21B6"
+                  stroke="#6D28D9"
                   strokeWidth="1.5"
                   strokeLinejoin="round"
                 />
-                <circle cx="156" cy="44" r="1.3" fill="#FAF5FF" />
-                <circle cx="146" cy="60" r="1.1" fill="#F0ABFC" />
+                <circle cx="156" cy="60" r="1.3" fill="#FAF5FF" />
+                <circle cx="146" cy="76" r="1.1" fill="#F0ABFC" />
               </g>
 
               {/* Far stalking shadow legs */}
-              <g transform={`rotate(${pose.frRot} 66 96)`}>
-                <path d="M61 94 L71 94 L69 120 L60 119 Z" fill="#080316" stroke="#3B1D8C" strokeWidth="1.3" strokeLinejoin="round" />
+              <g transform={`rotate(${pose.frRot} 66 112)`}>
+                <path d="M61 110 L71 110 L69 136 L60 135 Z" fill="#080316" stroke="#3B1D8C" strokeWidth="1.3" strokeLinejoin="round" />
               </g>
-              <g transform={`rotate(${pose.brRot} 108 96)`}>
-                <path d="M103 94 L113 94 L111 120 L102 119 Z" fill="#080316" stroke="#3B1D8C" strokeWidth="1.3" strokeLinejoin="round" />
+              <g transform={`rotate(${pose.brRot} 108 112)`}>
+                <path d="M103 110 L113 110 L111 136 L102 135 Z" fill="#080316" stroke="#3B1D8C" strokeWidth="1.3" strokeLinejoin="round" />
               </g>
 
-              {/* Arching jagged shadow torso with spiky dorsal fur */}
+              {/* Arching jagged shadow torso */}
               <path
-                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
+                d="M48 92 C50 78 66 72 80 74 L88 67 L94 72 L106 68 L111 74 C124 78 132 88 130 104 C130 117 115 124 92 124 C65 124 46 115 48 92 Z"
                 fill={`url(#voidBase-${uid})`}
-                stroke="#4C1D95"
+                stroke="#5B21B6"
                 strokeWidth="1.6"
                 strokeLinejoin="round"
               />
               <path
-                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
+                d="M48 92 C50 78 66 72 80 74 L88 67 L94 72 L106 68 L111 74 C124 78 132 88 130 104 C130 117 115 124 92 124 C65 124 46 115 48 92 Z"
                 fill={`url(#voidNebulaViolet-${uid})`}
               />
               <path
-                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
+                d="M48 92 C50 78 66 72 80 74 L88 67 L94 72 L106 68 L111 74 C124 78 132 88 130 104 C130 117 115 124 92 124 C65 124 46 115 48 92 Z"
                 fill={`url(#voidNebulaIndigo-${uid})`}
               />
               <path
-                d="M48 76 C50 62 66 56 80 58 L88 51 L94 56 L106 52 L111 58 C124 62 132 72 130 88 C130 101 115 108 92 108 C65 108 46 99 48 76 Z"
+                d="M48 92 C50 78 66 72 80 74 L88 67 L94 72 L106 68 L111 74 C124 78 132 88 130 104 C130 117 115 124 92 124 C65 124 46 115 48 92 Z"
                 fill={`url(#voidNebulaPink-${uid})`}
               />
 
-              {/* Cosmic shards & stars inside shadow torso */}
-              <circle cx="86" cy="82" r="1.4" fill="#FAF5FF" />
-              <circle cx="107" cy="89" r="1.3" fill="#F0ABFC" />
-              <circle cx="72" cy="93" r="1.1" fill="#93C5FD" />
-              <polygon points="97,71 99,74.5 97,78 95,74.5" fill="#FAF5FF" />
+              <circle cx="86" cy="98" r="1.4" fill="#FAF5FF" />
+              <circle cx="107" cy="105" r="1.3" fill="#F0ABFC" />
+              <circle cx="72" cy="109" r="1.1" fill="#93C5FD" />
+              <polygon points="97,87 99,90.5 97,94 95,90.5" fill="#FAF5FF" />
 
-              {/* Near stalking shadow legs with sharp paw tips */}
-              <g transform={`rotate(${pose.flRot} 58 97)`}>
-                <path d="M52 95 L63 95 L60 122 L51 121 Z" fill="#10062B" stroke="#5B21B6" strokeWidth="1.4" strokeLinejoin="round" />
+              {/* Near stalking shadow legs */}
+              <g transform={`rotate(${pose.flRot} 58 113)`}>
+                <path d="M52 111 L63 111 L60 138 L51 137 Z" fill="#10062B" stroke="#5B21B6" strokeWidth="1.4" strokeLinejoin="round" />
               </g>
-              <g transform={`rotate(${pose.blRot} 100 97)`}>
-                <path d="M94 95 L105 95 L102 122 L93 121 Z" fill="#10062B" stroke="#5B21B6" strokeWidth="1.4" strokeLinejoin="round" />
+              <g transform={`rotate(${pose.blRot} 100 113)`}>
+                <path d="M94 111 L105 111 L102 138 L93 137 Z" fill="#10062B" stroke="#5B21B6" strokeWidth="1.4" strokeLinejoin="round" />
               </g>
 
-              {/* Jagged menacing 3/4 stalking head */}
+              {/* Jagged menacing 3/4 stalking head with small crown flames */}
               <g>
                 <path
-                  d="M28 40 L18 10 L32 20 L31 24 L43 29 L53 26 L67 28 L84 6 L85 36 L94 42 L88 49 L95 56 L86 64 L90 70 L81 74 C74 82 62 84 52 83 C38 82 28 76 24 67 L17 62 L23 56 L15 50 L24 46 Z"
+                  d="M36 46 C38 34 48 32 54 18 C59 28 66 28 73 16 C76 30 82 34 80 48 Z"
+                  fill={`url(#voidFlameOuter-${uid})`}
+                />
+                <path
+                  d="M28 56 L18 26 L32 36 L31 40 L43 45 L53 42 L67 44 L84 22 L85 52 L94 58 L88 65 L95 72 L86 80 L90 86 L81 90 C74 98 62 100 52 99 C38 98 28 92 24 83 L17 78 L23 72 L15 66 L24 62 Z"
                   fill={`url(#voidBase-${uid})`}
                   stroke="#5B21B6"
                   strokeWidth="1.5"
                   strokeLinejoin="round"
                 />
                 <path
-                  d="M28 40 L18 10 L32 20 L31 24 L43 29 L53 26 L67 28 L84 6 L85 36 L94 42 L88 49 L95 56 L86 64 L90 70 L81 74 C74 82 62 84 52 83 C38 82 28 76 24 67 L17 62 L23 56 L15 50 L24 46 Z"
+                  d="M28 56 L18 26 L32 36 L31 40 L43 45 L53 42 L67 44 L84 22 L85 52 L94 58 L88 65 L95 72 L86 80 L90 86 L81 90 C74 98 62 100 52 99 C38 98 28 92 24 83 L17 78 L23 72 L15 66 L24 62 Z"
                   fill={`url(#voidNebulaViolet-${uid})`}
                 />
-                <path d="M29 36 L24.5 17 L38 30.5 Z" fill="#7C3AED" opacity="0.8" />
-                <path d="M81 34 L82.5 15 L71 30 Z" fill="#C084FC" opacity="0.9" />
+                <path d="M29 52 L24.5 33 L38 46.5 Z" fill="#7C3AED" opacity="0.8" />
+                <path d="M81 50 L82.5 31 L71 46 Z" fill="#C084FC" opacity="0.9" />
 
                 {renderEyes(spec.left, spec.right)}
 
-                <polygon points="52.5,63 55.2,65 52.5,66.4 49.8,65" fill="#A855F7" />
-                <path d="M44.5 70 Q52.5 73.2 63.5 68.5" fill="none" stroke="#C4B5FD" strokeWidth="1.35" strokeLinecap="round" />
-                <polygon points="57.2,70.5 60,69.6 59,74.8" fill="#F8F7FC" />
+                <polygon points="52.5,79 55.2,81 52.5,82.4 49.8,81" fill="#A855F7" />
+                <path d="M44.5 86 Q52.5 89.2 63.5 84.5" fill="none" stroke="#C4B5FD" strokeWidth="1.35" strokeLinecap="round" />
+                <polygon points="57.2,86.5 60,85.6 59,90.8" fill="#F8F7FC" />
               </g>
             </g>
           </svg>
@@ -747,32 +888,100 @@ export default function BlackCatMascot({
     );
   }
 
-  // Variant 3: PEEK (Sinister shadow-void cat lurking over #kontak divider with sharp claws, fang & whip tail)
+  // Variant 3: PEEK (Sinister void-flame cat lurking over #kontak divider with blazing crown, tail & claws)
   const spec = EYE_SPECS.peek;
   const peekSvg = (
     <svg
       ref={svgRef}
-      viewBox="0 0 230 126"
+      viewBox="0 0 234 146"
       aria-hidden="true"
-      className="w-full h-auto block select-none"
+      className="w-full h-auto block select-none overflow-visible"
     >
       {renderVoidDefs(spec.left, spec.right)}
 
-      {/* Jagged whip-like cosmic tail tip rising menacingly on the right */}
+      {/* Blazing void flames rising off the top of the lurking head crown */}
+      <g filter={`url(#flameGlow-${uid})`}>
+        <motion.g
+          animate={
+            prefersReducedMotion
+              ? undefined
+              : { scaleY: [1, 1.12, 0.94, 1.07, 1], skewX: [0, -2.8, 2.4, 0] }
+          }
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "98px 68px" }}
+        >
+          <path
+            d="M54 68 C52 46 66 42 74 18 C80 34 89 32 99 6 C108 28 118 30 128 12 C131 34 142 40 144 68 Z"
+            fill={`url(#voidFlameOuter-${uid})`}
+          />
+        </motion.g>
+        <motion.g
+          animate={
+            prefersReducedMotion
+              ? undefined
+              : { scaleY: [1, 0.92, 1.1, 1], skewX: [0, 2.5, -2.2, 0] }
+          }
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "98px 68px" }}
+        >
+          <path
+            d="M66 68 C68 54 78 50 84 32 C90 44 97 44 104 24 C110 40 119 44 128 68 Z"
+            fill={`url(#voidFlameCore-${uid})`}
+          />
+        </motion.g>
+      </g>
+
+      {PEEK_EMBERS.map((e) => (
+        <motion.circle
+          key={e.id}
+          cx={e.cx}
+          cy={e.cy}
+          r={e.r}
+          fill={e.id % 2 === 0 ? "#F0ABFC" : "#C084FC"}
+          initial={{ opacity: 0 }}
+          animate={
+            prefersReducedMotion
+              ? { opacity: 0 }
+              : {
+                  y: [0, e.dy],
+                  x: [0, e.dx],
+                  opacity: [0, 0.95, 0],
+                  scale: [0.6, 1.05, 0.2],
+                }
+          }
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : {
+                  duration: e.dur,
+                  delay: e.delay,
+                  repeat: Infinity,
+                  ease: "easeOut",
+                }
+          }
+        />
+      ))}
+
+      {/* Jagged whip-like blazing cosmic tail tip rising menacingly on the right */}
       <motion.g
         animate={prefersReducedMotion ? undefined : { rotate: [0, 6, -4, 0] }}
         transition={{ duration: 4.0, repeat: Infinity, ease: "easeInOut" }}
-        style={{ transformOrigin: "194px 124px" }}
+        style={{ transformOrigin: "194px 144px" }}
       >
         <path
-          d="M180 125 C185 100 198 80 212 76 L222 72 L214 84 L220 90 C212 96 206 108 202 125 Z"
+          d="M184 134 C190 108 202 92 214 76 C222 86 230 82 228 68 C232 92 222 114 206 140 Z"
+          fill={`url(#voidFlameOuter-${uid})`}
+          filter={`url(#flameGlow-${uid})`}
+        />
+        <path
+          d="M180 145 C185 120 198 100 212 96 L222 92 L214 104 L220 110 C212 116 206 128 202 145 Z"
           fill={`url(#voidTailGrad-${uid})`}
-          stroke="#5B21B6"
+          stroke="#6D28D9"
           strokeWidth="1.7"
           strokeLinejoin="round"
         />
-        <circle cx="206" cy="94" r="1.4" fill="#FAF5FF" />
-        <circle cx="198" cy="109" r="1.1" fill="#F0ABFC" />
+        <circle cx="206" cy="114" r="1.4" fill="#FAF5FF" />
+        <circle cx="198" cy="129" r="1.1" fill="#F0ABFC" />
       </motion.g>
 
       {/* Sinister jagged head lurking over the divider */}
@@ -785,69 +994,64 @@ export default function BlackCatMascot({
             : { y: 0, rotate: 0 }
         }
         transition={{ duration: 0.34, ease: "easeOut" }}
-        style={{ transformOrigin: "102px 112px" }}
+        style={{ transformOrigin: "102px 132px" }}
       >
         <path
-          d="M48 54 L34 10 L53 26 L51 31 L71 38 L84 32 L90 36 L102 28 L108 34 L120 33 L150 2 L149 46 L163 54 L155 66 L166 76 L154 88 L160 97 L148 106 C138 117 120 122 100 122 C77 122 57 116 46 102 L36 94 L45 86 L34 78 L44 70 Z"
+          d="M48 74 L34 30 L53 46 L51 51 L71 58 L84 52 L90 56 L102 48 L108 54 L120 53 L150 22 L149 66 L163 74 L155 86 L166 96 L154 108 L160 117 L148 126 C138 137 120 142 100 142 C77 142 57 136 46 122 L36 114 L45 106 L34 98 L44 90 Z"
           fill={`url(#voidBase-${uid})`}
           stroke="#5B21B6"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
         <path
-          d="M48 54 L34 10 L53 26 L51 31 L71 38 L84 32 L90 36 L102 28 L108 34 L120 33 L150 2 L149 46 L163 54 L155 66 L166 76 L154 88 L160 97 L148 106 C138 117 120 122 100 122 C77 122 57 116 46 102 L36 94 L45 86 L34 78 L44 70 Z"
+          d="M48 74 L34 30 L53 46 L51 51 L71 58 L84 52 L90 56 L102 48 L108 54 L120 53 L150 22 L149 66 L163 74 L155 86 L166 96 L154 108 L160 117 L148 126 C138 137 120 142 100 142 C77 142 57 136 46 122 L36 114 L45 106 L34 98 L44 90 Z"
           fill={`url(#voidNebulaViolet-${uid})`}
         />
         <path
-          d="M48 54 L34 10 L53 26 L51 31 L71 38 L84 32 L90 36 L102 28 L108 34 L120 33 L150 2 L149 46 L163 54 L155 66 L166 76 L154 88 L160 97 L148 106 C138 117 120 122 100 122 C77 122 57 116 46 102 L36 94 L45 86 L34 78 L44 70 Z"
+          d="M48 74 L34 30 L53 46 L51 51 L71 58 L84 52 L90 56 L102 48 L108 54 L120 53 L150 22 L149 66 L163 74 L155 86 L166 96 L154 108 L160 117 L148 126 C138 137 120 142 100 142 C77 142 57 136 46 122 L36 114 L45 106 L34 98 L44 90 Z"
           fill={`url(#voidNebulaIndigo-${uid})`}
         />
 
-        {/* Sharp inner ears */}
-        <path d="M51 48 L43 19 L65 39 Z" fill="#7C3AED" opacity="0.78" />
-        <path d="M144 43 L147 13 L127 36 Z" fill="#C084FC" opacity="0.9" />
+        <path d="M51 68 L43 39 L65 59 Z" fill="#7C3AED" opacity="0.78" />
+        <path d="M144 63 L147 33 L127 56 Z" fill="#C084FC" opacity="0.9" />
+        <circle cx="142" cy="110" r="1.2" fill="#93C5FD" />
+        <circle cx="60" cy="116" r="1.1" fill="#F0ABFC" />
 
-        {/* Faint off-center cosmic dust */}
-        <circle cx="142" cy="90" r="1.2" fill="#93C5FD" />
-        <circle cx="60" cy="96" r="1.1" fill="#F0ABFC" />
-
-        {/* Piercing glowing predator slit eyes */}
         {renderEyes(spec.left, spec.right)}
 
-        {/* Sharp nose + eerie shadow smirk + crisp white fang */}
-        <polygon points="97,81 101,84 97,86.2 93,84" fill="#A855F7" />
+        <polygon points="97,101 101,104 97,106.2 93,104" fill="#A855F7" />
         <path
-          d="M84 92.5 Q97 97.5 115 90"
+          d="M84 112.5 Q97 117.5 115 110"
           fill="none"
           stroke="#C4B5FD"
           strokeWidth="1.8"
           strokeLinecap="round"
         />
-        <polygon points="105,92.8 109.2,91.5 107.6,99.5" fill="#F8F7FC" />
+        <polygon points="105,112.8 109.2,111.5 107.6,119.5" fill="#F8F7FC" />
       </motion.g>
 
       {/* Uneven clawed shadow paws gripping #kontak divider */}
       <path
-        d="M22 125 C22 109 34 102 47 103 C58 104 64 111 64 125 Z"
+        d="M22 145 C22 129 34 122 47 123 C58 124 64 131 64 145 Z"
         fill="#0D0524"
         stroke="#5B21B6"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <polygon points="31,116 35,116 32,126" fill="#E9D5FF" />
-      <polygon points="41,115 45,115 43,126" fill="#E9D5FF" />
-      <polygon points="51,116 55,116 54,126" fill="#E9D5FF" />
+      <polygon points="31,136 35,136 32,146" fill="#E9D5FF" />
+      <polygon points="41,135 45,135 43,146" fill="#E9D5FF" />
+      <polygon points="51,136 55,136 54,146" fill="#E9D5FF" />
 
       <path
-        d="M128 125 C128 111 135 104 147 104 C159 104 167 110 167 125 Z"
+        d="M128 145 C128 131 135 124 147 124 C159 124 167 130 167 145 Z"
         fill="#0D0524"
         stroke="#5B21B6"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <polygon points="136,116 140,116 138,126" fill="#E9D5FF" />
-      <polygon points="146,115 150,115 148,126" fill="#E9D5FF" />
-      <polygon points="156,116 160,116 159,126" fill="#E9D5FF" />
+      <polygon points="136,136 140,136 138,146" fill="#E9D5FF" />
+      <polygon points="146,135 150,135 148,146" fill="#E9D5FF" />
+      <polygon points="156,136 160,136 159,146" fill="#E9D5FF" />
     </svg>
   );
 
@@ -861,13 +1065,13 @@ export default function BlackCatMascot({
       onClick={handleCatTap}
       whileHover={prefersReducedMotion ? undefined : { y: -2 }}
       whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-      aria-label="Maskot kucing bayangan void mengintip. Klik untuk melihat reaksinya."
+      aria-label="Maskot kucing kobaran void mengintip. Klik untuk melihat reaksinya."
       className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-xl ${className}`}
     >
       {peekSvg}
       <AnimatePresence>
         {showBurst && !prefersReducedMotion && (
-          <div aria-hidden="true" className="pointer-events-none absolute left-[46%] top-[16%] -translate-x-1/2">
+          <div aria-hidden="true" className="pointer-events-none absolute left-[46%] top-[22%] -translate-x-1/2">
             {VOID_SHARDS_BURST.map((s) => (
               <motion.span
                 key={`${reactTick}-${s.id}`}
