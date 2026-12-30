@@ -1,88 +1,136 @@
 @import "tailwindcss";
 
 @theme {
-  --color-accent: #2E6BEE;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-bg: #0B0A0F;
+  --color-surface: #13121A;
+  --color-surface-elevated: #1B1926;
+  --color-fg: #F4F3F7;
+  --color-muted: #A9A5B8;
+  --color-accent: #B469FF;
+  --color-accent-hover: #C58AFF;
+  --color-accent-ink: #0B0A0F;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
   color-scheme: dark;
-  --accent: #2E6BEE;
-  --accent-ink: #93C5FD;
-  --bg: #09090b;
-  --fg: var(--color-zinc-100);
-  --muted: var(--color-zinc-400);
-  --card: color-mix(in srgb, white 5%, #09090b);
-  --line: color-mix(in srgb, white 9%, #09090b);
+  --bg: #0B0A0F;
+  --surface: #13121A;
+  --surface-elevated: #1B1926;
+  --fg: #F4F3F7;
+  --muted: #A9A5B8;
+  --accent: #B469FF;
+  --accent-hover: #C58AFF;
+  --accent-ink: #0B0A0F;
+  --line: rgba(244, 243, 247, 0.12);
+  --line-strong: rgba(244, 243, 247, 0.24);
 }
 
 html {
-  scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  background-color: var(--bg);
+  color: var(--fg);
+  scroll-padding-top: 84px;
 }
 
 body {
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--color-zinc-50);
+  background-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 999px;
+  outline-offset: 2px;
 }
 
-/* Skeleton dasar gambar biar tidak blank saat picsum loading. */
-img {
-  background-color: var(--line);
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 140ms ease;
 }
 
-/* Hero backdrop glows, accent tinted under 12 percent alpha. */
-.hero-glow-a {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--accent) 11%, transparent),
-    transparent
-  );
+.skip-link:focus {
+  transform: translateY(0);
 }
 
-.hero-glow-b {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, #93c5fd 8%, transparent),
-    transparent
-  );
+.skeleton-surface {
+  background-color: var(--surface-elevated);
+  animation: skeleton-breathe 1.6s ease-in-out infinite;
 }
 
-@keyframes marquee {
-  from {
-    transform: translateX(0);
+@keyframes skeleton-breathe {
+  0%,
+  100% {
+    opacity: 1;
   }
-  to {
-    transform: translateX(-50%);
+  50% {
+    opacity: 0.65;
   }
 }
 
-.marquee-track {
-  animation: marquee 22s linear infinite;
+.btn-press {
+  transition:
+    transform 120ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.btn-press:active {
+  transform: scale(0.975);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton-surface {
     animation: none;
+  }
+
+  .btn-press:active {
+    transform: none;
   }
 }
