@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import BlackCatMascot from "@/components/BlackCatMascot";
 import ProjectImage from "@/components/ProjectImage";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
@@ -45,7 +44,7 @@ export default function HeroSection() {
       ref={heroRef}
       className="min-h-[calc(100svh-64px)] flex items-center py-12 md:py-16 border-b border-[rgba(244,243,247,0.12)]"
     >
-      <div className="max-w-[1160px] w-full mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <div className="relative z-10 max-w-[1160px] w-full mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
         {/* Left 7 columns: Decluttered kinetic H1 + 1 crisp credential line + 2 magnetic actions */}
         <div className="lg:col-span-7 min-w-0 space-y-6">
           <h1
@@ -94,19 +93,19 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Right 5 columns: DTE Portrait with blazing Void-Flame Cat crouching ON TOP of the photo box */}
+        {/* Right 5 columns: DTE Portrait with landing anchor on top of the photo box for the single unified RoamingVoidCat */}
         <div
           data-hero-enter
           className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-24 sm:pt-24 lg:pt-16"
         >
           <div className="relative w-full max-w-[300px] sm:max-w-[355px]">
-            {/* Blazing Void-Flame Shadow Cat sitting directly ON TOP of the portrait card border */}
+            {/* Transparent perch anchor directly ON TOP of the portrait card border (RoamingVoidCat docks here at scroll=0) */}
             <div
               data-hero-cat-stage
-              className="absolute z-10 w-[58%] right-[4%] bottom-full translate-y-[12%]"
-            >
-              <BlackCatMascot variant="perch" className="w-full" />
-            </div>
+              data-cat-hero-anchor
+              aria-hidden="true"
+              className="pointer-events-none absolute z-10 w-[58%] right-[4%] bottom-full translate-y-[12%] aspect-[248/182]"
+            />
 
             <ProjectImage
               src={PORTFOLIO_OWNER.portraitPath}

@@ -47,7 +47,7 @@ export default function SkillsSection() {
       id="keterampilan"
       className="py-20 sm:py-24 border-b border-[rgba(244,243,247,0.12)]"
     >
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 space-y-12">
+      <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8 space-y-12">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="max-w-[58ch] space-y-3">
             <h2 className="font-display font-extrabold text-[clamp(1.9rem,3.2vw,2.6rem)] text-[#F4F3F7] leading-[1.12] tracking-[-0.025em]">

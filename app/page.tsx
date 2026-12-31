@@ -5,7 +5,7 @@ import SkillsSection from "@/components/SkillsSection";
 import AwardsSection from "@/components/AwardsSection";
 import ActivitiesSection from "@/components/ActivitiesSection";
 import ContactSection from "@/components/ContactSection";
-import ScrollVoidCat from "@/components/ScrollVoidCat";
+import RoamingVoidCat from "@/components/RoamingVoidCat";
 
 export default function HomePage() {
   return (
@@ -17,7 +17,7 @@ export default function HomePage() {
       <AwardsSection />
       <ActivitiesSection />
       <ContactSection />
-      <ScrollVoidCat />
+      <RoamingVoidCat />
     </>
   );
 }

@@ -241,11 +241,19 @@ async function run() {
         if (prev) issues.push("Eyebrow element found above H3 in project #" + (idx + 1));
       });
 
-      // Peeking cat in #kontak must be a keyboard-accessible button
-      const peekBtn = document.querySelector('#kontak button[aria-label*="kucing" i]');
-      if (!peekBtn) issues.push("Peeking cat in #kontak is not wrapped in an accessible <button>");
+      // Verify single unified RoamingVoidCat with Hero & Contact anchors and 7 dedicated sections
+      const sections = Array.from(document.querySelectorAll("main > section"));
+      if (sections.length !== 7) issues.push("Expected 7 dedicated sections, found " + sections.length);
+      const roamingCat = document.querySelector("[data-roaming-void-cat]");
+      if (!roamingCat) issues.push("Missing unified RoamingVoidCat");
+      if (!roamingCat?.querySelector('button[aria-label*="kucing" i]')) {
+        issues.push("Unified RoamingVoidCat missing accessible <button>");
+      }
+      if (!document.querySelector("#kontak [data-cat-contact-anchor]")) {
+        issues.push("Missing #kontak [data-cat-contact-anchor] landing ledge");
+      }
 
-      // Hero cat must NOT sit inside a visible bordered card box
+      // Hero cat anchor must NOT sit inside a visible bordered card box
       const catStage = document.querySelector('[data-hero-cat-stage]');
       if (!catStage) {
         issues.push("Missing [data-hero-cat-stage]");
@@ -255,11 +263,6 @@ async function run() {
           issues.push("Hero cat stage should merge seamlessly without a card box");
         }
       }
-
-      // Verify 7 separated sections and ScrollVoidCat present
-      const sections = Array.from(document.querySelectorAll("main > section"));
-      if (sections.length !== 7) issues.push("Expected 7 dedicated sections, found " + sections.length);
-      if (!document.querySelector("[data-scroll-void-cat]")) issues.push("Missing ScrollVoidCat walk companion");
 
       // Hero above fold check
       const h1 = document.querySelector("h1");
@@ -282,28 +285,37 @@ async function run() {
     console.log("DOM_AUDIT:", JSON.stringify(domAudit));
     failures.push(...domAudit.issues);
 
-    // 3. Test Black Cat pointer eye tracking
-    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 180, y: 120 });
+    // 3. Test unified RoamingVoidCat vivid pointer eye tracking (far left vs far right delta!)
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 120, y: 120 });
     await sleep(160);
-    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1280, y: 760 });
+    const pupilLeftSnap = await evalVal(`(() => {
+      const left = document.querySelector('[data-roaming-void-cat] [data-pupil="left"]');
+      const right = document.querySelector('[data-roaming-void-cat] [data-pupil="right"]');
+      return { left: left ? left.style.transform : null, right: right ? right.style.transform : null };
+    })()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1360, y: 780 });
     await sleep(160);
     const pupilTransforms = await evalVal(`(() => {
-      const left = document.querySelector('#beranda [data-pupil="left"]');
-      const right = document.querySelector('#beranda [data-pupil="right"]');
+      const left = document.querySelector('[data-roaming-void-cat] [data-pupil="left"]');
+      const right = document.querySelector('[data-roaming-void-cat] [data-pupil="right"]');
+      const catEl = document.querySelector('[data-roaming-void-cat]');
       return {
         left: left ? left.style.transform : null,
         right: right ? right.style.transform : null,
+        heroWidth: catEl ? Math.round(catEl.getBoundingClientRect().width) : 0,
+        heroZ: catEl ? catEl.getAttribute('data-cat-z') : null,
+        heroPhase: catEl ? catEl.getAttribute('data-cat-phase') : null,
       };
     })()`);
-    console.log("PUPIL_TRACKING:", JSON.stringify(pupilTransforms));
-    if (!pupilTransforms.left || pupilTransforms.left === "translate(0px, 0px)" || pupilTransforms.left.includes("NaN")) {
-      failures.push(`Black Cat left pupil failed to track cursor: ${pupilTransforms.left}`);
+    console.log("PUPIL_TRACKING:", JSON.stringify({ leftSnap: pupilLeftSnap, rightSnap: pupilTransforms }));
+    if (!pupilTransforms.left || pupilTransforms.left === "translate(0px, 0px)" || pupilTransforms.left.includes("NaN") || pupilLeftSnap.left === pupilTransforms.left) {
+      failures.push(`Black Cat pupil failed vivid cursor tracking: ${JSON.stringify({ pupilLeftSnap, pupilTransforms })}`);
     }
 
     // 3b. Verify cat blink completely hides open eyeballs (zero sclera/pupil leak when blinking!)
     const blinkAudit = await evalVal(`(async () => {
-      const catBtn = document.querySelector('#beranda [data-hero-cat-stage] button');
-      if (!catBtn) return { ok: false, reason: 'Missing hero shoulder cat button' };
+      const catBtn = document.querySelector('[data-roaming-void-cat] button');
+      if (!catBtn) return { ok: false, reason: 'Missing unified RoamingVoidCat button' };
       catBtn.click();
       await new Promise(r => setTimeout(r, 40));
       const eyesClosed = !!catBtn.querySelector('[data-eyes-closed="true"]');
@@ -318,74 +330,79 @@ async function run() {
     }
 
     // Capture 1440 hero + full desktop sections
-    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 460, y: 360 });
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 380, y: 420 });
     await sleep(120);
     const heroShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
 
-    // Capture Projects + Contact desktop screenshots + verify ScrollVoidCat walks FULL corner-to-corner zigzag down & up
+    // Verify unified RoamingVoidCat drops off Hero box -> walks corner-to-corner BEHIND text (z=2) -> consistent width -> climbs onto Mari Terhubung (z=20)
     const scrollWalkSamples = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: 140,
+        deltaY: 165,
       });
-      await sleep(125);
+      await sleep(120);
       const sample = await evalVal(`(() => {
-        const el = document.querySelector('[data-scroll-void-cat]');
+        const el = document.querySelector('[data-roaming-void-cat]');
         if (!el) return null;
         return {
+          phase: el.getAttribute('data-cat-phase'),
+          z: el.getAttribute('data-cat-z'),
+          width: Math.round(el.getBoundingClientRect().width),
           frame: el.getAttribute('data-walk-frame'),
           state: el.getAttribute('data-walk-state'),
           facing: el.getAttribute('data-walk-facing'),
-          visible: el.getAttribute('aria-hidden') === 'false',
           transform: el.style.transform,
         };
       })()`);
       scrollWalkSamples.push(sample);
     }
-    // Scroll back up to confirm reverse corner-to-corner climb
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: -140,
+        deltaY: -150,
       });
-      await sleep(125);
+      await sleep(120);
       const sample = await evalVal(`(() => {
-        const el = document.querySelector('[data-scroll-void-cat]');
+        const el = document.querySelector('[data-roaming-void-cat]');
         if (!el) return null;
         return {
+          phase: el.getAttribute('data-cat-phase'),
+          z: el.getAttribute('data-cat-z'),
+          width: Math.round(el.getBoundingClientRect().width),
           frame: el.getAttribute('data-walk-frame'),
           state: el.getAttribute('data-walk-state'),
           facing: el.getAttribute('data-walk-facing'),
-          visible: el.getAttribute('aria-hidden') === 'false',
           transform: el.style.transform,
         };
       })()`);
       scrollWalkSamples.push(sample);
     }
-    const visibleSamples = scrollWalkSamples.filter((s) => s?.visible);
-    const sawWalkVisible = visibleSamples.length > 0;
-    const sawDown = visibleSamples.some((s) => s.state === "down");
-    const sawUp = visibleSamples.some((s) => s.state === "up");
-    const uniqueFrames = new Set(visibleSamples.map((s) => s.frame));
-    const uniqueFacings = new Set(visibleSamples.map((s) => s.facing));
-    const xValues = visibleSamples
-      .map((s) => {
-        const m = /translate3d\((-?[\d.]+)px/.exec(s.transform || "");
-        return m ? parseFloat(m[1]) : 0;
-      });
+    const walkSamples = scrollWalkSamples.filter((s) => s?.phase === "walk");
+    const sawWalkBehindText = walkSamples.length > 0 && walkSamples.every((s) => s.z === "2");
+    const consistentWidth = walkSamples.every((s) => Math.abs(s.width - pupilTransforms.heroWidth) <= 2);
+    const sawDown = walkSamples.some((s) => s.state === "down");
+    const sawUp = walkSamples.some((s) => s.state === "up");
+    const uniqueFrames = new Set(walkSamples.map((s) => s.frame));
+    const uniqueFacings = new Set(walkSamples.map((s) => s.facing));
+    const xValues = walkSamples.map((s) => {
+      const m = /translate3d\((-?[\d.]+)px/.exec(s.transform || "");
+      return m ? parseFloat(m[1]) : 0;
+    });
     const xRange = xValues.length ? Math.max(...xValues) - Math.min(...xValues) : 0;
     console.log(
       "SCROLL_WALK_CAT_AUDIT:",
       JSON.stringify({
-        sawWalkVisible,
+        heroWidth: pupilTransforms.heroWidth,
+        sawWalkBehindText,
+        consistentWidth,
         sawDown,
         sawUp,
         uniqueFrames: [...uniqueFrames],
@@ -395,8 +412,8 @@ async function run() {
         xRange: Number(xRange.toFixed(1)),
       })
     );
-    if (!sawWalkVisible || !sawDown || !sawUp || uniqueFrames.size < 2 || uniqueFacings.size < 2 || xRange < 500) {
-      failures.push(`ScrollVoidCat failed full corner-to-corner zigzag verification: ${JSON.stringify(scrollWalkSamples)}`);
+    if (!sawWalkBehindText || !consistentWidth || !sawDown || !sawUp || uniqueFrames.size < 2 || uniqueFacings.size < 2 || xRange < 500) {
+      failures.push(`RoamingVoidCat failed behind-text zigzag/size verification: ${JSON.stringify(scrollWalkSamples)}`);
     }
 
     await evalVal("window.scrollTo(0, 920)");
@@ -417,6 +434,18 @@ async function run() {
 
     await evalVal("window.scrollTo(0, document.documentElement.scrollHeight)");
     await sleep(550);
+    const contactCatCheck = await evalVal(`(() => {
+      const el = document.querySelector('[data-roaming-void-cat]');
+      return el ? {
+        phase: el.getAttribute('data-cat-phase'),
+        z: el.getAttribute('data-cat-z'),
+        width: Math.round(el.getBoundingClientRect().width),
+      } : null;
+    })()`);
+    console.log("CONTACT_CAT_LANDING:", JSON.stringify(contactCatCheck));
+    if (!contactCatCheck || contactCatCheck.phase !== "contact" || contactCatCheck.z !== "20") {
+      failures.push(`RoamingVoidCat failed to climb & perch on Mari Terhubung: ${JSON.stringify(contactCatCheck)}`);
+    }
     const contactShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-contact.png"), Buffer.from(contactShot.data, "base64"));
 
@@ -663,7 +692,7 @@ async function run() {
     await sleep(150);
     const reducedCheck = await evalVal(`(() => {
       const hiddenSections = Array.from(document.querySelectorAll('main > section')).filter(s => parseFloat(getComputedStyle(s).opacity) < 0.99).length;
-      const leftT = document.querySelector('#beranda [data-pupil="left"]')?.style.transform || "";
+      const leftT = document.querySelector('[data-roaming-void-cat] [data-pupil="left"]')?.style.transform || "";
       return { hiddenSections, leftT };
     })()`);
     console.log("REDUCED_MOTION_AUDIT:", JSON.stringify(reducedCheck));

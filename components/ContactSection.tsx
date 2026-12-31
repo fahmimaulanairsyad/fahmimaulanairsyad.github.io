@@ -1,17 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import BlackCatMascot from "@/components/BlackCatMascot";
 import MagneticButton from "@/components/MagneticButton";
 import { CONTACT_CHANNELS, PORTFOLIO_OWNER } from "@/data/portfolio";
 
 type CopyStatus = "idle" | "copied" | "error";
 
 export default function ContactSection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const peekWrapRef = useRef<HTMLDivElement | null>(null);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const timerRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
@@ -25,31 +20,6 @@ export default function ContactSection() {
       isMountedRef.current = false;
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, []);
-
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || !sectionRef.current || !peekWrapRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        peekWrapRef.current,
-        { y: 46 },
-        {
-          y: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 95%",
-            end: "bottom bottom",
-            scrub: 0.35,
-          },
-        }
-      );
-    }, sectionRef);
-
-    return () => ctx.revert();
   }, []);
 
   const handleCopyEmail = async () => {
@@ -75,8 +45,8 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="kontak" ref={sectionRef} className="relative pt-16 sm:pt-20 pb-16 sm:pb-20">
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 space-y-0">
+    <section id="kontak" className="relative pt-16 sm:pt-20 pb-16 sm:pb-20">
+      <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8 space-y-0">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="max-w-[58ch] space-y-3 pb-8">
             <h2 className="font-display font-extrabold text-[clamp(1.75rem,3.4vw,2.75rem)] text-[#F4F3F7] leading-[1.1] tracking-[-0.025em]">
@@ -87,16 +57,12 @@ export default function ContactSection() {
             </p>
           </div>
 
-          {/* Illustrated Chibi Void Cat peeking seamlessly over the horizontal divider ledge (NO box) */}
-          <div className="overflow-hidden self-end shrink-0 -mb-[2px]">
-            <div
-              ref={peekWrapRef}
-              className="w-[176px] sm:w-[218px]"
-              style={{ willChange: "transform" }}
-            >
-              <BlackCatMascot variant="peek" className="w-full h-auto block" />
-            </div>
-          </div>
+          {/* Transparent landing ledge above the divider where the single RoamingVoidCat climbs & perches */}
+          <div
+            data-cat-contact-anchor
+            aria-hidden="true"
+            className="pointer-events-none self-end shrink-0 -mb-[14px] w-[174px] sm:w-[206px] aspect-[248/182]"
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.14)]">

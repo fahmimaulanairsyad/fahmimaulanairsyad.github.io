@@ -116,6 +116,43 @@ button:focus-visible,
   transform: scale(0.975);
 }
 
+/* 6-frame hand-drawn Sakuga GIF-like void flame cycle (~10fps, zero React re-renders) */
+@keyframes vf-frame-0 {
+  0%, 16.66% { opacity: 1; }
+  16.67%, 100% { opacity: 0; }
+}
+@keyframes vf-frame-1 {
+  0%, 16.66% { opacity: 0; }
+  16.67%, 33.33% { opacity: 1; }
+  33.34%, 100% { opacity: 0; }
+}
+@keyframes vf-frame-2 {
+  0%, 33.33% { opacity: 0; }
+  33.34%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+@keyframes vf-frame-3 {
+  0%, 50% { opacity: 0; }
+  50.01%, 66.66% { opacity: 1; }
+  66.67%, 100% { opacity: 0; }
+}
+@keyframes vf-frame-4 {
+  0%, 66.66% { opacity: 0; }
+  66.67%, 83.33% { opacity: 1; }
+  83.34%, 100% { opacity: 0; }
+}
+@keyframes vf-frame-5 {
+  0%, 83.33% { opacity: 0; }
+  83.34%, 100% { opacity: 1; }
+}
+
+.vf-f0 { animation: vf-frame-0 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); }
+.vf-f1 { animation: vf-frame-1 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f2 { animation: vf-frame-2 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f3 { animation: vf-frame-3 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f4 { animation: vf-frame-4 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f5 { animation: vf-frame-5 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -125,6 +162,13 @@ button:focus-visible,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .vf-f0 { animation: none !important; opacity: 1 !important; }
+  .vf-f1,
+  .vf-f2,
+  .vf-f3,
+  .vf-f4,
+  .vf-f5 { animation: none !important; opacity: 0 !important; }
 
   .skeleton-surface {
     animation: none;

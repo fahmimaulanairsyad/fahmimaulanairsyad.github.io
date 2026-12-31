@@ -61,7 +61,7 @@ export default function ProjectsSection() {
       ref={sectionRef}
       className="py-20 sm:py-24 border-b border-[rgba(244,243,247,0.12)]"
     >
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
+      <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8">
         <div className="max-w-[60ch] space-y-3 pb-12 border-b border-[rgba(244,243,247,0.12)]">
           <h2 className="font-display font-extrabold text-[clamp(1.9rem,3.2vw,2.6rem)] text-[#F4F3F7] leading-[1.12] tracking-[-0.025em]">
             Proyek Pilihan
