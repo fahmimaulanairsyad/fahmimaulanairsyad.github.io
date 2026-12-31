@@ -116,42 +116,59 @@ button:focus-visible,
   transform: scale(0.975);
 }
 
-/* 6-frame hand-drawn Sakuga GIF-like void flame cycle (~10fps, zero React re-renders) */
-@keyframes vf-frame-0 {
-  0%, 16.66% { opacity: 1; }
-  16.67%, 100% { opacity: 0; }
+/* 12-frame hand-drawn Sakuga void flame cycle (~14fps, zero React re-renders) */
+@keyframes vf-frame-0  { 0%, 8.33%  { opacity: 1; } 8.34%, 100%  { opacity: 0; } }
+@keyframes vf-frame-1  { 0%, 8.33%  { opacity: 0; } 8.34%, 16.66% { opacity: 1; } 16.67%, 100% { opacity: 0; } }
+@keyframes vf-frame-2  { 0%, 16.66% { opacity: 0; } 16.67%, 25.00% { opacity: 1; } 25.01%, 100% { opacity: 0; } }
+@keyframes vf-frame-3  { 0%, 25.00% { opacity: 0; } 25.01%, 33.33% { opacity: 1; } 33.34%, 100% { opacity: 0; } }
+@keyframes vf-frame-4  { 0%, 33.33% { opacity: 0; } 33.34%, 41.66% { opacity: 1; } 41.67%, 100% { opacity: 0; } }
+@keyframes vf-frame-5  { 0%, 41.66% { opacity: 0; } 41.67%, 50.00% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+@keyframes vf-frame-6  { 0%, 50.00% { opacity: 0; } 50.01%, 58.33% { opacity: 1; } 58.34%, 100% { opacity: 0; } }
+@keyframes vf-frame-7  { 0%, 58.33% { opacity: 0; } 58.34%, 66.66% { opacity: 1; } 66.67%, 100% { opacity: 0; } }
+@keyframes vf-frame-8  { 0%, 66.66% { opacity: 0; } 66.67%, 75.00% { opacity: 1; } 75.01%, 100% { opacity: 0; } }
+@keyframes vf-frame-9  { 0%, 75.00% { opacity: 0; } 75.01%, 83.33% { opacity: 1; } 83.34%, 100% { opacity: 0; } }
+@keyframes vf-frame-10 { 0%, 83.33% { opacity: 0; } 83.34%, 91.66% { opacity: 1; } 91.67%, 100% { opacity: 0; } }
+@keyframes vf-frame-11 { 0%, 91.66% { opacity: 0; } 91.67%, 100%   { opacity: 1; } }
+
+.vf-f0  { animation: vf-frame-0  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); }
+.vf-f1  { animation: vf-frame-1  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f2  { animation: vf-frame-2  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f3  { animation: vf-frame-3  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f4  { animation: vf-frame-4  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f5  { animation: vf-frame-5  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f6  { animation: vf-frame-6  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f7  { animation: vf-frame-7  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f8  { animation: vf-frame-8  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f9  { animation: vf-frame-9  var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f10 { animation: vf-frame-10 var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+.vf-f11 { animation: vf-frame-11 var(--vf-dur, 0.84s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+
+/* 4-frame crackling jagged space-tear lightning + cosmic star twinkle */
+@keyframes vr-frame-0 { 0%, 25% { opacity: 1; } 25.01%, 100% { opacity: 0; } }
+@keyframes vr-frame-1 { 0%, 25% { opacity: 0; } 25.01%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+@keyframes vr-frame-2 { 0%, 50% { opacity: 0; } 50.01%, 75% { opacity: 1; } 75.01%, 100% { opacity: 0; } }
+@keyframes vr-frame-3 { 0%, 75% { opacity: 0; } 75.01%, 100% { opacity: 1; } }
+
+.vr-f0 { animation: vr-frame-0 0.34s steps(1, end) infinite; }
+.vr-f1 { animation: vr-frame-1 0.34s steps(1, end) infinite; opacity: 0; }
+.vr-f2 { animation: vr-frame-2 0.34s steps(1, end) infinite; opacity: 0; }
+.vr-f3 { animation: vr-frame-3 0.34s steps(1, end) infinite; opacity: 0; }
+
+@keyframes vr-nebula-drift {
+  0%, 100% { transform: translateY(0px) scale(1); opacity: 0.72; }
+  50% { transform: translateY(-5px) scale(1.06); opacity: 0.96; }
 }
-@keyframes vf-frame-1 {
-  0%, 16.66% { opacity: 0; }
-  16.67%, 33.33% { opacity: 1; }
-  33.34%, 100% { opacity: 0; }
-}
-@keyframes vf-frame-2 {
-  0%, 33.33% { opacity: 0; }
-  33.34%, 50% { opacity: 1; }
-  50.01%, 100% { opacity: 0; }
-}
-@keyframes vf-frame-3 {
-  0%, 50% { opacity: 0; }
-  50.01%, 66.66% { opacity: 1; }
-  66.67%, 100% { opacity: 0; }
-}
-@keyframes vf-frame-4 {
-  0%, 66.66% { opacity: 0; }
-  66.67%, 83.33% { opacity: 1; }
-  83.34%, 100% { opacity: 0; }
-}
-@keyframes vf-frame-5 {
-  0%, 83.33% { opacity: 0; }
-  83.34%, 100% { opacity: 1; }
+.vr-nebula {
+  animation: vr-nebula-drift 2.2s ease-in-out infinite;
+  transform-origin: center;
 }
 
-.vf-f0 { animation: vf-frame-0 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); }
-.vf-f1 { animation: vf-frame-1 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
-.vf-f2 { animation: vf-frame-2 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
-.vf-f3 { animation: vf-frame-3 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
-.vf-f4 { animation: vf-frame-4 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
-.vf-f5 { animation: vf-frame-5 var(--vf-dur, 0.62s) steps(1, end) infinite; animation-delay: var(--vf-delay, 0s); opacity: 0; }
+@keyframes vr-star-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.vr-twinkle-a { animation: vr-star-twinkle 1.1s ease-in-out infinite; }
+.vr-twinkle-b { animation: vr-star-twinkle 1.45s ease-in-out 0.45s infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -163,12 +180,25 @@ button:focus-visible,
     scroll-behavior: auto !important;
   }
 
-  .vf-f0 { animation: none !important; opacity: 1 !important; }
+  .vf-f0,
+  .vr-f0 { animation: none !important; opacity: 1 !important; }
   .vf-f1,
   .vf-f2,
   .vf-f3,
   .vf-f4,
-  .vf-f5 { animation: none !important; opacity: 0 !important; }
+  .vf-f5,
+  .vf-f6,
+  .vf-f7,
+  .vf-f8,
+  .vf-f9,
+  .vf-f10,
+  .vf-f11,
+  .vr-f1,
+  .vr-f2,
+  .vr-f3 { animation: none !important; opacity: 0 !important; }
+  .vr-nebula,
+  .vr-twinkle-a,
+  .vr-twinkle-b { animation: none !important; opacity: 0.8 !important; }
 
   .skeleton-surface {
     animation: none;

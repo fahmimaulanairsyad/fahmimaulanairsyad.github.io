@@ -42,6 +42,8 @@ export default function HeroSection() {
     <section
       id="beranda"
       ref={heroRef}
+      data-cat-rail="1"
+      data-cat-rail-edge="bottom"
       className="min-h-[calc(100svh-64px)] flex items-center py-12 md:py-16 border-b border-[rgba(244,243,247,0.12)]"
     >
       <div className="relative z-10 max-w-[1160px] w-full mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -99,12 +101,12 @@ export default function HeroSection() {
           className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-24 sm:pt-24 lg:pt-16"
         >
           <div className="relative w-full max-w-[300px] sm:max-w-[355px]">
-            {/* Transparent climbing anchor directly ON TOP of the portrait card border (RoamingVoidCat grips here at scroll=0) */}
+            {/* Transparent peek-climb anchor centered cleanly ON TOP of the portrait card border */}
             <div
               data-hero-cat-stage
               data-cat-hero-anchor
               aria-hidden="true"
-              className="pointer-events-none absolute z-10 w-[60%] right-[7%] bottom-full translate-y-[10%] aspect-[260/196]"
+              className="pointer-events-none absolute z-10 w-[60%] left-1/2 -translate-x-1/2 bottom-full translate-y-[8.2%] aspect-[260/196]"
             />
 
             <ProjectImage
