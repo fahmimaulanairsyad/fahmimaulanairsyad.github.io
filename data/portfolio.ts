@@ -126,14 +126,54 @@ export const PROJECTS: ProjectItem[] = [
     liveUrl: null,
     screenshots: [
       {
-        src: "/images/projects/pas-hology.webp",
-        alt: "Tampilan aplikasi mobile PAS HOLOGY 9.0 menampilkan rencana produksi harian Ayam Geprek, simulasi cuaca hujan deras, dan ringkasan hasil usaha",
-        label: "Beranda, Simulasi, dan Hasil",
+        src: "/images/projects/pas-01-beranda.webp",
+        alt: "Layar beranda aplikasi mobile PAS menampilkan daftar rencana produksi harian Es Susu dan Vanilla Milkshake serta pengingat pencatatan",
+        label: "Beranda",
       },
       {
-        src: "/images/projects/pas-hology-2.webp",
-        alt: "Antarmuka aplikasi mobile PAS menampilkan halaman Siap Jualan dan rincian alasan saran porsi harian",
-        label: "Alur Saran dan Penjelasan",
+        src: "/images/projects/pas-02-saran.webp",
+        alt: "Layar penjelasan saran pada aplikasi mobile PAS menampilkan rincian perhitungan 16 porsi Es Susu dan alasan rekomendasi",
+        label: "Alasan Saran",
+      },
+      {
+        src: "/images/projects/pas-03-simulasi.webp",
+        alt: "Layar simulasi produksi aplikasi mobile PAS membandingkan rencana asli 25 porsi dengan hasil simulasi cuaca hujan deras dan stok tambahan",
+        label: "Simulasi",
+      },
+      {
+        src: "/images/projects/pas-04-catat.webp",
+        alt: "Layar catat jualan aplikasi mobile PAS untuk mengisi jumlah produksi dan penjualan menu harian",
+        label: "Catat",
+      },
+      {
+        src: "/images/projects/pas-05-hasil.webp",
+        alt: "Layar hasil jualan aplikasi mobile PAS menampilkan grafik batang penjualan tujuh hari dan hitungan kehabisan lebih awal",
+        label: "Grafik Hasil",
+      },
+      {
+        src: "/images/projects/pas-06-dampak.webp",
+        alt: "Layar dampak sisa aplikasi mobile PAS menampilkan jumlah porsi dibagikan serta perkiraan makanan dan biaya terbuang",
+        label: "Dampak",
+      },
+      {
+        src: "/images/projects/pas-07-usaha.webp",
+        alt: "Layar profil usaha aplikasi mobile PAS menampilkan daftar menu, pengaturan lokasi cuaca, penyimpanan data, dan mode data contoh",
+        label: "Usaha",
+      },
+      {
+        src: "/images/projects/pas-09-form-menu.webp",
+        alt: "Lembar ubah menu aplikasi mobile PAS untuk mengatur nama menu, perkiraan terjual harian, serta pengaturan produksi",
+        label: "Atur Menu",
+      },
+      {
+        src: "/images/projects/pas-08-onboarding.webp",
+        alt: "Layar onboarding aplikasi mobile PAS menjelaskan kombinasi faktor penjualan, cuaca, hari, musim, dan stok",
+        label: "Onboarding",
+      },
+      {
+        src: "/images/projects/pas-10-login.webp",
+        alt: "Layar masuk akun aplikasi mobile PAS menggunakan alamat email atau kata sandi untuk menyimpan data usaha",
+        label: "Masuk",
       },
     ],
     modalDetails: {
@@ -160,8 +200,33 @@ export const PROJECTS: ProjectItem[] = [
     screenshots: [
       {
         src: "/images/projects/clipvuww.webp",
-        alt: "Antarmuka Console Clipvuww AI untuk pengaturan parameter render klip 9 banding 16 dan alur pipeline otomatis",
-        label: "Console Pipeline",
+        alt: "Antarmuka Console Clipvuww AI mode gelap untuk input tautan YouTube, parameter render klip 9 banding 16, dan visualisasi Cut Prism",
+        label: "Console",
+      },
+      {
+        src: "/images/projects/clipvuww-02-batch.webp",
+        alt: "Tab Batch pada Console Clipvuww AI untuk memproses banyak tautan video sekaligus dengan Smart Auto-Clip",
+        label: "Batch URL",
+      },
+      {
+        src: "/images/projects/clipvuww-03-upload.webp",
+        alt: "Tab Unggah pada Console Clipvuww AI untuk mengunggah berkas video lokal MP4, MOV, atau MKV",
+        label: "Unggah Video",
+      },
+      {
+        src: "/images/projects/clipvuww-04-library.webp",
+        alt: "Halaman Library keluaran Clipvuww AI untuk mencari dan mengelola daftar klip hasil render",
+        label: "Library",
+      },
+      {
+        src: "/images/projects/clipvuww-05-kredensial.webp",
+        alt: "Modal kredensial layanan Clipvuww AI dengan seluruh kunci API tersamar untuk Groq Whisper, LLM, Pexels, dan publikasi",
+        label: "Kredensial",
+      },
+      {
+        src: "/images/projects/clipvuww-06-light.webp",
+        alt: "Tampilan mode terang Console Clipvuww AI lengkap dengan parameter render, Smart Auto-Clip, Cut Prism, dan log engine",
+        label: "Mode Terang",
       },
     ],
     modalDetails: {
@@ -189,12 +254,47 @@ export const PROJECTS: ProjectItem[] = [
       {
         src: "/images/projects/lifevuww.webp",
         alt: "Halaman utama aplikasi web Lifevuww pelacak kebiasaan dengan sistem progres RPG",
-        label: "Halaman Utama",
+        label: "Beranda",
       },
       {
         src: "/images/projects/lifevuww-2.webp",
         alt: "Dashboard akun demo Lifevuww menampilkan prioritas kebiasaan harian, level, EXP, gold, dan streak",
-        label: "Dashboard Kebiasaan",
+        label: "Dashboard",
+      },
+      {
+        src: "/images/projects/lifevuww-03-habits.webp",
+        alt: "Halaman daftar Habit Lifevuww dengan filter kategori atribut, indikator streak, bonus EXP, dan tombol penyelesaian harian",
+        label: "Habit",
+      },
+      {
+        src: "/images/projects/lifevuww-04-quests.webp",
+        alt: "Halaman Quest Lifevuww menampilkan target berbatas waktu dan Boss Quest Lari 5K lengkap dengan progres HP Boss",
+        label: "Quest",
+      },
+      {
+        src: "/images/projects/lifevuww-05-calendar.webp",
+        alt: "Halaman Kalender Lifevuww menampilkan agenda kebiasaan harian, timeline jam WIB, serta tombol ekspor berkas kalender",
+        label: "Kalender",
+      },
+      {
+        src: "/images/projects/lifevuww-06-shop.webp",
+        alt: "Halaman Shop Lifevuww untuk menukar Gold dengan item pemulihan HP, Streak Freeze, dan Relic permanen",
+        label: "Shop",
+      },
+      {
+        src: "/images/projects/lifevuww-07-skills.webp",
+        alt: "Halaman Skills dan Companion Lifevuww menampilkan grafik radar lima atribut karakter serta rincian progres level",
+        label: "Skills",
+      },
+      {
+        src: "/images/projects/lifevuww-08-focus.webp",
+        alt: "Modal timer fokus Focus Rift pada Lifevuww dengan pilihan durasi Alpha, Beta, dan Crimson Rift berhadiah EXP serta Gold",
+        label: "Focus Rift",
+      },
+      {
+        src: "/images/projects/lifevuww-09-dungeon.webp",
+        alt: "Halaman Dungeon mingguan Lifevuww menampilkan Boss Ironhide Crawler, sisa HP, total damage, dan riwayat serangan",
+        label: "Dungeon",
       },
     ],
     modalDetails: {
@@ -222,7 +322,37 @@ export const PROJECTS: ProjectItem[] = [
       {
         src: "/images/projects/classreserve.webp",
         alt: "Halaman utama ClassReserve menampilkan status ketersediaan ruang laboratorium kampus PENS",
-        label: "Ketersediaan Ruang",
+        label: "Beranda",
+      },
+      {
+        src: "/images/projects/classreserve-02-rooms.webp",
+        alt: "Halaman detail ruangan ClassReserve menampilkan foto, kapasitas, fokus praktikum, dan kepala laboratorium TRI PENS",
+        label: "Detail Ruangan",
+      },
+      {
+        src: "/images/projects/classreserve-03-dashboard.webp",
+        alt: "Dashboard pengguna ClassReserve menampilkan matriks ketersediaan jadwal penggunaan laboratorium selama tujuh hari",
+        label: "Dashboard",
+      },
+      {
+        src: "/images/projects/classreserve-04-pengajuan.webp",
+        alt: "Formulir pengajuan peminjaman ruang kelas ClassReserve lengkap dengan pilihan slot SKS 50 menit dan status ketersediaan ruang",
+        label: "Pengajuan",
+      },
+      {
+        src: "/images/projects/classreserve-07-history.webp",
+        alt: "Halaman riwayat peminjaman mahasiswa pada ClassReserve menampilkan status menunggu, disetujui, ditolak, dan aksi pembatalan",
+        label: "Riwayat",
+      },
+      {
+        src: "/images/projects/classreserve-05-admin.webp",
+        alt: "Dashboard admin ClassReserve menampilkan ringkasan pengajuan peminjaman serta tombol setujui dan tolak untuk tiap reservasi",
+        label: "Panel Admin",
+      },
+      {
+        src: "/images/projects/classreserve-06-jadwal.webp",
+        alt: "Halaman kelola jadwal ruangan admin ClassReserve menampilkan matriks slot pemakaian laboratorium selama tujuh hari",
+        label: "Kelola Jadwal",
       },
     ],
     modalDetails: {

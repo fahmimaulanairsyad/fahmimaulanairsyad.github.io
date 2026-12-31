@@ -208,21 +208,39 @@ export default function ProjectModal({
                   <div className="relative aspect-[16/10] w-full flex items-center justify-center">
                     {project.screenshots.map((shot, idx) => {
                       const total = project.screenshots.length;
-                      const isActive = idx === activeShotIndex;
-                      const relOffset = idx - activeShotIndex;
-                      const dir = relOffset === 0 ? 0 : relOffset > 0 || (activeShotIndex === total - 1 && idx === 0) ? 1 : -1;
+                      const isMobileDeck = project.id === "pas";
+                      const prevIdx = (activeShotIndex - 1 + total) % total;
+                      const nextIdx = (activeShotIndex + 1) % total;
+
+                      let role: "active" | "prev" | "next" | "hidden" = "hidden";
+                      if (idx === activeShotIndex) role = "active";
+                      else if (total === 2) role = activeShotIndex === 0 ? "next" : "prev";
+                      else if (idx === prevIdx) role = "prev";
+                      else if (idx === nextIdx) role = "next";
+
+                      if (role === "hidden") return null;
+
+                      const isActive = role === "active";
+                      const dir = role === "prev" ? -1 : 1;
 
                       const sharedInner = (
                         <ProjectImage
                           src={shot.src}
                           alt={shot.alt}
-                          aspectClass="aspect-[16/10]"
-                          radiusClass="rounded-lg"
+                          aspectClass={isMobileDeck ? "aspect-[1/2]" : "aspect-[16/10]"}
+                          radiusClass={isMobileDeck ? "rounded-[20px]" : "rounded-lg"}
+                          imgClassName={isMobileDeck ? "object-cover object-center" : "object-cover object-top"}
                           priority={isActive}
                         />
                       );
 
                       if (isActive) {
+                        const activeWidthClass = isMobileDeck
+                          ? "w-[46%] sm:w-[228px]"
+                          : total === 2
+                            ? "w-[74%] sm:w-[76%]"
+                            : "w-[70%] sm:w-[72%]";
+
                         return (
                           <motion.div
                             key={shot.src}
@@ -247,12 +265,27 @@ export default function ProjectModal({
                                 ? { duration: 0 }
                                 : { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className="relative z-20 w-[74%] sm:w-[76%] mx-auto rounded-lg shadow-[0_24px_56px_rgba(0,0,0,0.72)] ring-1 ring-[rgba(244,243,247,0.18)]"
+                            className={`relative z-20 mx-auto shadow-[0_24px_56px_rgba(0,0,0,0.72)] ring-1 ring-[rgba(244,243,247,0.18)] ${
+                              isMobileDeck ? "rounded-[20px]" : "rounded-lg"
+                            } ${activeWidthClass}`}
                           >
                             {sharedInner}
                           </motion.div>
                         );
                       }
+
+                      const peekX = isMobileDeck
+                        ? `${dir * 96}%`
+                        : total === 2
+                          ? `${dir * 34}%`
+                          : `${dir * 39}%`;
+                      const peekScale = isMobileDeck ? 0.84 : 0.78;
+                      const peekOpacity = isMobileDeck ? 0.72 : total === 2 ? 0.68 : 0.62;
+                      const peekWidth = isMobileDeck
+                        ? "w-[39%] sm:w-[196px]"
+                        : total === 2
+                          ? "w-[68%] sm:w-[70%]"
+                          : "w-[60%] sm:w-[62%]";
 
                       return (
                         <motion.button
@@ -267,18 +300,22 @@ export default function ProjectModal({
                           initial={false}
                           animate={
                             prefersReducedMotion
-                              ? { opacity: 0.52, x: `${dir * 34}%`, scale: 0.78 }
-                              : { opacity: 0.68, x: `${dir * 34}%`, scale: 0.78, rotateY: dir * -22 }
+                              ? { opacity: 0.56, x: peekX, scale: peekScale }
+                              : { opacity: peekOpacity, x: peekX, scale: peekScale, rotateY: dir * -22 }
                           }
-                          whileHover={prefersReducedMotion ? undefined : { opacity: 0.92, scale: 0.81 }}
+                          whileHover={prefersReducedMotion ? undefined : { opacity: 0.94, scale: peekScale + 0.04 }}
                           transition={
                             prefersReducedMotion
                               ? { duration: 0 }
                               : { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }
                           }
-                          className="absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 w-[68%] sm:w-[70%] flex items-center bg-transparent border-0 p-0 cursor-pointer"
+                          className={`absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 flex items-center bg-transparent border-0 p-0 cursor-pointer ${peekWidth}`}
                         >
-                          <div className="w-full rounded-lg ring-1 ring-[#B469FF]/48 shadow-[0_16px_38px_rgba(0,0,0,0.62)] overflow-hidden">
+                          <div
+                            className={`w-full ring-1 ring-[#B469FF]/48 shadow-[0_16px_38px_rgba(0,0,0,0.62)] overflow-hidden ${
+                              isMobileDeck ? "rounded-[20px]" : "rounded-lg"
+                            }`}
+                          >
                             {sharedInner}
                           </div>
                         </motion.button>
@@ -327,40 +364,50 @@ export default function ProjectModal({
               )}
 
               {project.screenshots.length > 1 && (
-                <div
-                  className="flex flex-wrap gap-2.5"
-                  role="tablist"
-                  aria-label="Pilih tampilan layar proyek"
-                >
-                  {project.screenshots.map((shot, idx) => {
-                    const isActive = idx === activeShotIndex;
-                    return (
-                      <button
-                        key={shot.src}
-                        ref={(el) => {
-                          tabRefs.current[idx] = el;
-                        }}
-                        id={`modal-tab-${project.id}-${idx}`}
-                        type="button"
-                        role="tab"
-                        tabIndex={isActive ? 0 : -1}
-                        aria-selected={isActive}
-                        aria-controls={`modal-panel-${project.id}-${idx}`}
-                        onClick={() => {
-                          playUiClick();
-                          setActiveShotIndex(idx);
-                        }}
-                        onKeyDown={(e) => handleTabKeyDown(e, idx, project.screenshots.length)}
-                        className={`relative btn-press inline-flex items-center min-h-[44px] px-3.5 rounded-[10px] border text-sm font-medium cursor-pointer transition-colors ${
-                          isActive
-                            ? "border-[#B469FF] bg-[#1B1926] text-[#F4F3F7]"
-                            : "border-[rgba(244,243,247,0.14)] bg-transparent text-[#A9A5B8] hover:border-[rgba(244,243,247,0.3)] hover:text-[#F4F3F7]"
-                        }`}
-                      >
-                        {shot.label}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-mono text-xs text-[#A9A5B8] tabular-nums">
+                      Layar {activeShotIndex + 1} / {project.screenshots.length}
+                    </p>
+                    <p className="text-xs text-[#A9A5B8] truncate">
+                      {currentShot.label}
+                    </p>
+                  </div>
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="tablist"
+                    aria-label="Pilih tampilan layar proyek"
+                  >
+                    {project.screenshots.map((shot, idx) => {
+                      const isActive = idx === activeShotIndex;
+                      return (
+                        <button
+                          key={shot.src}
+                          ref={(el) => {
+                            tabRefs.current[idx] = el;
+                          }}
+                          id={`modal-tab-${project.id}-${idx}`}
+                          type="button"
+                          role="tab"
+                          tabIndex={isActive ? 0 : -1}
+                          aria-selected={isActive}
+                          aria-controls={isActive ? `modal-panel-${project.id}-${idx}` : undefined}
+                          onClick={() => {
+                            playUiClick();
+                            setActiveShotIndex(idx);
+                          }}
+                          onKeyDown={(e) => handleTabKeyDown(e, idx, project.screenshots.length)}
+                          className={`relative btn-press inline-flex items-center min-h-[44px] px-3 rounded-[10px] border text-xs sm:text-sm font-medium cursor-pointer transition-colors ${
+                            isActive
+                              ? "border-[#B469FF] bg-[#1B1926] text-[#F4F3F7]"
+                              : "border-[rgba(244,243,247,0.14)] bg-transparent text-[#A9A5B8] hover:border-[rgba(244,243,247,0.3)] hover:text-[#F4F3F7]"
+                          }`}
+                        >
+                          {shot.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
