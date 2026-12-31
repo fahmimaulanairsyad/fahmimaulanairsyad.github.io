@@ -61,15 +61,18 @@ export default function ContactSection() {
             </p>
           </div>
 
-          {/* Transparent landing ledge above the divider where the single RoamingVoidCat leaps & sits upright */}
+          {/* Transparent landing ledge flush atop the divider where the single RoamingVoidCat sits upright */}
           <div
             data-cat-contact-anchor
             aria-hidden="true"
-            className="pointer-events-none self-end shrink-0 -mb-[13px] w-[180px] sm:w-[213px] aspect-[260/196]"
+            className="pointer-events-none self-end shrink-0 w-[180px] sm:w-[213px] aspect-[260/196]"
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.14)]">
+        <div
+          data-cat-contact-line
+          className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.14)]"
+        >
           {/* Email + Optimistic Copy */}
           <div className="min-w-0 space-y-3 pb-6 border-b border-[rgba(244,243,247,0.12)]">
             <div className="flex items-start gap-3.5 min-w-0">

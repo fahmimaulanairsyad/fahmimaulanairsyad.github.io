@@ -446,6 +446,7 @@ export default function RoamingVoidCat() {
     const heroEl = document.querySelector<HTMLElement>("[data-cat-hero-anchor]");
     const heroCardEl = document.querySelector<HTMLElement>("[data-hero-photo-card]");
     const contactEl = document.querySelector<HTMLElement>("[data-cat-contact-anchor]");
+    const contactLineEl = document.querySelector<HTMLElement>("[data-cat-contact-line]");
     if (!heroEl) return null;
 
     const scrollY = window.scrollY;
@@ -464,7 +465,10 @@ export default function RoamingVoidCat() {
     if (contactEl) {
       const cRect = contactEl.getBoundingClientRect();
       contactDocX = Math.max(8, cRect.right - w);
-      contactDocY = cRect.bottom + scrollY - h;
+      const lineTopDocY = contactLineEl
+        ? contactLineEl.getBoundingClientRect().top + scrollY
+        : cRect.bottom + scrollY;
+      contactDocY = lineTopDocY - pawOffsetY;
     }
 
     const contentBox = document.querySelector<HTMLElement>("#proyek > div");
@@ -499,7 +503,7 @@ export default function RoamingVoidCat() {
       heroDocY: exactHeroDocY,
       contactDocX,
       contactDocY,
-      contactEl,
+      contactEl: contactLineEl ?? contactEl,
       railEls: railEls.map((x) => x.el),
       rails,
     };
@@ -569,7 +573,9 @@ export default function RoamingVoidCat() {
         })
         .sort((a, b) => a.docY - b.docY);
       const liveContactLineScreenY = metrics.contactEl
-        ? metrics.contactEl.getBoundingClientRect().bottom
+        ? metrics.contactEl.hasAttribute("data-cat-contact-line")
+          ? metrics.contactEl.getBoundingClientRect().top
+          : metrics.contactEl.getBoundingClientRect().bottom
         : undefined;
 
       const pose = computeCatJourneyPose({

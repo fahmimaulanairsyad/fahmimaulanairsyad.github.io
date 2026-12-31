@@ -86,8 +86,8 @@ export interface CatJourneyInput {
   cyclePx?: number;
 }
 
-/** SVG vertical coordinate of the outer bottom edge of the cat's purple paw outline inside viewBox 260x196 */
-export const CAT_PAW_SVG_Y = 181.2;
+/** SVG vertical coordinate of the outer bottom edge of the cat's purple paw outline inside viewBox 260x196 (180.0 paw sole + 1.45 outline dilate) */
+export const CAT_PAW_SVG_Y = 181.45;
 
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));

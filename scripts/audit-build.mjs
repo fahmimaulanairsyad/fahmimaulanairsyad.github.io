@@ -353,7 +353,7 @@ async function run() {
         const el = document.querySelector('[data-roaming-void-cat]');
         if (!el) return null;
         const r = el.getBoundingClientRect();
-        const pawBottomY = r.top + r.height * (181.2 / 196);
+        const pawBottomY = r.top + r.height * (181.45 / 196);
         let minRailDrift = 9999;
         let nearestRail = null;
         document.querySelectorAll('[data-cat-rail]').forEach((railEl) => {
@@ -487,16 +487,24 @@ async function run() {
     await sleep(600);
     const contactCatCheck = await evalVal(`(() => {
       const el = document.querySelector('[data-roaming-void-cat]');
-      return el ? {
+      const lineEl = document.querySelector('[data-cat-contact-line]');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const pawBottomY = r.top + r.height * (181.45 / 196);
+      const lineTopY = lineEl ? lineEl.getBoundingClientRect().top : null;
+      return {
         phase: el.getAttribute('data-cat-phase'),
         z: el.getAttribute('data-cat-z'),
         sit: el.getAttribute('data-cat-sit'),
-        width: Math.round(el.getBoundingClientRect().width),
-      } : null;
+        width: Math.round(r.width),
+        pawBottomY: Number(pawBottomY.toFixed(2)),
+        lineTopY: lineTopY !== null ? Number(lineTopY.toFixed(2)) : null,
+        contactDriftPx: lineTopY !== null ? Number(Math.abs(pawBottomY - lineTopY).toFixed(2)) : 999,
+      };
     })()`);
     console.log("CONTACT_CAT_LANDING:", JSON.stringify(contactCatCheck));
-    if (!contactCatCheck || contactCatCheck.phase !== "sit_contact" || contactCatCheck.z !== "20" || contactCatCheck.sit !== "1") {
-      failures.push(`RoamingVoidCat failed to leap & sit upright on Mari Terhubung: ${JSON.stringify(contactCatCheck)}`);
+    if (!contactCatCheck || contactCatCheck.phase !== "sit_contact" || contactCatCheck.z !== "20" || contactCatCheck.sit !== "1" || contactCatCheck.contactDriftPx > 1.5) {
+      failures.push(`RoamingVoidCat failed flat contact divider landing (drift=${contactCatCheck?.contactDriftPx}px): ${JSON.stringify(contactCatCheck)}`);
     }
     const contactShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-contact.png"), Buffer.from(contactShot.data, "base64"));

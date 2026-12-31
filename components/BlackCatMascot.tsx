@@ -143,6 +143,21 @@ function pivotTransform(
   return `translate(${(px + tx).toFixed(2)}, ${(py + ty).toFixed(2)}) rotate(${rotDeg.toFixed(2)}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) translate(${(-px).toFixed(2)}, ${(-py).toFixed(2)})`;
 }
 
+function transformedPointY(
+  x: number,
+  y: number,
+  px: number,
+  py: number,
+  ty: number,
+  rotDeg: number,
+  sy = 1
+) {
+  const x1 = x - px;
+  const y1 = (y - py) * sy;
+  const rad = (rotDeg * Math.PI) / 180;
+  return x1 * Math.sin(rad) + y1 * Math.cos(rad) + py + ty;
+}
+
 /** 12-frame fluid Sakuga void flame tendrils peeling organically off the sleek straighter feline back */
 function AiryBackVoidTendrils({ fillId }: { fillId: string }) {
   const durStyle = { "--vf-dur": "0.84s", "--vf-delay": "0s" } as CSSProperties;
@@ -329,6 +344,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
   const frontFarLegRef = useRef<SVGGElement | null>(null);
   const backNearLegRef = useRef<SVGGElement | null>(null);
   const backFarLegRef = useRef<SVGGElement | null>(null);
+  const seatedHaunchRef = useRef<SVGGElement | null>(null);
   const headRigRef = useRef<SVGGElement | null>(null);
   const headGazeRef = useRef<SVGGElement | null>(null);
   const peekHeadGazeRef = useRef<SVGGElement | null>(null);
@@ -401,19 +417,10 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       return;
     }
 
-    // Whole-body feline stride bounce (sleek, confident panther walk)
-    const walkBob = stepAmp > 0 ? -Math.abs(Math.sin(sp)) * 3.8 * stepAmp : 0;
-    if (rootPoseRef.current) {
-      rootPoseRef.current.setAttribute(
-        "transform",
-        `translate(0, ${walkBob.toFixed(2)}) rotate(${state.tiltDeg.toFixed(2)} 130 112)`
-      );
-    }
-
-    // 1. SLEEK STRAIGHTER TORSO
+    // 1. SLEEK STRAIGHTER TORSO (lowers cleanly into the rounded seated haunch at sitBlend = 1)
     const bodyTx = wSit * 8;
-    const bodyTy = wSit * 36;
-    const bodyRot = wSit * 37 + wWalk * (Math.sin(sp) * 2.4 * (state.isMoving ? 1 : 0));
+    const bodyTy = wSit * 42;
+    const bodyRot = wSit * 36 + wWalk * (Math.sin(sp) * 2.0 * (state.isMoving ? 1 : 0));
     const bodySx = wSit * 0.96 + wWalk * 1.0;
     const bodySy = wSit * 1.02 + wWalk * 1.0;
     if (bodyRigRef.current) {
@@ -423,9 +430,9 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       );
     }
 
-    // 2. SWEEPING TAIL
+    // 2. SWEEPING TAIL (curls cleanly behind the seated haunch above y=180)
     const tailTx = wSit * 2;
-    const tailTy = wSit * 33;
+    const tailTy = wSit * 34;
     const tailRot = wSit * -74 + wWalk * (-16 + Math.sin(sp * 0.5) * 11 * (state.isMoving ? 1 : 0));
     const tailScale = wSit * 0.90 + wWalk * 1.0;
     if (tailRigRef.current) {
@@ -435,43 +442,80 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       );
     }
 
-    // 3. NEAR FRONT LEG
-    const flSwing = Math.sin(sp) * 24 * stepAmp;
-    const flLift = Math.max(0, Math.cos(sp)) * -6 * stepAmp;
+    // 3. NEAR FRONT LEG (planted straight & flat horizontally at y=180 when sitting!)
+    const flSwing = Math.sin(sp) * 21 * stepAmp;
+    const flLift = Math.max(0, Math.cos(sp)) * -5 * stepAmp;
+    const flRot = wWalk * flSwing;
+    const flTy = wWalk * flLift;
     if (frontNearLegRef.current) {
       frontNearLegRef.current.setAttribute(
         "transform",
-        pivotTransform(100, 114, wSit * 18, wWalk * flLift, wSit * -3 + wWalk * flSwing, 1, 1)
+        pivotTransform(100, 114, wSit * 18, flTy, flRot, 1, 1)
       );
     }
 
-    // 4. FAR FRONT LEG
-    const frSwing = -Math.sin(sp) * 22 * stepAmp;
-    const frLift = Math.max(0, -Math.cos(sp)) * -6 * stepAmp;
+    // 4. FAR FRONT LEG (planted straight & flat horizontally at y=180 when sitting!)
+    const frSwing = -Math.sin(sp) * 20 * stepAmp;
+    const frLift = Math.max(0, -Math.cos(sp)) * -5 * stepAmp;
+    const frRot = wWalk * frSwing;
+    const frTy = wWalk * frLift;
     if (frontFarLegRef.current) {
       frontFarLegRef.current.setAttribute(
         "transform",
-        pivotTransform(88, 114, wSit * 22, wSit * 1 + wWalk * frLift, wSit * -1 + wWalk * frSwing, 1, 1)
+        pivotTransform(88, 114, wSit * 22, frTy, frRot, 1, 1)
       );
     }
 
-    // 5. NEAR HIND LEG
-    const blSwing = -Math.sin(sp) * 22 * stepAmp;
-    const blLift = Math.max(0, -Math.cos(sp)) * -5 * stepAmp;
+    // 5. NEAR HIND LEG (walking mode; smoothly hands off to dedicated flat-grounded seated haunch!)
+    const blSwing = -Math.sin(sp) * 20 * stepAmp;
+    const blLift = Math.max(0, -Math.cos(sp)) * -4.5 * stepAmp;
+    const blRot = wSit * 26 + wWalk * blSwing;
+    const blTy = wSit * 38 + wWalk * blLift;
+    const blSy = wSit * 0.66 + wWalk * 1.0;
+    const hindWalkOpacity = Math.max(0, Math.min(1, 1 - Math.max(0, (wSit - 0.15) / 0.55)));
     if (backNearLegRef.current) {
+      backNearLegRef.current.style.opacity = hindWalkOpacity.toFixed(3);
       backNearLegRef.current.setAttribute(
         "transform",
-        pivotTransform(169, 110, wSit * -6, wSit * 40 + wWalk * blLift, wSit * 32 + wWalk * blSwing, wSit * 1.08 + wWalk * 1.0, wSit * 0.62 + wWalk * 1.0)
+        pivotTransform(169, 110, wSit * -4, blTy, blRot, wSit * 1.04 + wWalk * 1.0, blSy)
       );
     }
 
-    // 6. FAR HIND LEG
-    const brSwing = Math.sin(sp) * 20 * stepAmp;
-    const brLift = Math.max(0, Math.cos(sp)) * -5 * stepAmp;
+    // 6. FAR HIND LEG (walking mode; fades smoothly into seated haunch!)
+    const brSwing = Math.sin(sp) * 19 * stepAmp;
+    const brLift = Math.max(0, Math.cos(sp)) * -4.5 * stepAmp;
+    const brRot = wSit * 22 + wWalk * brSwing;
+    const brTy = wSit * 36 + wWalk * brLift;
+    const brSy = wSit * 0.64 + wWalk * 1.0;
     if (backFarLegRef.current) {
+      backFarLegRef.current.style.opacity = hindWalkOpacity.toFixed(3);
       backFarLegRef.current.setAttribute(
         "transform",
-        pivotTransform(154, 110, wSit * -2, wSit * 39 + wWalk * brLift, wSit * 28 + wWalk * brSwing, 1, wSit * 0.60 + wWalk * 1.0)
+        pivotTransform(154, 110, wSit * -2, brTy, brRot, 1, brSy)
+      );
+    }
+
+    // 6b. DEDICATED SEATED HAUNCH & FLAT TUCKED HIND PAW (rests 100% flat on y=180.0 when sitting!)
+    if (seatedHaunchRef.current) {
+      const haunchOpacity = Math.max(0, Math.min(1, (wSit - 0.20) / 0.55));
+      seatedHaunchRef.current.style.opacity = haunchOpacity.toFixed(3);
+    }
+
+    // EXACT PAW GROUNDING SOLVER: computes the lowest active paw sole across ALL 4 legs and shifts
+    // rootPoseRef so at least 1 planted paw is MATHEMATICALLY welded to y=180.00 on EVERY frame!
+    let groundShiftY = 0;
+    if (wWalk > 0.01) {
+      const yFl = transformedPointY(91, 180, 100, 114, flTy, flRot, 1);
+      const yFr = transformedPointY(80, 180, 88, 114, frTy, frRot, 1);
+      const yBl = transformedPointY(151, 180, 169, 110, blTy, blRot, blSy);
+      const yBr = transformedPointY(136, 180, 154, 110, brTy, brRot, brSy);
+      const lowestPawY = Math.max(yFl, yFr, yBl, yBr);
+      groundShiftY = wWalk * (180.0 - lowestPawY);
+    }
+    if (rootPoseRef.current) {
+      rootPoseRef.current.setAttribute(
+        "transform",
+        `translate(0, ${groundShiftY.toFixed(2)}) rotate(${state.tiltDeg.toFixed(2)} 130 112)`
       );
     }
 
@@ -479,7 +523,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     if (headRigRef.current) {
       headRigRef.current.setAttribute(
         "transform",
-        pivotTransform(66, 86, wSit * 34, wSit * -10, wSit * -3 + wWalk * -2, 1, 1)
+        pivotTransform(66, 86, wSit * 34, wSit * -8, wSit * -3 + wWalk * -2, 1, 1)
       );
     }
   };
@@ -893,14 +937,14 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
             <g ref={rootPoseRef} filter={`url(#silhouetteOutline-${uid})`}>
               <g ref={backFarLegRef}>
                 <path
-                  d="M 142 108 C 142 94 168 94 169 112 C 170 124 167 135 162 144 C 158 153 151 166 148 175 C 147 178 144 179 140 179 L 133 179 C 127 179 128 173 135 170 C 139 168 147 155 151 144 C 143 136 140 123 142 108 Z"
+                  d="M 142 108 C 142 94 168 94 169 112 C 170 124 167 135 162 144 C 158 153 151 167 148 176 C 147 179 144 180 140 180 L 133 180 C 127 180 128 174 135 171 C 139 169 147 155 151 144 C 143 136 140 123 142 108 Z"
                   fill="#0E0822"
                 />
               </g>
 
               <g ref={frontFarLegRef}>
                 <path
-                  d="M 80 112 C 80 99 98 99 98 113 C 97 128 94 148 92 168 C 91 175 88 179 84 179 L 76 179 C 70 179 71 173 77 170 C 81 168 83 158 83 144 C 83 130 80 122 80 112 Z"
+                  d="M 80 112 C 80 99 98 99 98 113 C 97 128 94 148 92 168 C 91 176 88 180 84 180 L 76 180 C 70 180 71 174 77 171 C 81 169 83 158 83 144 C 83 130 80 122 80 112 Z"
                   fill="#0E0822"
                 />
               </g>
@@ -934,6 +978,29 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                   strokeWidth="1.55"
                   strokeLinecap="round"
                   opacity="0.42"
+                />
+              </g>
+
+              {/* Dedicated smooth seated haunch & flat tucked hind paw resting cleanly on y=180.0 */}
+              <g ref={seatedHaunchRef} style={{ opacity: 0 }}>
+                <path
+                  d="M 146 138 C 156 126 178 128 189 144 C 195 154 195 167 190 175 C 186 179.5 178 180 166 180 L 134 180 C 125 180 124 174 131 171 C 137 169 144 168 148 164 C 144 156 142 145 146 138 Z"
+                  fill={`url(#voidCoat-${uid})`}
+                />
+                <path
+                  d="M 155 141 C 166 136 180 142 184 155"
+                  fill="none"
+                  stroke="#7C3AED"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.46"
+                />
+                <path
+                  d="M 132 176 L 133 180 M 138 176 L 138.5 180"
+                  stroke="#9D84D6"
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
+                  opacity="0.72"
                 />
               </g>
 
