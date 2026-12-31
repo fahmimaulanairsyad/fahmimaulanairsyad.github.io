@@ -685,7 +685,174 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     burstTimerRef.current = window.setTimeout(() => setShowBurst(false), 450);
   };
 
-  const renderDefs = () => (
+/** Subtle 4-point Cosmic Garou starburst helper path centered at (cx, cy) */
+function star4Path(cx: number, cy: number, r: number, inner = 0.24) {
+  const k = r * inner;
+  return `M ${cx} ${cy - r} Q ${cx + k} ${cy - k} ${cx + r} ${cy} Q ${cx + k} ${cy + k} ${cx} ${cy + r} Q ${cx - k} ${cy + k} ${cx - r} ${cy} Q ${cx - k} ${cy - k} ${cx} ${cy - r} Z`;
+}
+
+/** Living twinkling Garou star layer placed neatly inside any clipped body part */
+function CosmicTwinkleLayer({ mode }: { mode: "torso" | "head" | "peek" | "haunch" }) {
+  if (mode === "torso") {
+    return (
+      <g pointerEvents="none">
+        <g className="vr-twinkle-a">
+          <path d={star4Path(136, 106, 5.2, 0.2)} fill="#FFFFFF" />
+          <circle cx="114" cy="100" r="1.2" fill="#BAE6FD" />
+          <circle cx="160" cy="104" r="1.15" fill="#F5D0FE" />
+          <circle cx="178" cy="112" r="0.95" fill="#FFFFFF" />
+          <circle cx="96" cy="114" r="0.9" fill="#FDE68A" />
+        </g>
+        <g className="vr-twinkle-b">
+          <path d={star4Path(156, 114, 3.8, 0.22)} fill="#E0F2FE" />
+          <circle cx="122" cy="116" r="1.05" fill="#F5D0FE" />
+          <circle cx="145" cy="94" r="0.9" fill="#FFFFFF" />
+          <circle cx="172" cy="97" r="1.0" fill="#93C5FD" />
+          <circle cx="88" cy="103" r="0.85" fill="#FDA4AF" />
+        </g>
+      </g>
+    );
+  }
+  if (mode === "head") {
+    return (
+      <g pointerEvents="none">
+        <g className="vr-twinkle-a">
+          <path d={star4Path(66, 67, 4.0, 0.22)} fill="#FFFFFF" />
+          <circle cx="48" cy="68" r="0.95" fill="#BAE6FD" />
+          <circle cx="84" cy="67" r="0.95" fill="#F5D0FE" />
+          <circle cx="42" cy="102" r="0.85" fill="#FFFFFF" />
+        </g>
+        <g className="vr-twinkle-b">
+          <path d={star4Path(82, 103, 2.8, 0.22)} fill="#E0F2FE" />
+          <circle cx="54" cy="109" r="0.85" fill="#FDE68A" />
+          <circle cx="77" cy="60" r="0.85" fill="#FDA4AF" />
+          <circle cx="38" cy="62" r="0.75" fill="#FFFFFF" />
+        </g>
+      </g>
+    );
+  }
+  if (mode === "haunch") {
+    return (
+      <g pointerEvents="none">
+        <g className="vr-twinkle-a">
+          <path d={star4Path(172, 152, 4.2, 0.22)} fill="#FFFFFF" />
+          <circle cx="156" cy="166" r="1.0" fill="#BAE6FD" />
+          <circle cx="184" cy="164" r="0.9" fill="#F5D0FE" />
+        </g>
+        <g className="vr-twinkle-b">
+          <circle cx="164" cy="138" r="1.0" fill="#FDE68A" />
+          <circle cx="144" cy="174" r="0.85" fill="#FFFFFF" />
+          <circle cx="177" cy="171" r="0.9" fill="#93C5FD" />
+        </g>
+      </g>
+    );
+  }
+  return (
+    <g pointerEvents="none">
+      <g className="vr-twinkle-a">
+        <path d={star4Path(130, 128, 4.2, 0.2)} fill="#FFFFFF" />
+        <circle cx="110" cy="127" r="0.95" fill="#BAE6FD" />
+        <circle cx="150" cy="129" r="0.9" fill="#F5D0FE" />
+        <circle cx="111" cy="168" r="0.85" fill="#FFFFFF" />
+      </g>
+      <g className="vr-twinkle-b">
+        <path d={star4Path(146, 166, 2.9, 0.22)} fill="#E0F2FE" />
+        <circle cx="118" cy="133" r="0.8" fill="#FDA4AF" />
+        <circle cx="142" cy="124" r="0.85" fill="#93C5FD" />
+        <circle cx="104" cy="163" r="0.75" fill="#FDE68A" />
+      </g>
+    </g>
+  );
+}
+
+const COSMIC_STATIC_STARS: Array<[number, number, number, string, number]> = [
+  // [cx, cy, r, color, opacity] — curated balanced deep-space starfield (zero muddy clutter)
+  [18, 46, 0.65, "#FFFFFF", 0.72],
+  [36, 56, 0.9, "#BAE6FD", 0.85],
+  [44, 69, 0.6, "#F5D0FE", 0.78],
+  [52, 62, 1.0, "#FFFFFF", 0.92],
+  [58, 72, 0.55, "#FDE68A", 0.8],
+  [68, 63, 0.7, "#93C5FD", 0.82],
+  [75, 69, 0.95, "#FFFFFF", 0.88],
+  [88, 61, 0.65, "#F5D0FE", 0.8],
+  [95, 72, 0.55, "#BAE6FD", 0.72],
+  [40, 99, 0.75, "#FFFFFF", 0.84],
+  [48, 108, 0.95, "#BAE6FD", 0.9],
+  [64, 111, 0.7, "#F5D0FE", 0.82],
+  [76, 106, 0.6, "#FFFFFF", 0.76],
+  [86, 102, 0.95, "#FDA4AF", 0.85],
+  [94, 108, 0.55, "#FFFFFF", 0.75],
+  // Torso cosmic belt
+  [82, 99, 0.7, "#FFFFFF", 0.82],
+  [91, 95, 1.0, "#93C5FD", 0.9],
+  [102, 92, 0.65, "#F5D0FE", 0.8],
+  [108, 105, 0.9, "#FFFFFF", 0.88],
+  [114, 118, 0.65, "#BAE6FD", 0.78],
+  [119, 98, 1.15, "#FFFFFF", 0.94],
+  [124, 109, 0.7, "#FDA4AF", 0.84],
+  [129, 93, 0.8, "#FDE68A", 0.86],
+  [132, 116, 0.95, "#BAE6FD", 0.9],
+  [141, 97, 0.65, "#FFFFFF", 0.82],
+  [146, 114, 1.05, "#F5D0FE", 0.92],
+  [151, 101, 0.75, "#93C5FD", 0.84],
+  [157, 119, 0.6, "#FFFFFF", 0.74],
+  [163, 96, 1.0, "#FFFFFF", 0.9],
+  [168, 110, 0.85, "#FDE68A", 0.88],
+  [175, 102, 1.1, "#BAE6FD", 0.94],
+  [181, 115, 0.75, "#F5D0FE", 0.84],
+  [187, 105, 0.65, "#FFFFFF", 0.78],
+  // Front legs
+  [88, 130, 0.7, "#BAE6FD", 0.8],
+  [95, 126, 0.95, "#FFFFFF", 0.88],
+  [102, 134, 0.6, "#F5D0FE", 0.8],
+  [97, 144, 0.85, "#FFFFFF", 0.86],
+  [92, 152, 0.65, "#93C5FD", 0.8],
+  [99, 160, 0.9, "#F5D0FE", 0.85],
+  [94, 169, 0.7, "#FFFFFF", 0.84],
+  [82, 142, 0.65, "#BAE6FD", 0.76],
+  [84, 158, 0.75, "#FFFFFF", 0.82],
+  [80, 171, 0.6, "#F5D0FE", 0.76],
+  // Hind legs & seated haunch area
+  [154, 132, 0.75, "#FFFFFF", 0.84],
+  [164, 124, 0.95, "#BAE6FD", 0.9],
+  [172, 135, 0.65, "#F5D0FE", 0.8],
+  [160, 146, 1.0, "#FFFFFF", 0.92],
+  [176, 145, 0.85, "#FDA4AF", 0.86],
+  [185, 152, 0.9, "#93C5FD", 0.9],
+  [166, 160, 0.7, "#FDE68A", 0.86],
+  [150, 168, 0.8, "#FFFFFF", 0.84],
+  [140, 175, 0.65, "#BAE6FD", 0.8],
+  [158, 172, 0.95, "#F5D0FE", 0.88],
+  [173, 168, 0.75, "#FFFFFF", 0.86],
+  [182, 170, 0.65, "#BAE6FD", 0.82],
+  // Tail arc
+  [196, 114, 0.85, "#FFFFFF", 0.88],
+  [208, 124, 1.05, "#BAE6FD", 0.92],
+  [215, 136, 0.8, "#F5D0FE", 0.86],
+  [213, 150, 1.0, "#FFFFFF", 0.92],
+  [206, 163, 0.75, "#FDA4AF", 0.85],
+  [196, 172, 0.9, "#93C5FD", 0.88],
+  [182, 176, 0.7, "#FFFFFF", 0.84],
+  // Hero Peek face & paws (x:74..186, y:112..190)
+  [104, 124, 0.75, "#BAE6FD", 0.86],
+  [116, 129, 0.95, "#FFFFFF", 0.9],
+  [125, 123, 0.65, "#F5D0FE", 0.82],
+  [136, 131, 0.85, "#93C5FD", 0.88],
+  [145, 124, 0.95, "#FFFFFF", 0.92],
+  [154, 131, 0.7, "#FDA4AF", 0.84],
+  [106, 162, 0.8, "#FFFFFF", 0.88],
+  [115, 171, 0.7, "#BAE6FD", 0.84],
+  [123, 165, 0.6, "#FDE68A", 0.8],
+  [139, 173, 0.85, "#F5D0FE", 0.88],
+  [149, 164, 0.9, "#FFFFFF", 0.9],
+  [156, 174, 0.65, "#93C5FD", 0.84],
+  [82, 180, 0.7, "#BAE6FD", 0.82],
+  [89, 178, 0.6, "#FFFFFF", 0.85],
+  [171, 178, 0.65, "#F5D0FE", 0.82],
+  [179, 181, 0.7, "#FFFFFF", 0.85],
+];
+
+const renderDefs = () => (
     <defs>
       <radialGradient id={`voidCoat-${uid}`} cx="46%" cy="54%" r="74%">
         <stop offset="0%" stopColor="#1B0A47" />
@@ -693,6 +860,154 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         <stop offset="84%" stopColor="#060411" />
         <stop offset="100%" stopColor="#04030A" />
       </radialGradient>
+
+      {/* Cosmic Garou deep-space nebula blooms (smooth GPU radial gradients, zero slow blur filters) */}
+      <radialGradient id={`nebBlue-${uid}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.62" />
+        <stop offset="38%" stopColor="#2563EB" stopOpacity="0.42" />
+        <stop offset="72%" stopColor="#1E1B4B" stopOpacity="0.18" />
+        <stop offset="100%" stopColor="#03010A" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`nebMagenta-${uid}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#F0ABFC" stopOpacity="0.58" />
+        <stop offset="36%" stopColor="#C026D3" stopOpacity="0.38" />
+        <stop offset="70%" stopColor="#581C87" stopOpacity="0.16" />
+        <stop offset="100%" stopColor="#03010A" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`nebViolet-${uid}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#A855F7" stopOpacity="0.52" />
+        <stop offset="45%" stopColor="#5B21B6" stopOpacity="0.3" />
+        <stop offset="100%" stopColor="#03010A" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`nebCrimson-${uid}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#FB7185" stopOpacity="0.44" />
+        <stop offset="44%" stopColor="#BE185D" stopOpacity="0.24" />
+        <stop offset="100%" stopColor="#03010A" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`galCore-${uid}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+        <stop offset="28%" stopColor="#E0F2FE" stopOpacity="0.88" />
+        <stop offset="62%" stopColor="#38BDF8" stopOpacity="0.34" />
+        <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`galCorePink-${uid}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+        <stop offset="28%" stopColor="#FAE8FF" stopOpacity="0.88" />
+        <stop offset="62%" stopColor="#E879F9" stopOpacity="0.36" />
+        <stop offset="100%" stopColor="#C026D3" stopOpacity="0" />
+      </radialGradient>
+
+      {/* Seamless Cosmic Garou galaxy pattern mapped across every limb in userSpaceOnUse coordinates */}
+      <pattern
+        id={`cosmicBody-${uid}`}
+        patternUnits="userSpaceOnUse"
+        x="0"
+        y="0"
+        width="260"
+        height="196"
+      >
+        <rect width="260" height="196" fill="#03010A" />
+
+        {/* Layered deep-space nebula clouds */}
+        <ellipse cx="136" cy="106" rx="48" ry="22" fill={`url(#nebBlue-${uid})`} transform="rotate(-10 136 106)" />
+        <ellipse cx="164" cy="108" rx="34" ry="24" fill={`url(#nebMagenta-${uid})`} />
+        <ellipse cx="102" cy="104" rx="28" ry="22" fill={`url(#nebViolet-${uid})`} />
+        <ellipse cx="144" cy="118" rx="20" ry="12" fill={`url(#nebCrimson-${uid})`} />
+        {/* Head nebula clouds (both side-view & hero peek) */}
+        <ellipse cx="66" cy="66" rx="30" ry="18" fill={`url(#nebBlue-${uid})`} />
+        <ellipse cx="78" cy="103" rx="26" ry="16" fill={`url(#nebMagenta-${uid})`} />
+        <ellipse cx="50" cy="104" rx="22" ry="16" fill={`url(#nebViolet-${uid})`} />
+        <ellipse cx="130" cy="129" rx="30" ry="17" fill={`url(#nebBlue-${uid})`} />
+        <ellipse cx="130" cy="166" rx="28" ry="16" fill={`url(#nebMagenta-${uid})`} />
+        {/* Legs, haunch, and tail nebula clouds */}
+        <ellipse cx="96" cy="148" rx="18" ry="30" fill={`url(#nebViolet-${uid})`} />
+        <ellipse cx="96" cy="156" rx="16" ry="16" fill={`url(#nebBlue-${uid})`} />
+        <ellipse cx="168" cy="152" rx="30" ry="28" fill={`url(#nebViolet-${uid})`} />
+        <ellipse cx="174" cy="154" rx="22" ry="18" fill={`url(#nebMagenta-${uid})`} />
+        <ellipse cx="152" cy="170" rx="22" ry="14" fill={`url(#nebBlue-${uid})`} />
+        <ellipse cx="206" cy="142" rx="26" ry="36" fill={`url(#nebBlue-${uid})`} />
+        <ellipse cx="196" cy="168" rx="28" ry="18" fill={`url(#nebMagenta-${uid})`} />
+
+        {/* Signature Cosmic Garou tilted oval spiral galaxies */}
+        <g transform="translate(136, 106) rotate(-14)">
+          <ellipse rx="22" ry="5.5" fill={`url(#nebBlue-${uid})`} opacity="0.9" />
+          <ellipse rx="14" ry="2.6" fill={`url(#galCore-${uid})`} />
+          <ellipse rx="4.2" ry="2.2" fill="#FFFFFF" opacity="0.95" />
+        </g>
+        <g transform="translate(166, 114) rotate(18)">
+          <ellipse rx="13" ry="3.8" fill={`url(#nebCrimson-${uid})`} opacity="0.9" />
+          <ellipse rx="8.5" ry="1.9" fill={`url(#galCorePink-${uid})`} />
+          <ellipse rx="2.8" ry="1.5" fill="#FFFFFF" opacity="0.92" />
+        </g>
+        <g transform="translate(66, 65) rotate(-11)">
+          <ellipse rx="15" ry="4.0" fill={`url(#nebBlue-${uid})`} opacity="0.9" />
+          <ellipse rx="9.5" ry="2.0" fill={`url(#galCore-${uid})`} />
+          <ellipse rx="2.8" ry="1.6" fill="#FFFFFF" opacity="0.95" />
+        </g>
+        <g transform="translate(172, 152) rotate(22)">
+          <ellipse rx="16" ry="4.5" fill={`url(#nebMagenta-${uid})`} opacity="0.88" />
+          <ellipse rx="10" ry="2.2" fill={`url(#galCorePink-${uid})`} />
+          <ellipse rx="3.0" ry="1.6" fill="#FFFFFF" opacity="0.92" />
+        </g>
+        <g transform="translate(211, 144) rotate(72)">
+          <ellipse rx="14" ry="3.6" fill={`url(#nebBlue-${uid})`} opacity="0.88" />
+          <ellipse rx="8.5" ry="1.8" fill={`url(#galCore-${uid})`} />
+        </g>
+        <g transform="translate(130, 128) rotate(-8)">
+          <ellipse rx="16" ry="4.0" fill={`url(#nebBlue-${uid})`} opacity="0.9" />
+          <ellipse rx="9.5" ry="2.0" fill={`url(#galCore-${uid})`} />
+          <ellipse rx="3.0" ry="1.6" fill="#FFFFFF" opacity="0.95" />
+        </g>
+        <g transform="translate(97, 150) rotate(68)">
+          <ellipse rx="10" ry="2.8" fill={`url(#nebMagenta-${uid})`} opacity="0.82" />
+          <ellipse rx="6" ry="1.4" fill={`url(#galCorePink-${uid})`} />
+        </g>
+
+        {/* Subtle dark vignette around eye zones so glowing violet eyes & white fang stay razor-sharp */}
+        <ellipse cx="62" cy="84" rx="28" ry="11" fill="#020107" opacity="0.48" />
+        <ellipse cx="130" cy="149" rx="29" ry="11" fill="#020107" opacity="0.48" />
+
+        {/* Curated Cosmic Garou pinpoint & colored stars */}
+        {COSMIC_STATIC_STARS.map(([cx, cy, r, fill, op], idx) => (
+          <circle key={idx} cx={cx} cy={cy} r={r} fill={fill} opacity={op} />
+        ))}
+
+        {/* Crisp static 4-point starburst accents */}
+        <path d={star4Path(112, 102, 3.0, 0.22)} fill="#E0F2FE" opacity="0.9" />
+        <path d={star4Path(158, 101, 2.6, 0.22)} fill="#FAE8FF" opacity="0.88" />
+        <path d={star4Path(50, 109, 2.5, 0.22)} fill="#FFFFFF" opacity="0.86" />
+        <path d={star4Path(110, 165, 2.4, 0.22)} fill="#E0F2FE" opacity="0.86" />
+        <path d={star4Path(146, 170, 2.6, 0.22)} fill="#FAE8FF" opacity="0.88" />
+        <path d={star4Path(202, 168, 2.8, 0.22)} fill="#FFFFFF" opacity="0.88" />
+        <path d={star4Path(95, 162, 2.3, 0.22)} fill="#FFFFFF" opacity="0.85" />
+      </pattern>
+
+      {/* Slightly dimmer deep-space cosmic fill for far/background limbs so depth reads cleanly */}
+      <pattern
+        id={`cosmicFar-${uid}`}
+        patternUnits="userSpaceOnUse"
+        x="0"
+        y="0"
+        width="260"
+        height="196"
+      >
+        <rect width="260" height="196" fill={`url(#cosmicBody-${uid})`} />
+        <rect width="260" height="196" fill="#050212" opacity="0.46" />
+      </pattern>
+
+      {/* Clip paths for living twinkling Garou star overlays */}
+      <clipPath id={`torsoTwinkleClip-${uid}`}>
+        <path d="M 74 96 C 94 87 132 85 168 89 C 187 92 197 104 191 121 C 184 131 168 130 152 124 C 136 119 120 119 106 125 C 92 131 78 128 74 116 Z" />
+      </clipPath>
+      <clipPath id={`sideHeadTwinkleClip-${uid}`}>
+        <path d="M 32 76 C 27 62 27 48 32 40 C 42 44 50 51 55 58 C 63 56 72 56 79 58 C 85 50 93 42 103 38 C 107 47 107 62 102 76 C 107 88 103 102 93 110 C 82 117 70 119 59 118 C 48 117 38 112 32 103 C 27 94 28 84 32 76 Z" />
+      </clipPath>
+      <clipPath id={`peekHeadTwinkleClip-${uid}`}>
+        <path d="M 100 182 C 94 171 93 155 96 141 C 91 126 92 110 98 102 C 108 107 115 114 120 120 C 126 118 134 118 140 120 C 145 114 152 107 162 102 C 168 110 169 126 164 141 C 167 155 166 171 160 182 Z" />
+      </clipPath>
+      <clipPath id={`haunchTwinkleClip-${uid}`}>
+        <path d="M 146 138 C 156 126 178 128 189 144 C 195 154 195 167 190 175 C 186 179.5 178 180 166 180 L 134 180 C 125 180 124 174 131 171 C 137 169 144 168 148 164 C 144 156 142 145 146 138 Z" />
+      </clipPath>
       <linearGradient id={`voidSmoke-${uid}`} x1="35%" y1="100%" x2="70%" y2="0%">
         <stop offset="0%" stopColor="#060312" />
         <stop offset="46%" stopColor="#1E0B4B" />
@@ -790,11 +1105,18 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         <g transform="rotate(-2 32 34)">
           <path
             d="M14 29 C10 21 9 13 12 8 C18 11 23 15 26 20 C30 19 35 19 39 20 C42 15 48 10 54 8 C56 14 55 22 51 30 C54 37 52 45 46 50 C40 54 35 55 32 55 C28 55 22 53 17 49 C11 44 10 36 14 29 Z"
-            fill={`url(#voidCoat-${uid})`}
+            fill="#04020C"
             stroke="#8B5CF6"
             strokeWidth="1.8"
             strokeLinejoin="round"
           />
+          <ellipse cx="26" cy="28" rx="9" ry="5" fill={`url(#nebBlue-${uid})`} opacity="0.8" />
+          <ellipse cx="42" cy="44" rx="10" ry="6" fill={`url(#nebMagenta-${uid})`} opacity="0.72" />
+          <circle cx="22" cy="27" r="1.0" fill="#BAE6FD" />
+          <circle cx="33" cy="24" r="1.2" fill="#FFFFFF" />
+          <circle cx="43" cy="27" r="0.9" fill="#F5D0FE" />
+          <circle cx="21" cy="47" r="0.9" fill="#FFFFFF" />
+          <circle cx="44" cy="46" r="1.0" fill="#BAE6FD" />
           <path d="M16 25 C14 20 14 15 15 13 C19 15 22 18 24 22 Z" fill="#6D28D9" opacity="0.65" />
           <path d="M49 25 C51 19 51 15 50 13 C46 15 43 18 41 22 Z" fill="#9333EA" opacity="0.72" />
           <path d="M5 38 L13 39 M6 43 L14 42 M51 39 L59 38 M50 42 L58 43" stroke="#8B5CF6" strokeWidth="1.4" strokeLinecap="round" opacity="0.88" />
@@ -855,11 +1177,14 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                   >
                     <AiryEarVoidWisps fillId={`voidSmoke-${uid}`} mode="peek" />
 
-                    {/* Slim tapered feline head (70px cheekbones tapering cleanly to 60px jaw, ZERO chubby square cheeks!) */}
+                    {/* Slim tapered feline head (70px cheekbones tapering cleanly to 60px jaw) filled with Cosmic Garou galaxy */}
                     <path
                       d="M 100 182 C 94 171 93 155 96 141 C 91 126 92 110 98 102 C 108 107 115 114 120 120 C 126 118 134 118 140 120 C 145 114 152 107 162 102 C 168 110 169 126 164 141 C 167 155 166 171 160 182 Z"
-                      fill={`url(#voidCoat-${uid})`}
+                      fill={`url(#cosmicBody-${uid})`}
                     />
+                    <g clipPath={`url(#peekHeadTwinkleClip-${uid})`}>
+                      <CosmicTwinkleLayer mode="peek" />
+                    </g>
 
                     {/* Sleek outward-angled feline inner ear hollows */}
                     <path d="M 101 130 C 98 122 98 114 101 109 C 107 113 112 118 115 124 Z" fill="#6D28D9" opacity="0.65" />
@@ -905,7 +1230,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
               {/* Left gripping paw hugging photo card bezel */}
               <path
                 d="M 72 181 C 72 173 80 171 89 173 C 95 175 97 180 96 186 C 95 189 89 190 82 189 C 75 189 72 186 72 181 Z"
-                fill={`url(#voidCoat-${uid})`}
+                fill={`url(#cosmicBody-${uid})`}
               />
               <path
                 d="M 79 183 L 79 189 M 85 183 L 85 189 M 91 183 L 91 188"
@@ -918,7 +1243,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
               {/* Right gripping paw hugging photo card bezel */}
               <path
                 d="M 188 181 C 188 173 180 171 171 173 C 165 175 163 180 164 186 C 165 189 171 190 178 189 C 185 189 188 186 188 181 Z"
-                fill={`url(#voidCoat-${uid})`}
+                fill={`url(#cosmicBody-${uid})`}
               />
               <path
                 d="M 181 183 L 181 189 M 175 183 L 175 189 M 169 183 L 169 188"
@@ -938,14 +1263,14 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
               <g ref={backFarLegRef}>
                 <path
                   d="M 142 108 C 142 94 168 94 169 112 C 170 124 167 135 162 144 C 158 153 151 167 148 176 C 147 179 144 180 140 180 L 133 180 C 127 180 128 174 135 171 C 139 169 147 155 151 144 C 143 136 140 123 142 108 Z"
-                  fill="#0E0822"
+                  fill={`url(#cosmicFar-${uid})`}
                 />
               </g>
 
               <g ref={frontFarLegRef}>
                 <path
                   d="M 80 112 C 80 99 98 99 98 113 C 97 128 94 148 92 168 C 91 176 88 180 84 180 L 76 180 C 70 180 71 174 77 171 C 81 169 83 158 83 144 C 83 130 80 122 80 112 Z"
-                  fill="#0E0822"
+                  fill={`url(#cosmicFar-${uid})`}
                 />
               </g>
 
@@ -953,15 +1278,15 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 <AiryTailVoidLoop fillId={`voidSmoke-${uid}`} />
                 <path
                   d="M 176 97 C 210 103 229 131 219 162 C 211 181 185 186 169 179 C 161 175 164 166 175 168 C 190 170 201 160 204 144 C 206 124 192 114 173 111 Z"
-                  fill={`url(#voidCoat-${uid})`}
+                  fill={`url(#cosmicBody-${uid})`}
                 />
                 <path
                   d="M 196 112 C 209 124 212 145 204 162"
                   fill="none"
                   stroke="#9333EA"
-                  strokeWidth="1.5"
+                  strokeWidth="1.35"
                   strokeLinecap="round"
-                  opacity="0.48"
+                  opacity="0.4"
                 />
               </g>
 
@@ -969,15 +1294,18 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 <AiryBackVoidTendrils fillId={`voidSmoke-${uid}`} />
                 <path
                   d="M 74 96 C 94 87 132 85 168 89 C 187 92 197 104 191 121 C 184 131 168 130 152 124 C 136 119 120 119 106 125 C 92 131 78 128 74 116 Z"
-                  fill={`url(#voidCoat-${uid})`}
+                  fill={`url(#cosmicBody-${uid})`}
                 />
+                <g clipPath={`url(#torsoTwinkleClip-${uid})`}>
+                  <CosmicTwinkleLayer mode="torso" />
+                </g>
                 <path
                   d="M 106 96 C 128 93 150 94 171 99"
                   fill="none"
                   stroke="#7C3AED"
-                  strokeWidth="1.55"
+                  strokeWidth="1.3"
                   strokeLinecap="round"
-                  opacity="0.42"
+                  opacity="0.34"
                 />
               </g>
 
@@ -985,15 +1313,18 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
               <g ref={seatedHaunchRef} style={{ opacity: 0 }}>
                 <path
                   d="M 146 138 C 156 126 178 128 189 144 C 195 154 195 167 190 175 C 186 179.5 178 180 166 180 L 134 180 C 125 180 124 174 131 171 C 137 169 144 168 148 164 C 144 156 142 145 146 138 Z"
-                  fill={`url(#voidCoat-${uid})`}
+                  fill={`url(#cosmicBody-${uid})`}
                 />
+                <g clipPath={`url(#haunchTwinkleClip-${uid})`}>
+                  <CosmicTwinkleLayer mode="haunch" />
+                </g>
                 <path
                   d="M 155 141 C 166 136 180 142 184 155"
                   fill="none"
                   stroke="#7C3AED"
-                  strokeWidth="1.4"
+                  strokeWidth="1.25"
                   strokeLinecap="round"
-                  opacity="0.46"
+                  opacity="0.38"
                 />
                 <path
                   d="M 132 176 L 133 180 M 138 176 L 138.5 180"
@@ -1007,7 +1338,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
               <g ref={backNearLegRef}>
                 <path
                   d="M 156 108 C 156 93 184 93 185 112 C 186 125 183 136 177 145 C 173 154 166 167 163 176 C 162 179 159 180 155 180 L 148 180 C 142 180 143 173 150 170 C 155 168 162 155 166 145 C 158 137 154 124 156 108 Z"
-                  fill={`url(#voidCoat-${uid})`}
+                  fill={`url(#cosmicBody-${uid})`}
                 />
                 <path d="M 148 176 L 149 180 M 153 176 L 154 180" stroke="#9D84D6" strokeWidth="1.1" strokeLinecap="round" opacity="0.72" />
               </g>
@@ -1015,7 +1346,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
               <g ref={frontNearLegRef}>
                 <path
                   d="M 91 112 C 91 98 110 98 110 113 C 109 128 106 148 103.5 168 C 102.5 175 100 180 95 180 L 87 180 C 81 180 82 173 88 170 C 92.5 168 94.5 158 94.5 144 C 94.5 130 91 122 91 112 Z"
-                  fill={`url(#voidCoat-${uid})`}
+                  fill={`url(#cosmicBody-${uid})`}
                 />
                 <path d="M 87 176 L 87 180 M 92 176 L 92.5 180" stroke="#C4B5FD" strokeWidth="1.1" strokeLinecap="round" opacity="0.82" />
               </g>
@@ -1037,8 +1368,11 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
 
                     <path
                       d="M 32 76 C 27 62 27 48 32 40 C 42 44 50 51 55 58 C 63 56 72 56 79 58 C 85 50 93 42 103 38 C 107 47 107 62 102 76 C 107 88 103 102 93 110 C 82 117 70 119 59 118 C 48 117 38 112 32 103 C 27 94 28 84 32 76 Z"
-                      fill={`url(#voidCoat-${uid})`}
+                      fill={`url(#cosmicBody-${uid})`}
                     />
+                    <g clipPath={`url(#sideHeadTwinkleClip-${uid})`}>
+                      <CosmicTwinkleLayer mode="head" />
+                    </g>
 
                     <path d="M 37 64 C 34 57 34 50 36 46 C 43 49 48 54 51 60 Z" fill="#6D28D9" opacity="0.62" />
                     <path d="M 85 61 C 89 54 94 48 100 45 C 101 51 100 58 96 65 Z" fill="#9333EA" opacity="0.72" />
