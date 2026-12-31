@@ -1,14 +1,30 @@
 /**
- * 100% original, zero-copyright procedural Web Audio API sound engine tailored to the
- * Dark Cosmic Void / Yve crystal aesthetic. Zero external audio assets, zero network requests.
+ * Royalty-free studio audio engine powered by Mixkit Free License MP3 samples:
+ * - Decodes lightweight SFX clips into Web Audio API AudioBuffers for instant zero-latency playback
+ * - Streams seamless looping dark cosmic ambient BGM ("Vastness") via HTMLAudioElement with gentle fade
+ * - Degrades safely on SSR/headless environments and respects independent SFX & BGM toggles
  */
 
 export type PortalWhooshDirection = "enter" | "exit";
 
+export const AUDIO_ASSETS = {
+  bgm: "/audio/bgm-vastness.mp3",
+  portalEnter: "/audio/sfx-portal-enter.mp3",
+  portalExit: "/audio/sfx-portal-exit.mp3",
+  catMeow: "/audio/sfx-cat-meow.mp3",
+  uiClick: "/audio/sfx-ui-click.mp3",
+  uiHover: "/audio/sfx-ui-hover.mp3",
+  crystalChime: "/audio/sfx-crystal-chime.mp3",
+} as const;
+
+type SfxKey = Exclude<keyof typeof AUDIO_ASSETS, "bgm">;
+
 export interface VoidSoundController {
   unlock: () => void;
-  setEnabled: (enabled: boolean) => void;
-  isEnabled: () => boolean;
+  setSfxEnabled: (enabled: boolean) => void;
+  isSfxEnabled: () => boolean;
+  setBgmEnabled: (enabled: boolean) => void;
+  isBgmEnabled: () => boolean;
   playUiHover: () => void;
   playUiClick: () => void;
   playModalOpen: () => void;
@@ -16,6 +32,7 @@ export interface VoidSoundController {
   playCatChirp: () => void;
   playPortalWhoosh: (dir?: PortalWhooshDirection) => void;
   playCopySuccess: () => void;
+  dispose: () => void;
 }
 
 type AudioContextCtor = typeof AudioContext;
@@ -29,15 +46,22 @@ function getAudioContextCtor(): AudioContextCtor | null {
   return w.AudioContext || w.webkitAudioContext || null;
 }
 
-export function createVoidSoundEngine(initialEnabled = true): VoidSoundController {
+export function createVoidSoundEngine(initialSfx = true, initialBgm = true): VoidSoundController {
   let ctx: AudioContext | null = null;
-  let noiseBuf: AudioBuffer | null = null;
-  let enabled = initialEnabled;
+  let bgmAudio: HTMLAudioElement | null = null;
+  let bgmFadeRaf = 0;
+  let sfxEnabled = initialSfx;
+  let bgmEnabled = initialBgm;
+  let unlocked = false;
   let lastHoverAt = 0;
   let lastPortalAt = 0;
 
+  const buffers = new Map<SfxKey, AudioBuffer>();
+  const inflight = new Map<SfxKey, Promise<AudioBuffer | null>>();
+
+  const BGM_TARGET_VOL = 0.16;
+
   const ensureContext = (): AudioContext | null => {
-    if (!enabled) return null;
     const Ctor = getAudioContextCtor();
     if (!Ctor) return null;
     if (!ctx) {
@@ -53,289 +77,223 @@ export function createVoidSoundEngine(initialEnabled = true): VoidSoundControlle
     return ctx;
   };
 
-  const getNoiseBuffer = (ac: AudioContext): AudioBuffer => {
-    if (noiseBuf && noiseBuf.sampleRate === ac.sampleRate) return noiseBuf;
-    const length = Math.floor(ac.sampleRate * 0.45);
-    const buf = ac.createBuffer(1, length, ac.sampleRate);
-    const data = buf.getChannelData(0);
-    // Warm pink-tinted noise for smooth cosmic space-tear texture
-    let b0 = 0;
-    let b1 = 0;
-    let b2 = 0;
-    for (let i = 0; i < length; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.95 * b2 + white * 0.048;
-      data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.08) * 1.4));
+  const loadBuffer = (key: SfxKey): Promise<AudioBuffer | null> => {
+    const existing = buffers.get(key);
+    if (existing) return Promise.resolve(existing);
+    const pending = inflight.get(key);
+    if (pending) return pending;
+    if (typeof window === "undefined" || typeof fetch === "undefined") {
+      return Promise.resolve(null);
     }
-    noiseBuf = buf;
-    return buf;
+
+    const ac = ensureContext();
+    if (!ac) return Promise.resolve(null);
+
+    const p = fetch(AUDIO_ASSETS[key])
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((arr) => (arr ? ac.decodeAudioData(arr) : null))
+      .then((decoded) => {
+        if (decoded) buffers.set(key, decoded);
+        inflight.delete(key);
+        return decoded;
+      })
+      .catch(() => {
+        inflight.delete(key);
+        return null;
+      });
+    inflight.set(key, p);
+    return p;
+  };
+
+  const preloadAllSfx = () => {
+    (["portalEnter", "portalExit", "catMeow", "uiClick", "uiHover", "crystalChime"] as SfxKey[]).forEach(
+      (k) => {
+        loadBuffer(k).catch(() => {});
+      }
+    );
+  };
+
+  const fadeBgmTo = (targetVol: number, pauseWhenZero: boolean) => {
+    if (typeof window === "undefined" || !bgmAudio) return;
+    if (bgmFadeRaf) window.cancelAnimationFrame(bgmFadeRaf);
+
+    const el = bgmAudio;
+    const startVol = el.volume;
+    const startTime = performance.now();
+    const duration = targetVol > startVol ? 950 : 380;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      el.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t));
+      if (t < 1) {
+        bgmFadeRaf = window.requestAnimationFrame(step);
+      } else {
+        bgmFadeRaf = 0;
+        if (pauseWhenZero && targetVol <= 0.001) {
+          el.pause();
+        }
+      }
+    };
+    bgmFadeRaf = window.requestAnimationFrame(step);
+  };
+
+  const syncBgmPlayback = () => {
+    if (typeof window === "undefined" || typeof Audio === "undefined") return;
+    if (!bgmEnabled) {
+      if (bgmAudio && !bgmAudio.paused) {
+        fadeBgmTo(0, true);
+      }
+      return;
+    }
+    if (!unlocked) return;
+
+    if (!bgmAudio) {
+      try {
+        bgmAudio = new Audio(AUDIO_ASSETS.bgm);
+        bgmAudio.loop = true;
+        bgmAudio.preload = "auto";
+        bgmAudio.volume = 0;
+      } catch {
+        return;
+      }
+    }
+
+    if (bgmAudio.paused) {
+      bgmAudio.volume = 0;
+      bgmAudio
+        .play()
+        .then(() => {
+          if (bgmEnabled) fadeBgmTo(BGM_TARGET_VOL, false);
+        })
+        .catch(() => {});
+    } else if (bgmAudio.volume < BGM_TARGET_VOL - 0.02) {
+      fadeBgmTo(BGM_TARGET_VOL, false);
+    }
+  };
+
+  const playBuffer = (key: SfxKey, gainLevel: number, playbackRate = 1) => {
+    if (!sfxEnabled) return;
+    const ac = ensureContext();
+    if (!ac) return;
+
+    const trigger = (buf: AudioBuffer | null) => {
+      if (!buf || !sfxEnabled || ac.state === "closed") return;
+      try {
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = playbackRate;
+        const g = ac.createGain();
+        g.gain.value = gainLevel;
+        src.connect(g);
+        g.connect(ac.destination);
+        src.start(0);
+      } catch {}
+    };
+
+    const cached = buffers.get(key);
+    if (cached) {
+      trigger(cached);
+    } else {
+      loadBuffer(key).then(trigger);
+    }
   };
 
   const unlock = () => {
-    if (!enabled) return;
+    unlocked = true;
     ensureContext();
+    preloadAllSfx();
+    syncBgmPlayback();
   };
 
-  const setEnabled = (next: boolean) => {
-    enabled = next;
-    if (enabled) {
+  const setSfxEnabled = (next: boolean) => {
+    sfxEnabled = next;
+    if (sfxEnabled && unlocked) {
       ensureContext();
+      preloadAllSfx();
     }
   };
 
-  const isEnabled = () => enabled;
+  const isSfxEnabled = () => sfxEnabled;
 
-  /** Ultra-soft crystal glass micro-tick for hover feedback (rate-limited >= 65ms) */
+  const setBgmEnabled = (next: boolean) => {
+    bgmEnabled = next;
+    if (bgmEnabled) {
+      unlocked = true;
+    }
+    syncBgmPlayback();
+  };
+
+  const isBgmEnabled = () => bgmEnabled;
+
   const playUiHover = () => {
-    if (!enabled) return;
-    const nowMs = Date.now();
-    if (nowMs - lastHoverAt < 65) return;
-    lastHoverAt = nowMs;
-
-    const ac = ensureContext();
-    if (!ac || ac.state !== "running") return;
-    const t = ac.currentTime;
-
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(1260, t);
-    osc.frequency.exponentialRampToValueAtTime(1680, t + 0.024);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.018, t + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
-
-    osc.connect(gain);
-    gain.connect(ac.destination);
-    osc.start(t);
-    osc.stop(t + 0.036);
+    if (!sfxEnabled || !unlocked) return;
+    const now = Date.now();
+    if (now - lastHoverAt < 75) return;
+    lastHoverAt = now;
+    playBuffer("uiHover", 0.22, 1.0);
   };
 
-  /** Tactile obsidian tap + faint crystal shimmer for buttons, tabs & skill chips */
   const playUiClick = () => {
-    if (!enabled) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    const t = ac.currentTime;
-
-    // Soft low obsidian body click
-    const bodyOsc = ac.createOscillator();
-    const bodyGain = ac.createGain();
-    bodyOsc.type = "triangle";
-    bodyOsc.frequency.setValueAtTime(340, t);
-    bodyOsc.frequency.exponentialRampToValueAtTime(135, t + 0.045);
-    bodyGain.gain.setValueAtTime(0.0001, t);
-    bodyGain.gain.linearRampToValueAtTime(0.05, t + 0.004);
-    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.052);
-    bodyOsc.connect(bodyGain);
-    bodyGain.connect(ac.destination);
-    bodyOsc.start(t);
-    bodyOsc.stop(t + 0.058);
-
-    // Subtle crystal harmonic ping
-    const ping = ac.createOscillator();
-    const pingGain = ac.createGain();
-    ping.type = "sine";
-    ping.frequency.setValueAtTime(1180, t);
-    ping.frequency.exponentialRampToValueAtTime(1520, t + 0.045);
-    pingGain.gain.setValueAtTime(0.0001, t);
-    pingGain.gain.linearRampToValueAtTime(0.022, t + 0.006);
-    pingGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.068);
-    ping.connect(pingGain);
-    pingGain.connect(ac.destination);
-    ping.start(t);
-    ping.stop(t + 0.072);
+    unlocked = true;
+    syncBgmPlayback();
+    playBuffer("uiClick", 0.34, 1.0);
   };
 
-  /** Ethereal Yve cosmic fifth-chord glass swell on Project Modal open */
   const playModalOpen = () => {
-    if (!enabled) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    const t = ac.currentTime;
-
-    const filter = ac.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(420, t);
-    filter.frequency.exponentialRampToValueAtTime(2600, t + 0.14);
-    filter.frequency.exponentialRampToValueAtTime(900, t + 0.28);
-    filter.connect(ac.destination);
-
-    [587.33, 880.0].forEach((freq, idx) => {
-      const osc = ac.createOscillator();
-      const g = ac.createGain();
-      osc.type = idx === 0 ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(freq * 0.96, t + idx * 0.024);
-      osc.frequency.exponentialRampToValueAtTime(freq, t + idx * 0.024 + 0.09);
-      g.gain.setValueAtTime(0.0001, t + idx * 0.024);
-      g.gain.linearRampToValueAtTime(idx === 0 ? 0.04 : 0.028, t + idx * 0.024 + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      osc.connect(g);
-      g.connect(filter);
-      osc.start(t + idx * 0.024);
-      osc.stop(t + 0.3);
-    });
+    unlocked = true;
+    syncBgmPlayback();
+    playBuffer("portalExit", 0.22, 1.24);
   };
 
-  /** Soft descending void glass close on Project Modal close */
   const playModalClose = () => {
-    if (!enabled) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    const t = ac.currentTime;
-
-    const osc = ac.createOscillator();
-    const g = ac.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(660, t);
-    osc.frequency.exponentialRampToValueAtTime(310, t + 0.15);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.036, t + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-    osc.connect(g);
-    g.connect(ac.destination);
-    osc.start(t);
-    osc.stop(t + 0.18);
+    playBuffer("portalEnter", 0.18, 1.32);
   };
 
-  /** Playful void-cat trill chirp + 3 sparkling violet crystal shard chimes on mascot click */
   const playCatChirp = () => {
-    if (!enabled) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    const t = ac.currentTime;
-
-    // Gentle feline trill chirp (mrrp!)
-    const chirp = ac.createOscillator();
-    const chirpGain = ac.createGain();
-    chirp.type = "triangle";
-    chirp.frequency.setValueAtTime(520, t);
-    chirp.frequency.exponentialRampToValueAtTime(860, t + 0.075);
-    chirp.frequency.exponentialRampToValueAtTime(710, t + 0.15);
-    chirpGain.gain.setValueAtTime(0.0001, t);
-    chirpGain.gain.linearRampToValueAtTime(0.055, t + 0.018);
-    chirpGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-    chirp.connect(chirpGain);
-    chirpGain.connect(ac.destination);
-    chirp.start(t);
-    chirp.stop(t + 0.18);
-
-    // Three staggered crystal shard sparkles
-    [1318.5, 1760.0, 2093.0].forEach((freq, i) => {
-      const start = t + 0.025 + i * 0.036;
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(freq, start);
-      g.gain.setValueAtTime(0.0001, start);
-      g.gain.linearRampToValueAtTime(0.024, start + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
-      o.connect(g);
-      g.connect(ac.destination);
-      o.start(start);
-      o.stop(start + 0.15);
-    });
+    unlocked = true;
+    syncBgmPlayback();
+    playBuffer("catMeow", 0.44, 1.0);
   };
 
-  /** Cosmic Space-Tear gravity swell + electric-violet rift crackle (cooldown >= 650ms) */
   const playPortalWhoosh = (dir: PortalWhooshDirection = "enter") => {
-    if (!enabled) return;
-    const nowMs = Date.now();
-    if (nowMs - lastPortalAt < 650) return;
-    lastPortalAt = nowMs;
-
-    const ac = ensureContext();
-    if (!ac || ac.state !== "running") return;
-    const t = ac.currentTime;
-
-    // 1. Sub-bass cosmic gravity sweep
-    const sub = ac.createOscillator();
-    const subGain = ac.createGain();
-    sub.type = "sine";
+    if (!sfxEnabled || !unlocked) return;
+    const now = Date.now();
+    if (now - lastPortalAt < 560) return;
+    lastPortalAt = now;
     if (dir === "enter") {
-      sub.frequency.setValueAtTime(118, t);
-      sub.frequency.exponentialRampToValueAtTime(48, t + 0.24);
+      playBuffer("portalEnter", 0.38, 1.0);
     } else {
-      sub.frequency.setValueAtTime(52, t);
-      sub.frequency.exponentialRampToValueAtTime(126, t + 0.22);
+      playBuffer("portalExit", 0.36, 1.0);
     }
-    subGain.gain.setValueAtTime(0.0001, t);
-    subGain.gain.linearRampToValueAtTime(0.055, t + 0.05);
-    subGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
-    sub.connect(subGain);
-    subGain.connect(ac.destination);
-    sub.start(t);
-    sub.stop(t + 0.29);
-
-    // 2. Bandpass-swept pink-noise spatial tear whoosh
-    const noise = ac.createBufferSource();
-    noise.buffer = getNoiseBuffer(ac);
-    const bp = ac.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.Q.setValueAtTime(2.6, t);
-    if (dir === "enter") {
-      bp.frequency.setValueAtTime(1850, t);
-      bp.frequency.exponentialRampToValueAtTime(420, t + 0.24);
-    } else {
-      bp.frequency.setValueAtTime(460, t);
-      bp.frequency.exponentialRampToValueAtTime(2150, t + 0.22);
-    }
-    const nGain = ac.createGain();
-    nGain.gain.setValueAtTime(0.0001, t);
-    nGain.gain.linearRampToValueAtTime(0.048, t + 0.045);
-    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-
-    noise.connect(bp);
-    bp.connect(nGain);
-    nGain.connect(ac.destination);
-    noise.start(t);
-    noise.stop(t + 0.28);
-
-    // 3. Faint crystalline space shimmer accent
-    const shimmer = ac.createOscillator();
-    const sGain = ac.createGain();
-    shimmer.type = "sine";
-    shimmer.frequency.setValueAtTime(dir === "enter" ? 1568 : 1318, t + 0.02);
-    shimmer.frequency.exponentialRampToValueAtTime(dir === "enter" ? 1046 : 1975, t + 0.22);
-    sGain.gain.setValueAtTime(0.0001, t + 0.02);
-    sGain.gain.linearRampToValueAtTime(0.016, t + 0.055);
-    sGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-    shimmer.connect(sGain);
-    sGain.connect(ac.destination);
-    shimmer.start(t + 0.02);
-    shimmer.stop(t + 0.26);
   };
 
-  /** Clean crystalline two-note chime on Salin Email success */
   const playCopySuccess = () => {
-    if (!enabled) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    const t = ac.currentTime;
+    unlocked = true;
+    syncBgmPlayback();
+    playBuffer("crystalChime", 0.34, 1.04);
+  };
 
-    [880.0, 1318.5].forEach((freq, i) => {
-      const start = t + i * 0.055;
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(freq, start);
-      g.gain.setValueAtTime(0.0001, start);
-      g.gain.linearRampToValueAtTime(0.042, start + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-      o.connect(g);
-      g.connect(ac.destination);
-      o.start(start);
-      o.stop(start + 0.18);
-    });
+  const dispose = () => {
+    if (typeof window !== "undefined" && bgmFadeRaf) {
+      window.cancelAnimationFrame(bgmFadeRaf);
+    }
+    if (bgmAudio) {
+      bgmAudio.pause();
+      bgmAudio.src = "";
+      bgmAudio = null;
+    }
+    if (ctx && ctx.state !== "closed") {
+      ctx.close().catch(() => {});
+    }
+    ctx = null;
   };
 
   return {
     unlock,
-    setEnabled,
-    isEnabled,
+    setSfxEnabled,
+    isSfxEnabled,
+    setBgmEnabled,
+    isBgmEnabled,
     playUiHover,
     playUiClick,
     playModalOpen,
@@ -343,5 +301,6 @@ export function createVoidSoundEngine(initialEnabled = true): VoidSoundControlle
     playCatChirp,
     playPortalWhoosh,
     playCopySuccess,
+    dispose,
   };
 }

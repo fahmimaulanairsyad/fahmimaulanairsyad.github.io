@@ -112,25 +112,30 @@ export const PROJECTS: ProjectItem[] = [
     contextLabel: "Tim Kompetisi HoloDev HOLOGY 9.0 UB (2026)",
     roleLine: "Backend dan Pengelolaan Data, Tim Scroll Fesnuk",
     summary:
-      "Aplikasi perencana porsi produksi bagi UMKM kuliner yang menggabungkan data penjualan harian, prakiraan cuaca BMKG, dan rekomendasi porsi untuk menekan sisa bahan.",
+      "Aplikasi mobile perencana porsi produksi bagi UMKM kuliner yang menggabungkan data penjualan harian, simulasi cuaca BMKG, dan rekomendasi porsi untuk menekan sisa bahan.",
     stack: ["Supabase", "PostgreSQL", "REST API"],
     liveUrl: null,
     screenshots: [
       {
-        src: "/images/projects/pas-web.webp",
-        alt: "Antarmuka Aplikasi PAS menampilkan rencana porsi harian dan integrasi prakiraan cuaca bagi UMKM",
-        label: "Rencana Produksi Harian",
+        src: "/images/projects/pas-hology.webp",
+        alt: "Tampilan aplikasi mobile PAS HOLOGY 9.0 menampilkan rencana produksi harian Ayam Geprek, simulasi cuaca hujan deras, dan ringkasan hasil usaha",
+        label: "Beranda, Simulasi, dan Hasil",
+      },
+      {
+        src: "/images/projects/pas-hology-2.webp",
+        alt: "Antarmuka aplikasi mobile PAS menampilkan halaman Siap Jualan dan rincian alasan saran porsi harian",
+        label: "Alur Saran dan Penjelasan",
       },
     ],
     modalDetails: {
       purpose:
-        "Membantu pelaku UMKM kuliner menentukan jumlah porsi harian secara terukur dengan mempertimbangkan riwayat penjualan dan kondisi cuaca setempat.",
+        "Membantu pelaku UMKM kuliner menentukan jumlah porsi harian secara terukur lewat aplikasi mobile dengan mempertimbangkan riwayat penjualan dan kondisi cuaca setempat.",
       roleSummary:
         "Membantu bagian Backend dan pengelolaan data pada tim kompetisi IT nasional HoloDev HOLOGY 9.0 Universitas Brawijaya hingga lolos Finalis Top 10 Nasional.",
       scopeItems: [
         "Menyusun struktur tabel database pada Supabase untuk menyimpan data menu, catatan produksi, dan riwayat harian UMKM.",
-        "Mengintegrasikan data API cuaca BMKG ke alur pengelolaan data aplikasi.",
-        "Menghubungkan endpoint prediksi tim agar saran jumlah porsi tampil konsisten di antarmuka pengguna.",
+        "Mengintegrasikan data API cuaca BMKG ke alur pengelolaan data aplikasi mobile.",
+        "Menghubungkan endpoint prediksi tim agar saran jumlah porsi dan simulasi tampil konsisten di aplikasi.",
       ],
     },
   },

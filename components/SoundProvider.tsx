@@ -17,7 +17,10 @@ import {
 
 interface SoundContextValue {
   soundEnabled: boolean;
+  bgmEnabled: boolean;
   toggleSound: () => void;
+  toggleBgm: () => void;
+  toggleAllAudio: () => void;
   playUiHover: () => void;
   playUiClick: () => void;
   playModalOpen: () => void;
@@ -27,11 +30,15 @@ interface SoundContextValue {
   playCopySuccess: () => void;
 }
 
-const STORAGE_KEY = "portfolio-void-sfx";
+const SFX_KEY = "portfolio-void-sfx";
+const BGM_KEY = "portfolio-void-bgm";
 
 const NOOP_CTX: SoundContextValue = {
   soundEnabled: true,
+  bgmEnabled: true,
   toggleSound: () => {},
+  toggleBgm: () => {},
+  toggleAllAudio: () => {},
   playUiHover: () => {},
   playUiClick: () => {},
   playModalOpen: () => {},
@@ -50,16 +57,20 @@ export function useVoidSound() {
 export default function SoundProvider({ children }: { children: React.ReactNode }) {
   const engineRef = useRef<VoidSoundController | null>(null);
   if (!engineRef.current) {
-    engineRef.current = createVoidSoundEngine(true);
+    engineRef.current = createVoidSoundEngine(true, true);
   }
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [bgmEnabled, setBgmEnabled] = useState(true);
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "off") {
+      if (window.localStorage.getItem(SFX_KEY) === "off") {
         setSoundEnabled(false);
-        engineRef.current?.setEnabled(false);
+        engineRef.current?.setSfxEnabled(false);
+      }
+      if (window.localStorage.getItem(BGM_KEY) === "off") {
+        setBgmEnabled(false);
+        engineRef.current?.setBgmEnabled(false);
       }
     } catch {}
 
@@ -71,15 +82,16 @@ export default function SoundProvider({ children }: { children: React.ReactNode 
     return () => {
       window.removeEventListener("pointerdown", unlockOnGesture);
       window.removeEventListener("keydown", unlockOnGesture);
+      engineRef.current?.dispose();
     };
   }, []);
 
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
       const next = !prev;
-      engineRef.current?.setEnabled(next);
+      engineRef.current?.setSfxEnabled(next);
       try {
-        window.localStorage.setItem(STORAGE_KEY, next ? "on" : "off");
+        window.localStorage.setItem(SFX_KEY, next ? "on" : "off");
       } catch {}
       if (next) {
         engineRef.current?.playUiClick();
@@ -88,10 +100,43 @@ export default function SoundProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
+  const toggleBgm = useCallback(() => {
+    setBgmEnabled((prev) => {
+      const next = !prev;
+      engineRef.current?.setBgmEnabled(next);
+      try {
+        window.localStorage.setItem(BGM_KEY, next ? "on" : "off");
+      } catch {}
+      if (soundEnabled) {
+        engineRef.current?.playUiClick();
+      }
+      return next;
+    });
+  }, [soundEnabled]);
+
+  const toggleAllAudio = useCallback(() => {
+    const anyOn = soundEnabled || bgmEnabled;
+    const next = !anyOn;
+    setSoundEnabled(next);
+    setBgmEnabled(next);
+    engineRef.current?.setSfxEnabled(next);
+    engineRef.current?.setBgmEnabled(next);
+    try {
+      window.localStorage.setItem(SFX_KEY, next ? "on" : "off");
+      window.localStorage.setItem(BGM_KEY, next ? "on" : "off");
+    } catch {}
+    if (next) {
+      engineRef.current?.playUiClick();
+    }
+  }, [bgmEnabled, soundEnabled]);
+
   const value = useMemo<SoundContextValue>(
     () => ({
       soundEnabled,
+      bgmEnabled,
       toggleSound,
+      toggleBgm,
+      toggleAllAudio,
       playUiHover: () => engineRef.current?.playUiHover(),
       playUiClick: () => engineRef.current?.playUiClick(),
       playModalOpen: () => engineRef.current?.playModalOpen(),
@@ -100,7 +145,7 @@ export default function SoundProvider({ children }: { children: React.ReactNode 
       playPortalWhoosh: (dir) => engineRef.current?.playPortalWhoosh(dir),
       playCopySuccess: () => engineRef.current?.playCopySuccess(),
     }),
-    [soundEnabled, toggleSound]
+    [soundEnabled, bgmEnabled, toggleSound, toggleBgm, toggleAllAudio]
   );
 
   return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { List, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
+import { List, MusicNotes, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import BlackCatMascot from "@/components/BlackCatMascot";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
@@ -15,7 +15,7 @@ export default function Navbar() {
   const [brandHovered, setBrandHovered] = useState(false);
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
   const { activeSection, scrollToSection } = useSmoothScroll();
-  const { soundEnabled, toggleSound, playUiHover, playUiClick } = useVoidSound();
+  const { soundEnabled, bgmEnabled, toggleSound, toggleBgm, toggleAllAudio, playUiHover, playUiClick } = useVoidSound();
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -111,11 +111,26 @@ export default function Navbar() {
         <div className="hidden lg:flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={toggleBgm}
+            aria-pressed={bgmEnabled}
+            data-bgm-toggle
+            aria-label={bgmEnabled ? "Matikan musik latar (BGM)" : "Aktifkan musik latar (BGM)"}
+            title={bgmEnabled ? "BGM aktif (klik untuk matikan)" : "BGM mati (klik untuk aktifkan)"}
+            className={`btn-press inline-flex items-center justify-center w-10 h-10 rounded-[10px] border transition-colors cursor-pointer ${
+              bgmEnabled
+                ? "border-[#B469FF]/55 bg-[#1B1926] text-[#B469FF] hover:border-[#B469FF]"
+                : "border-[rgba(244,243,247,0.14)] text-[#A9A5B8] hover:border-[#B469FF] hover:text-[#F4F3F7]"
+            }`}
+          >
+            <MusicNotes size={18} weight={bgmEnabled ? "duotone" : "regular"} />
+          </button>
+          <button
+            type="button"
             onClick={toggleSound}
             aria-pressed={soundEnabled}
             data-sound-toggle
-            aria-label={soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}
-            title={soundEnabled ? "Suara aktif (klik untuk matikan)" : "Suara mati (klik untuk aktifkan)"}
+            aria-label={soundEnabled ? "Matikan efek suara (SFX)" : "Aktifkan efek suara (SFX)"}
+            title={soundEnabled ? "SFX aktif (klik untuk matikan)" : "SFX mati (klik untuk aktifkan)"}
             className={`btn-press inline-flex items-center justify-center w-10 h-10 rounded-[10px] border transition-colors cursor-pointer ${
               soundEnabled
                 ? "border-[rgba(244,243,247,0.2)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
@@ -140,16 +155,20 @@ export default function Navbar() {
         <div className="lg:hidden flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={toggleSound}
-            aria-pressed={soundEnabled}
-            aria-label={soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}
+            onClick={toggleAllAudio}
+            aria-pressed={soundEnabled || bgmEnabled}
+            aria-label={soundEnabled || bgmEnabled ? "Matikan musik dan efek suara" : "Aktifkan musik dan efek suara"}
             className={`btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border transition-colors ${
-              soundEnabled
-                ? "border-[rgba(244,243,247,0.18)] text-[#F4F3F7] hover:border-[#B469FF]"
+              soundEnabled || bgmEnabled
+                ? "border-[#B469FF]/55 bg-[#1B1926] text-[#F4F3F7] hover:border-[#B469FF]"
                 : "border-[rgba(244,243,247,0.12)] text-[#A9A5B8] hover:border-[#B469FF]"
             }`}
           >
-            {soundEnabled ? <SpeakerHigh size={20} weight="duotone" /> : <SpeakerSlash size={20} weight="duotone" />}
+            {soundEnabled || bgmEnabled ? (
+              <SpeakerHigh size={20} weight="duotone" />
+            ) : (
+              <SpeakerSlash size={20} weight="duotone" />
+            )}
           </button>
           <button
             ref={toggleButtonRef}
@@ -193,6 +212,34 @@ export default function Navbar() {
                   {item.label}
                 </a>
               ))}
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={toggleBgm}
+                  aria-pressed={bgmEnabled}
+                  className={`btn-press flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-[10px] border text-sm font-medium ${
+                    bgmEnabled
+                      ? "border-[#B469FF]/55 bg-[#1B1926] text-[#F4F3F7]"
+                      : "border-[rgba(244,243,247,0.14)] text-[#A9A5B8]"
+                  }`}
+                >
+                  <MusicNotes size={17} weight={bgmEnabled ? "duotone" : "regular"} />
+                  <span>{bgmEnabled ? "BGM Aktif" : "BGM Mati"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  aria-pressed={soundEnabled}
+                  className={`btn-press flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-[10px] border text-sm font-medium ${
+                    soundEnabled
+                      ? "border-[#B469FF]/55 bg-[#1B1926] text-[#F4F3F7]"
+                      : "border-[rgba(244,243,247,0.14)] text-[#A9A5B8]"
+                  }`}
+                >
+                  {soundEnabled ? <SpeakerHigh size={17} weight="duotone" /> : <SpeakerSlash size={17} weight="duotone" />}
+                  <span>{soundEnabled ? "SFX Aktif" : "SFX Mati"}</span>
+                </button>
+              </div>
               <a
                 href={PORTFOLIO_OWNER.cvPdfPath}
                 target="_blank"

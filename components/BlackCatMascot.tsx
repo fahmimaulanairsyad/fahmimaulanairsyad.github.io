@@ -391,11 +391,11 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         peekHeadDuckRef.current.setAttribute("transform", `translate(0, ${headDropY.toFixed(2)})`);
       }
 
-      const pawRelease = Math.max(0, Math.min(1, (dp - 0.42) / 0.56));
-      const pawSlideY = pawRelease * 28;
-      const pawFade = Math.max(0, 1 - Math.max(0, (pawRelease - 0.55) / 0.45));
+      const pawRelease = Math.max(0, Math.min(1, (dp - 0.42) / 0.50));
+      const pawFade = Math.max(0, 1 - pawRelease);
       if (peekPawsDuckRef.current) {
-        peekPawsDuckRef.current.setAttribute("transform", `translate(0, ${pawSlideY.toFixed(2)})`);
+        // Keep gripping paws locked firmly ON the photo card rim (zero downward sliding!) and smoothly fade out
+        peekPawsDuckRef.current.setAttribute("transform", "translate(0, 0)");
         peekPawsDuckRef.current.style.opacity = pawFade.toFixed(3);
       }
       return;

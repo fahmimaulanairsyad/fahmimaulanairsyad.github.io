@@ -28,6 +28,7 @@ const MIME = {
   ".json": "application/json",
   ".txt": "text/plain",
   ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
 };
 
 function startStaticServer() {
@@ -570,7 +571,7 @@ async function run() {
     if (
       !pasModalCheck.ok ||
       pasModalCheck.hasExternal ||
-      pasModalCheck.hasTabs ||
+      !pasModalCheck.hasTabs ||
       !pasModalCheck.htmlOverflowLocked ||
       !pasModalCheck.bodyOverflowLocked ||
       !pasModalCheck.hasLenisPrevent ||
