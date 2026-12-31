@@ -30,6 +30,20 @@ function ActivityLogo({ item }: { item: ActivityItem }) {
   }
 
   if (item.logoPath) {
+    if (item.logoBg === "dark") {
+      return (
+        <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#0B0A0F] overflow-hidden flex items-center justify-center border border-[rgba(244,243,247,0.18)]">
+          <img
+            src={item.logoPath}
+            alt={item.logoAlt ?? ""}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-contain block"
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#F4F3F7] p-2 flex items-center justify-center border border-[rgba(244,243,247,0.2)]">
         <img

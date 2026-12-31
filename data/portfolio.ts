@@ -60,6 +60,7 @@ export interface ActivityItem {
   detail: string;
   logoPath?: string;
   logoAlt?: string;
+  logoBg?: "light" | "dark";
   secondaryLogoPath?: string;
   secondaryLogoAlt?: string;
   fallbackIcon?: "hima" | "game";
@@ -450,6 +451,17 @@ export const ACHIEVEMENTS: AchievementItem[] = [
 ];
 
 export const ACTIVITIES: ActivityItem[] = [
+  {
+    period: "Des 2026",
+    category: "Sertifikasi",
+    title: "Getting Started With Grok Build, SpaceXSI - Grok University",
+    detail: "Badge terverifikasi dengan ID kredensial 205653337 (Grok Build Fall 2026).",
+    logoPath: "/images/activities/grok-build-badge.webp",
+    logoAlt: "Badge resmi Getting Started With Grok Build dari SpaceXSI - Grok University",
+    logoBg: "dark",
+    verifyUrl: "https://grokcredentials.com/8611ac91-b668-4f66-b84f-4578f182c71d",
+    verifyLabel: "Verifikasi Badge",
+  },
   {
     period: "Sep 2026",
     category: "Sertifikasi",
