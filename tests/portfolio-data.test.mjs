@@ -92,6 +92,7 @@ test("all local CV PDF, portrait, school logos, skill icons, and project screens
     PORTFOLIO_OWNER.cvPdfPath,
     PORTFOLIO_OWNER.portraitPath,
     ...EDUCATION.map((e) => e.logoPath),
+    ...ACHIEVEMENTS.map((a) => a.logoPath),
     ...SKILL_GROUPS.flatMap((g) => g.items.map((i) => i.iconSrc).filter(Boolean)),
     ...PROJECTS.flatMap((p) => p.screenshots.map((s) => s.src)),
   ];

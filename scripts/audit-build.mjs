@@ -458,6 +458,11 @@ async function run() {
     const skillsShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-skills.png"), Buffer.from(skillsShot.data, "base64"));
 
+    await evalVal("document.getElementById('prestasi').scrollIntoView({ behavior: 'instant' })");
+    await sleep(350);
+    const awardsShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-awards.png"), Buffer.from(awardsShot.data, "base64"));
+
     await evalVal("window.scrollTo(0, document.documentElement.scrollHeight)");
     await sleep(600);
     const contactCatCheck = await evalVal(`(() => {

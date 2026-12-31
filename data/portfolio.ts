@@ -48,6 +48,9 @@ export interface AchievementItem {
   year: string;
   title: string;
   detail: string;
+  organizer: string;
+  logoPath: string;
+  logoAlt: string;
 }
 
 export interface ActivityItem {
@@ -295,12 +298,18 @@ export const ACHIEVEMENTS: AchievementItem[] = [
     title: "Finalis Top 10 Tingkat Nasional, HoloDev HOLOGY 9.0 UB",
     detail:
       "Bidang Software Development, Universitas Brawijaya bersama Tim Scroll Fesnuk melalui Aplikasi PAS.",
+    organizer: "Universitas Brawijaya",
+    logoPath: "/images/awards/ub.webp",
+    logoAlt: "Logo resmi Universitas Brawijaya (UB)",
   },
   {
     rankDisplay: "Top 5",
     year: "2023",
     title: "Finalis Top 5 Tingkat Nasional, Samsung Innovation Campus Batch 4",
     detail: "Bidang Internet of Things (IoT) bersama Tim Mansa Stars.",
+    organizer: "Samsung",
+    logoPath: "/images/awards/samsung.webp",
+    logoAlt: "Logo resmi Samsung",
   },
 ];
 
