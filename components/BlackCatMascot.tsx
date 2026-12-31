@@ -766,7 +766,7 @@ function CosmicTwinkleLayer({ mode }: { mode: "torso" | "head" | "peek" | "haunc
 }
 
 const COSMIC_STATIC_STARS: Array<[number, number, number, string, number]> = [
-  // [cx, cy, r, color, opacity] — curated balanced deep-space starfield (zero muddy clutter)
+  // [cx, cy, r, color, opacity] - curated balanced deep-space starfield (zero muddy clutter)
   [18, 46, 0.65, "#FFFFFF", 0.72],
   [36, 56, 0.9, "#BAE6FD", 0.85],
   [44, 69, 0.6, "#F5D0FE", 0.78],
