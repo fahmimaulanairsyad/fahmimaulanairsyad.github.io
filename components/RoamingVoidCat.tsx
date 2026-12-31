@@ -367,8 +367,9 @@ export default function RoamingVoidCat() {
         const alphaPos = 1 - Math.pow(0.74, dtMs / 16);
         const alphaPose = 1 - Math.pow(0.78, dtMs / 16);
 
+        // Horizontal X & pose morphs stay silky-damped, while vertical Y & riftY lock 1:1 to live scrolling DOM borders (0px lag!)
         cur.x += (tgt.x - cur.x) * alphaPos;
-        cur.y += (tgt.y - cur.y) * alphaPos;
+        cur.y = tgt.y;
         cur.duckProgress += (tgt.duckProgress - cur.duckProgress) * alphaPose;
         cur.sitBlend += (tgt.sitBlend - cur.sitBlend) * alphaPose;
         cur.clipLeftPct += (tgt.clipLeftPct - cur.clipLeftPct) * alphaPos;
@@ -381,7 +382,7 @@ export default function RoamingVoidCat() {
           cur.riftSide = tgt.riftSide;
         } else {
           cur.riftX += (tgt.riftX - cur.riftX) * alphaPos;
-          cur.riftY += (tgt.riftY - cur.riftY) * alphaPos;
+          cur.riftY = tgt.riftY;
         }
         cur.riftOpen += (tgt.riftOpen - cur.riftOpen) * alphaPos;
         cur.stridePhase += (tgt.stridePhase - cur.stridePhase) * alphaPos;
