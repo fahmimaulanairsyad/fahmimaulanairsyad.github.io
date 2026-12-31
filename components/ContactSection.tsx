@@ -57,11 +57,11 @@ export default function ContactSection() {
             </p>
           </div>
 
-          {/* Transparent landing ledge above the divider where the single RoamingVoidCat climbs & perches */}
+          {/* Transparent landing ledge above the divider where the single RoamingVoidCat leaps & sits upright */}
           <div
             data-cat-contact-anchor
             aria-hidden="true"
-            className="pointer-events-none self-end shrink-0 -mb-[5px] w-[180px] sm:w-[213px] aspect-[260/196]"
+            className="pointer-events-none self-end shrink-0 -mb-[13px] w-[180px] sm:w-[213px] aspect-[260/196]"
           />
         </div>
 

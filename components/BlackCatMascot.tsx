@@ -13,13 +13,17 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { computePupilOffset } from "@/lib/catEyeMath";
 
 export interface CatRigState {
-  /** 0.0 = crouched/perched on photo box or Mari Terhubung, 1.0 = full stalking walk */
-  walkBlend: number;
-  /** Continuous walk phase in radians */
+  /** 1.0 = playful climbing/clinging pose gripping top rim of Hero photo box */
+  climbBlend: number;
+  /** 1.0 = stretched athletic mid-air parabolic leap pose */
+  leapBlend: number;
+  /** 1.0 = proud upright sitting cat pose atop Mari Terhubung divider */
+  sitBlend: number;
+  /** Continuous bounding prowl phase in radians */
   stridePhase: number;
-  /** True while actively stepping */
+  /** True while actively stepping/moving */
   isMoving: boolean;
-  /** Extra body pitch angle in degrees */
+  /** Whole-body pitch angle in degrees (follows parabolic leap tangent) */
   tiltDeg: number;
   /** Horizontal facing direction ("left" is native SVG facing) */
   facing: "left" | "right";
@@ -51,7 +55,7 @@ interface EyeSpec {
   maxRy: number;
 }
 
-// Unified 260x196 viewBox for ALL poses (sitting, morphing, walking, climbing)
+// Unified 260x196 viewBox shared across ALL 4 poses (climb, prowl, leap, upright sit)
 const FULL_EYES: { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec } = {
   vbW: 260,
   vbH: 196,
@@ -93,54 +97,53 @@ const VOID_SHARDS_BURST = [
   { id: 4, dx: 4, dy: -40, size: 6.5 },
 ];
 
+/** Pivot-centered SVG bone transform so scaling/rotation never drifts away from the joint */
+function pivotTransform(
+  px: number,
+  py: number,
+  tx: number,
+  ty: number,
+  rotDeg: number,
+  sx = 1,
+  sy = 1
+) {
+  return `translate(${(px + tx).toFixed(2)}, ${(py + ty).toFixed(2)}) rotate(${rotDeg.toFixed(2)}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) translate(${(-px).toFixed(2)}, ${(-py).toFixed(2)})`;
+}
+
 /**
  * 6-frame airy, wispy, separated dark-violet void flame tendrils peeling organically off the cat's spine & rump:
- * 70% open air between thin curling tendrils so it reads unmistakably as void smoke/fire, NEVER a solid dorsal fin!
+ * 70% open air between thin curling tendrils so it reads unmistakably as void smoke/fire, never a solid dorsal fin.
  */
 function AiryBackVoidTendrils({ fillId }: { fillId: string }) {
   const durStyle = { "--vf-dur": "0.66s", "--vf-delay": "0s" } as CSSProperties;
   return (
     <g style={durStyle}>
-      {/* Frame 0: 4 delicate separate thin wisps peeling back from neck, shoulder, mid-spine (with airy C-hook), and rump */}
       <g className="vf-f0">
-        {/* Neck wisp */}
         <path fill={`url(#${fillId})`} d="M 92 78 C 95 66 105 62 111 55 C 107 65 104 71 102 77 Z" />
-        {/* Upper shoulder slender curl */}
         <path fill={`url(#${fillId})`} d="M 118 72 C 125 56 140 48 158 49 C 166 50 173 45 178 41 C 170 50 162 54 152 54 C 162 56 168 62 164 68 C 161 72 155 72 151 69 C 158 68 160 63 156 59 C 150 55 138 59 130 71 Z" />
-        {/* Rump trailing wispy smoke ribbon */}
         <path fill={`url(#${fillId})`} d="M 164 78 C 176 70 192 70 202 78 C 195 82 187 81 180 78 C 188 76 194 76 195 74 C 190 71 178 74 171 82 Z" />
       </g>
-
-      {/* Frame 1: Tendrils stretch slightly rearward, neck wisp curls taller, rump wisp forks thinly */}
       <g className="vf-f1">
         <path fill={`url(#${fillId})`} d="M 92 78 C 94 64 103 58 108 50 C 106 61 104 69 102 77 Z" />
         <path fill={`url(#${fillId})`} d="M 119 72 C 128 54 145 45 164 47 C 173 48 180 43 185 40 C 176 49 167 53 157 53 C 167 56 173 62 168 69 C 164 73 157 72 154 69 C 161 68 163 63 159 59 C 153 55 141 59 131 71 Z" />
         <path fill={`url(#${fillId})`} d="M 165 78 C 178 68 195 69 205 79 C 197 83 188 81 182 78 C 190 77 196 77 197 75 C 192 72 180 74 172 82 Z" />
       </g>
-
-      {/* Frame 2: Upper C-hook opens wider & pinches off a tiny drifting shadow curl */}
       <g className="vf-f2">
         <path fill={`url(#${fillId})`} d="M 92 78 C 96 65 107 60 114 52 C 109 63 105 70 102 77 Z" />
         <path fill={`url(#${fillId})`} d="M 120 72 C 130 53 149 46 168 50 C 160 54 152 54 146 56 C 158 56 169 61 167 69 C 164 74 156 73 153 69 C 160 68 161 63 156 60 C 149 56 138 60 131 71 Z" />
         <path fill={`url(#${fillId})`} d="M 176 45 C 181 42 187 43 190 47 C 185 48 180 48 176 45 Z" opacity="0.82" />
         <path fill={`url(#${fillId})`} d="M 166 79 C 179 70 196 72 204 82 C 196 84 187 82 181 79 C 189 78 195 79 196 77 C 191 74 180 76 173 83 Z" />
       </g>
-
-      {/* Frame 3: Mid-back wave arcs sharply upward while pinched tip fades high */}
       <g className="vf-f3">
         <path fill={`url(#${fillId})`} d="M 92 78 C 95 62 104 56 112 49 C 108 60 105 69 102 77 Z" />
         <path fill={`url(#${fillId})`} d="M 118 72 C 127 52 146 44 166 49 C 174 51 180 50 186 48 C 175 54 165 56 155 55 C 165 59 170 65 165 71 C 161 74 155 73 152 70 C 159 69 160 64 156 61 C 149 57 138 60 130 71 Z" />
         <path fill={`url(#${fillId})`} d="M 164 78 C 177 71 193 74 200 84 C 192 85 184 82 179 79 C 187 79 192 80 193 78 C 188 75 178 76 171 83 Z" />
       </g>
-
-      {/* Frame 4: Rear ribbon curls back into crisp hook, shoulder tendril lengthens */}
       <g className="vf-f4">
         <path fill={`url(#${fillId})`} d="M 92 78 C 94 65 104 60 110 53 C 106 63 104 70 102 77 Z" />
         <path fill={`url(#${fillId})`} d="M 117 72 C 125 55 142 46 161 47 C 170 47 177 42 183 38 C 174 47 166 52 156 53 C 166 55 172 61 168 68 C 164 72 156 72 153 69 C 160 68 162 63 158 59 C 151 55 139 58 130 71 Z" />
         <path fill={`url(#${fillId})`} d="M 164 78 C 177 69 193 70 203 79 C 195 83 187 81 180 78 C 188 77 195 77 196 75 C 190 72 179 74 171 82 Z" />
       </g>
-
-      {/* Frame 5: Seamless transition back into Frame 0 */}
       <g className="vf-f5">
         <path fill={`url(#${fillId})`} d="M 92 78 C 95 66 105 61 111 54 C 107 64 104 71 102 77 Z" />
         <path fill={`url(#${fillId})`} d="M 118 72 C 126 56 141 47 159 48 C 168 49 175 44 180 40 C 172 49 164 53 154 54 C 164 56 170 62 166 68 C 162 72 155 72 152 69 C 159 68 161 63 157 59 C 150 55 138 59 130 71 Z" />
@@ -150,38 +153,34 @@ function AiryBackVoidTendrils({ fillId }: { fillId: string }) {
   );
 }
 
-/**
- * 6-frame airy thin smoke-flame curl peeling off the outer arc of the tail (thin open loop, zero thick fin!).
- */
+/** 6-frame airy thin smoke-flame curl peeling off the outer arc of the tail */
 function AiryTailVoidLoop({ fillId }: { fillId: string }) {
   const durStyle = { "--vf-dur": "0.72s", "--vf-delay": "-0.2s" } as CSSProperties;
   return (
     <g style={durStyle}>
       <g className="vf-f0">
-        <path fill={`url(#${fillId})`} d="M 212 118 C 228 110 241 119 240 135 C 239 148 228 156 218 159 L 217 153 C 226 150 233 143 233 134 C 233 123 224 119 213 124 Z" />
+        <path fill={`url(#${fillId})`} d="M 210 116 C 226 108 238 117 237 133 C 236 146 226 154 216 157 L 215 151 C 224 148 230 141 230 132 C 230 121 222 117 211 122 Z" />
       </g>
       <g className="vf-f1">
-        <path fill={`url(#${fillId})`} d="M 211 116 C 229 107 244 116 243 133 C 242 147 230 156 219 159 L 218 153 C 228 149 235 142 235 132 C 235 121 225 117 213 122 Z" />
+        <path fill={`url(#${fillId})`} d="M 209 114 C 227 105 241 114 240 131 C 239 145 228 154 217 157 L 216 151 C 226 147 232 140 232 130 C 232 119 223 115 211 120 Z" />
       </g>
       <g className="vf-f2">
-        <path fill={`url(#${fillId})`} d="M 212 117 C 229 110 243 121 242 138 C 240 151 228 159 217 161 L 217 155 C 226 152 234 145 234 136 C 234 125 225 120 213 124 Z" />
+        <path fill={`url(#${fillId})`} d="M 210 115 C 227 108 240 119 239 136 C 237 149 226 157 215 159 L 215 153 C 224 150 231 143 231 134 C 231 123 223 118 211 122 Z" />
       </g>
       <g className="vf-f3">
-        <path fill={`url(#${fillId})`} d="M 211 119 C 227 113 240 123 239 139 C 238 151 227 159 216 161 L 216 155 C 225 152 232 146 232 137 C 232 127 224 122 213 125 Z" />
+        <path fill={`url(#${fillId})`} d="M 209 117 C 225 111 237 121 236 137 C 235 149 225 157 214 159 L 214 153 C 223 150 229 144 229 135 C 229 125 222 120 211 123 Z" />
       </g>
       <g className="vf-f4">
-        <path fill={`url(#${fillId})`} d="M 211 116 C 230 108 243 118 242 134 C 241 148 229 157 218 160 L 218 154 C 227 150 234 143 234 133 C 234 122 225 118 213 123 Z" />
+        <path fill={`url(#${fillId})`} d="M 209 114 C 228 106 240 116 239 132 C 238 146 227 155 216 158 L 216 152 C 225 148 231 141 231 131 C 231 120 223 116 211 121 Z" />
       </g>
       <g className="vf-f5">
-        <path fill={`url(#${fillId})`} d="M 212 117 C 228 110 242 119 241 135 C 240 148 229 157 218 159 L 217 153 C 226 150 233 143 233 134 C 233 123 224 119 213 124 Z" />
+        <path fill={`url(#${fillId})`} d="M 210 115 C 226 108 239 117 238 133 C 237 146 227 155 216 157 L 215 151 C 224 148 230 141 230 132 C 230 121 222 117 211 122 Z" />
       </g>
     </g>
   );
 }
 
-/**
- * 6-frame delicate wispy curl peeling off the outward-angled cat ear tips
- */
+/** 6-frame delicate wispy curl peeling off the outward-angled cat ear tips */
 function AiryEarVoidWisps({ fillId }: { fillId: string }) {
   const durStyle = { "--vf-dur": "0.66s", "--vf-delay": "-0.31s" } as CSSProperties;
   return (
@@ -234,105 +233,140 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
   const [isBlinking, setIsBlinking] = useState(false);
   const [showBurst, setShowBurst] = useState(false);
 
-  // Direct 60fps skeletal morphing API (zero React re-renders during scroll/walk!)
+  /**
+   * 60fps 4-pose continuous skeletal blending (zero React re-renders during scroll/leaps!):
+   * - climbBlend (Hero photo card): draped climbing/clinging pose gripping the top rim of the photo box
+   * - leapBlend  (Air arcs & Void Rifts): stretched athletic mid-air feline leap (front legs extended, hind kicked back)
+   * - sitBlend   (Mari Terhubung): proud upright sitting cat (upright chest, straight slender front legs, folded hind haunches, curled tail)
+   * - prowlBlend (remainder): agile bounding run with flexible spine & athletic slender leg stride
+   */
   const applyRig = (state: CatRigState) => {
-    const wb = Math.min(1, Math.max(0, state.walkBlend));
-    const crouch = 1 - wb;
-    const strideAmp = wb * (state.isMoving ? 1 : 0);
+    const c = Math.min(1, Math.max(0, state.climbBlend));
+    const l = Math.min(1, Math.max(0, state.leapBlend));
+    const s = Math.min(1, Math.max(0, state.sitBlend));
+    const sum = c + l + s;
+    const norm = sum > 1 ? 1 / sum : 1;
+    const wClimb = c * norm;
+    const wLeap = l * norm;
+    const wSit = s * norm;
+    const wProwl = Math.max(0, 1 - wClimb - wLeap - wSit);
+
     const sp = state.stridePhase;
+    const stepAmp = wProwl * (state.isMoving ? 1 : 0);
     facingRef.current = state.facing;
 
     if (flipWrapRef.current) {
       flipWrapRef.current.style.transform = state.facing === "right" ? "scaleX(-1)" : "scaleX(1)";
     }
 
-    // Whole-body smooth pitch & natural feline walk bob
-    const walkBob = strideAmp > 0 ? -Math.abs(Math.sin(sp)) * 4.2 * strideAmp : 0;
+    // Whole-body pitch along parabolic leap tangent + natural feline bounding bob
+    const prowlBob = stepAmp > 0 ? -Math.abs(Math.sin(sp)) * 4.8 * stepAmp : 0;
+    const airLift = wLeap * -6;
     if (rootPoseRef.current) {
       rootPoseRef.current.setAttribute(
         "transform",
-        `translate(0, ${walkBob.toFixed(2)}) rotate(${state.tiltDeg.toFixed(2)} 130 112)`
+        `translate(0, ${(prowlBob + airLift).toFixed(2)}) rotate(${state.tiltDeg.toFixed(2)} 130 112)`
       );
     }
 
-    // Arched torso lowers smoothly when crouching onto Hero photo box / Mari Terhubung
-    const torsoY = crouch * 14;
-    const torsoRot = crouch * 3.5;
+    // 1. TORSO (pivot at rump-spine hub 165, 115 so upright sit tilts chest skyward cleanly!)
+    const bodyTx = wClimb * -3 + wLeap * 0 + wSit * 8 + wProwl * 0;
+    const bodyTy = wClimb * 26 + wLeap * -4 + wSit * 36 + wProwl * 0;
+    const bodyRot =
+      wClimb * -10 +
+      wLeap * -4 +
+      wSit * 37 +
+      wProwl * (Math.sin(sp) * 3.2 * (state.isMoving ? 1 : 0));
+    const bodySx = wClimb * 0.99 + wLeap * 1.07 + wSit * 0.96 + wProwl * 1.0;
+    const bodySy = wClimb * 0.97 + wLeap * 0.93 + wSit * 1.02 + wProwl * 1.0;
     if (bodyRigRef.current) {
       bodyRigRef.current.setAttribute(
         "transform",
-        `translate(0, ${torsoY.toFixed(2)}) rotate(${torsoRot.toFixed(2)} 128 104)`
+        pivotTransform(165, 115, bodyTx, bodyTy, bodyRot, bodySx, bodySy)
       );
     }
 
-    // Tail curves gracefully up/back above the card corner when crouched, uncoils into low sweeping S-tail when prowling!
-    const tailAngle = -36 * crouch + Math.sin(sp * 0.5) * 9 * strideAmp;
-    const tailShiftY = crouch * 8;
+    // 2. TAIL (pivot at rump root 180, 100)
+    const tailTx = wClimb * -3 + wLeap * 4 + wSit * 2 + wProwl * 0;
+    const tailTy = wClimb * 13 + wLeap * -4 + wSit * 33 + wProwl * 0;
+    const tailRot =
+      wClimb * -52 +
+      wLeap * -44 +
+      wSit * -74 +
+      wProwl * (-14 + Math.sin(sp * 0.5) * 12 * (state.isMoving ? 1 : 0));
+    const tailScale = wClimb * 0.95 + wLeap * 1.02 + wSit * 0.90 + wProwl * 1.0;
     if (tailRigRef.current) {
       tailRigRef.current.setAttribute(
         "transform",
-        `translate(0, ${tailShiftY.toFixed(2)}) rotate(${tailAngle.toFixed(2)} 180 100)`
+        pivotTransform(180, 100, tailTx, tailTy, tailRot, tailScale, tailScale)
       );
     }
 
-    // Ball-jointed front legs pivot cleanly inside chest (ZERO boxy corner at any angle!)
-    const flSwing = Math.sin(sp) * 21 * strideAmp;
-    const flLift = Math.max(0, Math.cos(sp)) * -5 * strideAmp;
-    const flCrouchRot = crouch * -7;
-    const flCrouchX = crouch * -2;
-    const flCrouchY = crouch * 8;
-    const flScaleY = 0.94 + wb * 0.06;
+    // 3. NEAR FRONT LEG (slender foreleg, shoulder ball pivot 100, 114)
+    const flSwing = Math.sin(sp) * 26 * stepAmp;
+    const flLift = Math.max(0, Math.cos(sp)) * -6.5 * stepAmp;
+    const flTx = wClimb * -5 + wLeap * -4 + wSit * 18 + wProwl * 0;
+    const flTy = wClimb * 23 + wLeap * -4 + wSit * 0 + wProwl * flLift;
+    const flRot = wClimb * 38 + wLeap * 50 + wSit * -3 + wProwl * flSwing;
+    const flSy = wClimb * 0.88 + wLeap * 1.03 + wSit * 1.0 + wProwl * 1.0;
     if (frontNearLegRef.current) {
       frontNearLegRef.current.setAttribute(
         "transform",
-        `translate(${flCrouchX.toFixed(2)}, ${(flCrouchY + flLift).toFixed(2)}) rotate(${(flSwing + flCrouchRot).toFixed(2)} 104 114) scale(1, ${flScaleY.toFixed(3)})`
+        pivotTransform(100, 114, flTx, flTy, flRot, 1, flSy)
       );
     }
 
-    const frSwing = -Math.sin(sp) * 19 * strideAmp;
-    const frLift = Math.max(0, -Math.cos(sp)) * -5 * strideAmp;
-    const frCrouchRot = crouch * 5;
-    const frCrouchY = crouch * 8;
+    // 4. FAR FRONT LEG (slender foreleg, shoulder ball pivot 88, 114)
+    const frSwing = -Math.sin(sp) * 24 * stepAmp;
+    const frLift = Math.max(0, -Math.cos(sp)) * -6.5 * stepAmp;
+    const frTx = wClimb * -3 + wLeap * -2 + wSit * 22 + wProwl * 0;
+    const frTy = wClimb * 23 + wLeap * -2 + wSit * 1 + wProwl * frLift;
+    const frRot = wClimb * 26 + wLeap * 36 + wSit * -1 + wProwl * frSwing;
+    const frSy = wClimb * 0.87 + wLeap * 1.01 + wSit * 1.0 + wProwl * 1.0;
     if (frontFarLegRef.current) {
       frontFarLegRef.current.setAttribute(
         "transform",
-        `translate(0, ${(frCrouchY + frLift).toFixed(2)}) rotate(${(frSwing + frCrouchRot).toFixed(2)} 90 114) scale(1, ${(0.93 + wb * 0.07).toFixed(3)})`
+        pivotTransform(88, 114, frTx, frTy, frRot, 1, frSy)
       );
     }
 
-    // Ball-jointed curved hind haunches + hocks pivot cleanly inside rump (ZERO boxy corner!)
-    const blSwing = -Math.sin(sp) * 20 * strideAmp;
-    const blLift = Math.max(0, -Math.cos(sp)) * -4.5 * strideAmp;
-    const blCrouchRot = crouch * 11;
-    const blCrouchX = crouch * -5;
-    const blCrouchY = crouch * 11;
-    const blScaleY = 0.90 + wb * 0.10;
+    // 5. NEAR HIND LEG (sleek feline thigh + angled hock + slender ankle, hip pivot 169, 110)
+    const blSwing = -Math.sin(sp) * 24 * stepAmp;
+    const blLift = Math.max(0, -Math.cos(sp)) * -5.5 * stepAmp;
+    const blTx = wClimb * -6 + wLeap * 4 + wSit * -6 + wProwl * 0;
+    const blTy = wClimb * 19 + wLeap * -4 + wSit * 40 + wProwl * blLift;
+    const blRot = wClimb * -6 + wLeap * -46 + wSit * 32 + wProwl * blSwing;
+    const blSx = wClimb * 1.02 + wLeap * 1.0 + wSit * 1.08 + wProwl * 1.0;
+    const blSy = wClimb * 0.78 + wLeap * 1.04 + wSit * 0.62 + wProwl * 1.0;
     if (backNearLegRef.current) {
       backNearLegRef.current.setAttribute(
         "transform",
-        `translate(${blCrouchX.toFixed(2)}, ${(blCrouchY + blLift).toFixed(2)}) rotate(${(blSwing + blCrouchRot).toFixed(2)} 170 110) scale(1, ${blScaleY.toFixed(3)})`
+        pivotTransform(169, 110, blTx, blTy, blRot, blSx, blSy)
       );
     }
 
-    const brSwing = Math.sin(sp) * 18 * strideAmp;
-    const brLift = Math.max(0, Math.cos(sp)) * -4.5 * strideAmp;
-    const brCrouchRot = crouch * 9;
-    const brCrouchX = crouch * -3;
-    const brCrouchY = crouch * 11;
+    // 6. FAR HIND LEG (hip pivot 154, 110)
+    const brSwing = Math.sin(sp) * 22 * stepAmp;
+    const brLift = Math.max(0, Math.cos(sp)) * -5.5 * stepAmp;
+    const brTx = wClimb * -4 + wLeap * 2 + wSit * -2 + wProwl * 0;
+    const brTy = wClimb * 19 + wLeap * -2 + wSit * 39 + wProwl * brLift;
+    const brRot = wClimb * -4 + wLeap * -34 + wSit * 28 + wProwl * brSwing;
+    const brSy = wClimb * 0.77 + wLeap * 1.02 + wSit * 0.60 + wProwl * 1.0;
     if (backFarLegRef.current) {
       backFarLegRef.current.setAttribute(
         "transform",
-        `translate(${brCrouchX.toFixed(2)}, ${(brCrouchY + brLift).toFixed(2)}) rotate(${(brSwing + brCrouchRot).toFixed(2)} 154 110) scale(1, ${blScaleY.toFixed(3)})`
+        pivotTransform(154, 110, brTx, brTy, brRot, 1, brSy)
       );
     }
 
-    // Head lowers smoothly into grounded crouch & tilts forward into feline prowl
-    const headY = crouch * 12;
-    const headRot = crouch * 4 - wb * 3;
+    // 7. HEAD (peeking over Hero card rim when climbing, keen forward in leap, proud & tall when sitting!)
+    const headTx = wClimb * -6 + wLeap * -6 + wSit * 34 + wProwl * 0;
+    const headTy = wClimb * 21 + wLeap * -3 + wSit * -10 + wProwl * 0;
+    const headRot = wClimb * 7 + wLeap * -6 + wSit * -3 + wProwl * -4;
     if (headRigRef.current) {
       headRigRef.current.setAttribute(
         "transform",
-        `translate(0, ${headY.toFixed(2)}) rotate(${headRot.toFixed(2)} 66 86)`
+        pivotTransform(66, 86, headTx, headTy, headRot, 1, 1)
       );
     }
   };
@@ -342,7 +376,9 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
   useEffect(() => {
     if (variant !== "full") return;
     applyRig({
-      walkBlend: 0,
+      climbBlend: 1,
+      leapBlend: 0,
+      sitBlend: 0,
       stridePhase: 0,
       isMoving: false,
       tiltDeg: 0,
@@ -466,15 +502,14 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         <stop offset="84%" stopColor="#060411" />
         <stop offset="100%" stopColor="#04030A" />
       </radialGradient>
-      {/* Airy wispy void-flame gradient: dark shadow root -> electric purple -> soft fading wisp tip */}
       <linearGradient id={`voidSmoke-${uid}`} x1="35%" y1="100%" x2="70%" y2="0%">
         <stop offset="0%" stopColor="#060312" />
         <stop offset="46%" stopColor="#1E0B4B" />
         <stop offset="82%" stopColor="#7C3AED" />
         <stop offset="100%" stopColor="#C084FC" stopOpacity="0.88" />
       </linearGradient>
-      {/* Unified outer silhouette outline filter: draws crisp 1.5px violet outline strictly around the OUTER edge with ZERO internal joint seams! */}
-      <filter id={`silhouetteOutline-${uid}`} x="-12%" y="-16%" width="124%" height="132%">
+      {/* Unified outer silhouette outline filter: crisp 1.45px violet outline strictly on OUTER edge, zero internal joint seams */}
+      <filter id={`silhouetteOutline-${uid}`} x="-16%" y="-18%" width="132%" height="136%">
         <feMorphology in="SourceAlpha" operator="dilate" radius="1.45" result="expanded" />
         <feFlood floodColor="#8B5CF6" floodOpacity="0.92" result="outlineColor" />
         <feComposite in="outlineColor" in2="expanded" operator="in" result="crispOutline" />
@@ -483,7 +518,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
           <feMergeNode in="SourceGraphic" />
         </feMerge>
       </filter>
-      {/* Luminous high-contrast crystal-violet predator iris */}
       <radialGradient id={`predatorIris-${uid}`} cx="50%" cy="54%" r="65%">
         <stop offset="0%" stopColor="#FAF5FF" />
         <stop offset="46%" stopColor="#D8B4FE" />
@@ -545,7 +579,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     );
   };
 
-  // Navbar unmistakable feline shadow-void mark (outward-angled cat ears + whiskers + crisp violet outline!)
+  // Navbar crisp feline mark
   if (variant === "mark") {
     return (
       <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" className={className}>
@@ -560,7 +594,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
           />
           <path d="M16 25 C14 20 14 15 15 13 C19 15 22 18 24 22 Z" fill="#6D28D9" opacity="0.65" />
           <path d="M49 25 C51 19 51 15 50 13 C46 15 43 18 41 22 Z" fill="#9333EA" opacity="0.72" />
-          {/* Delicate cat whiskers */}
           <path d="M5 38 L13 39 M6 43 L14 42 M51 39 L59 38 M50 42 L58 43" stroke="#8B5CF6" strokeWidth="1.4" strokeLinecap="round" opacity="0.88" />
           <path d="M17 34 C21.8 35.2 26.2 37.4 28.4 41.2 C23.8 43.8 18.6 40.6 17 34 Z" fill={`url(#predatorIris-${uid})`} />
           <path d="M35.5 40.8 C39 36.2 44.8 33.8 50 33.5 C48.2 40.8 40.5 43.6 35.5 40.8 Z" fill={`url(#predatorIris-${uid})`} />
@@ -572,7 +605,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     );
   }
 
-  // Unified Articulated Feline Shadow-Void Cat (unmistakable cat anatomy + unified crisp violet outer outline + airy void smoke tendrils!)
   return (
     <motion.button
       type="button"
@@ -587,7 +619,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         ref={flipWrapRef}
         style={{
           transform: "scaleX(1)",
-          transition: "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
           willChange: "transform",
         }}
       >
@@ -599,21 +631,21 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         >
           {renderDefs(FULL_EYES.left, FULL_EYES.right)}
 
-          {/* Unified outer violet silhouette filter wraps the ENTIRE cat seamlessly with ZERO internal joint seams! */}
+          {/* Unified crisp violet outer outline wraps every limb & body seamlessly with zero internal seams */}
           <g ref={rootPoseRef} filter={`url(#silhouetteOutline-${uid})`}>
-            {/* FAR HIND LEG (rounded hip bulb inside rump -> curved hock -> slender ankle -> rounded paw) */}
+            {/* FAR HIND LEG (buried hip bulb -> sleek feline thigh -> angled hock -> slender 8.5px ankle -> dainty paw) */}
             <g ref={backFarLegRef}>
               <path
-                d="M 140 108 C 140 94 166 94 168 112 C 170 128 164 142 158 152 C 154 162 148 176 142 179 L 130 179 C 122 179 122 172 130 168 C 138 164 144 152 140 144 C 132 134 132 118 140 108 Z"
-                fill="#110A29"
+                d="M 142 108 C 142 94 168 94 169 112 C 170 124 167 135 162 144 C 158 153 151 166 148 175 C 147 178 144 179 140 179 L 133 179 C 127 179 128 173 135 170 C 139 168 147 155 151 144 C 143 136 140 123 142 108 Z"
+                fill="#0E0822"
               />
             </g>
 
-            {/* FAR FRONT LEG (rounded shoulder bulb inside chest -> slender curved foreleg -> rounded paw) */}
+            {/* FAR FRONT LEG (buried shoulder bulb -> slender 10px->8px feline foreleg -> dainty paw) */}
             <g ref={frontFarLegRef}>
               <path
-                d="M 78 112 C 78 96 102 96 102 114 C 101 132 96 150 93 166 C 91 174 88 179 82 179 L 72 179 C 64 179 65 171 72 167 C 76 150 77 130 78 112 Z"
-                fill="#110A29"
+                d="M 80 112 C 80 99 98 99 98 113 C 97 128 94 148 92 168 C 91 175 88 179 84 179 L 76 179 C 70 179 71 173 77 170 C 81 168 83 158 83 144 C 83 130 80 122 80 112 Z"
+                fill="#0E0822"
               />
             </g>
 
@@ -621,56 +653,55 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
             <g ref={tailRigRef}>
               <AiryTailVoidLoop fillId={`voidSmoke-${uid}`} />
               <path
-                d="M 176 96 C 212 102 232 132 222 164 C 213 184 185 190 168 182 C 159 178 162 167 174 169 C 190 171 202 161 205 144 C 207 123 193 113 173 110 Z"
+                d="M 176 97 C 210 103 229 131 219 162 C 211 181 185 186 169 179 C 161 175 164 166 175 168 C 190 170 201 160 204 144 C 206 124 192 114 173 111 Z"
                 fill={`url(#voidCoat-${uid})`}
               />
               <path
-                d="M 196 111 C 210 123 214 145 206 163"
+                d="M 196 112 C 209 124 212 145 204 162"
                 fill="none"
                 stroke="#9333EA"
-                strokeWidth="1.6"
+                strokeWidth="1.5"
                 strokeLinecap="round"
                 opacity="0.48"
               />
             </g>
 
-            {/* SLEEK FELINE TORSO (deep curved chest + graceful arched spine + slim tucked feline waist + rounded rump) + AIRY VOID FLAME TENDRILS */}
+            {/* SLEEK FELINE TORSO (curved chest, arched spine, slim tucked waist, rounded rump) + AIRY VOID FLAME TENDRILS */}
             <g ref={bodyRigRef}>
               <AiryBackVoidTendrils fillId={`voidSmoke-${uid}`} />
               <path
                 d="M 74 96 C 92 74 128 66 166 78 C 188 85 199 102 191 122 C 184 134 166 132 150 122 C 138 114 124 114 112 124 C 98 134 80 132 74 118 Z"
                 fill={`url(#voidCoat-${uid})`}
               />
-              {/* Subtle violet shadow-coat contour shimmer */}
               <path
                 d="M 110 86 C 128 81 148 83 168 92"
                 fill="none"
                 stroke="#7C3AED"
-                strokeWidth="1.7"
+                strokeWidth="1.6"
                 strokeLinecap="round"
                 opacity="0.4"
               />
             </g>
 
-            {/* NEAR HIND LEG (seamless broad rounded haunch bulb tucked inside rump -> authentic angled feline hock -> slender ankle -> soft cat paw!) */}
+            {/* NEAR HIND LEG (buried hip bulb -> sleek sculpted thigh -> authentic angled feline hock -> slender 9px ankle -> dainty paw) */}
             <g ref={backNearLegRef}>
               <path
-                d="M 152 108 C 150 88 188 88 190 112 C 192 128 186 142 178 150 C 173 160 169 175 161 180 L 147 180 C 137 180 138 172 146 168 C 155 163 161 152 156 144 C 146 134 146 120 152 108 Z"
+                d="M 156 108 C 156 93 184 93 185 112 C 186 125 183 136 177 145 C 173 154 166 167 163 176 C 162 179 159 180 155 180 L 148 180 C 142 180 143 173 150 170 C 155 168 162 155 166 145 C 158 137 154 124 156 108 Z"
                 fill={`url(#voidCoat-${uid})`}
               />
-              <path d="M 145 175 L 146 180 M 151 175 L 152 180" stroke="#9D84D6" strokeWidth="1.2" strokeLinecap="round" opacity="0.72" />
+              <path d="M 148 176 L 149 180 M 153 176 L 154 180" stroke="#9D84D6" strokeWidth="1.1" strokeLinecap="round" opacity="0.72" />
             </g>
 
-            {/* NEAR FRONT LEG (seamless circular shoulder cap tucked inside chest -> slender tapered feline leg -> soft rounded 3-toed cat paw!) */}
+            {/* NEAR FRONT LEG (buried shoulder bulb -> graceful slender 11px->8.5px feline foreleg -> dainty cat paw) */}
             <g ref={frontNearLegRef}>
               <path
-                d="M 88 112 C 88 92 119 92 119 114 C 118 130 112 148 109 166 C 107 175 103 180 96 180 L 85 180 C 76 180 77 171 84 167 C 89 150 89 130 88 112 Z"
+                d="M 91 112 C 91 98 110 98 110 113 C 109 128 106 148 103.5 168 C 102.5 175 100 180 95 180 L 87 180 C 81 180 82 173 88 170 C 92.5 168 94.5 158 94.5 144 C 94.5 130 91 122 91 112 Z"
                 fill={`url(#voidCoat-${uid})`}
               />
-              <path d="M 83 175 L 83 180 M 89 175 L 89 180 M 95 175 L 96 180" stroke="#C4B5FD" strokeWidth="1.2" strokeLinecap="round" opacity="0.82" />
+              <path d="M 87 176 L 87 180 M 92 176 L 92.5 180" stroke="#C4B5FD" strokeWidth="1.1" strokeLinecap="round" opacity="0.82" />
             </g>
 
-            {/* UNMISTAKABLE FELINE HEAD (outward-angled cat ears, soft cheek curves, sleek muzzle, whiskers & vivid predator eyes!) */}
+            {/* UNMISTAKABLE FELINE HEAD (outward-angled cat ears, soft cheeks, sleek muzzle, whiskers & vivid predator eyes) */}
             <g ref={headRigRef}>
               <g ref={headGazeRef} style={{ willChange: "transform" }}>
                 <motion.g
@@ -686,17 +717,14 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 >
                   <AiryEarVoidWisps fillId={`voidSmoke-${uid}`} />
 
-                  {/* Classic feline head silhouette: wider soft cheeks, flat crown, outward-angled curved cat ears, tapered cat chin */}
                   <path
                     d="M 32 76 C 27 62 27 48 32 40 C 42 44 50 51 55 58 C 63 56 72 56 79 58 C 85 50 93 42 103 38 C 107 47 107 62 102 76 C 107 88 103 102 93 110 C 82 117 70 119 59 118 C 48 117 38 112 32 103 C 27 94 28 84 32 76 Z"
                     fill={`url(#voidCoat-${uid})`}
                   />
 
-                  {/* Outward-angled feline inner ear hollows */}
                   <path d="M 37 64 C 34 57 34 50 36 46 C 43 49 48 54 51 60 Z" fill="#6D28D9" opacity="0.62" />
                   <path d="M 85 61 C 89 54 94 48 100 45 C 101 51 100 58 96 65 Z" fill="#9333EA" opacity="0.72" />
 
-                  {/* Delicate feline cheek whiskers (instantly seals the "CAT" read!) */}
                   <path
                     d="M 16 94 L 31 96 M 18 102 L 32 101 M 101 94 L 116 91 M 100 100 L 115 99"
                     stroke="#8B5CF6"
@@ -705,10 +733,8 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                     opacity="0.88"
                   />
 
-                  {/* Luminous vivid crystal-violet predator eyes */}
                   {renderEyes(FULL_EYES.left, FULL_EYES.right)}
 
-                  {/* Tiny feline triangle nose + subtle eerie smirk + sharp white fang */}
                   <polygon points="58.5,96 62,98.6 58.5,100.4 55,98.6" fill="#C084FC" />
                   <path
                     d="M 48 105.5 Q 58.5 110 72 104"

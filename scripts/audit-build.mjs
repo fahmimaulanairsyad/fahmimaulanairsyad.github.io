@@ -308,8 +308,8 @@ async function run() {
       };
     })()`);
     console.log("PUPIL_TRACKING:", JSON.stringify({ leftSnap: pupilLeftSnap, rightSnap: pupilTransforms }));
-    if (!pupilTransforms.left || pupilTransforms.left === "translate(0px, 0px)" || pupilTransforms.left.includes("NaN") || pupilLeftSnap.left === pupilTransforms.left) {
-      failures.push(`Black Cat pupil failed vivid cursor tracking: ${JSON.stringify({ pupilLeftSnap, pupilTransforms })}`);
+    if (!pupilTransforms.left || pupilTransforms.left === "translate(0px, 0px)" || pupilTransforms.left.includes("NaN") || pupilLeftSnap.left === pupilTransforms.left || pupilTransforms.heroPhase !== "climb_hero") {
+      failures.push(`Black Cat pupil or climb_hero start check failed: ${JSON.stringify({ pupilLeftSnap, pupilTransforms })}`);
     }
 
     // 3b. Verify cat blink completely hides open eyeballs (zero sclera/pupil leak when blinking!)
@@ -335,17 +335,17 @@ async function run() {
     const heroShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
 
-    // Verify unified RoamingVoidCat drops off Hero box -> walks corner-to-corner BEHIND text (z=2) -> consistent width -> climbs onto Mari Terhubung (z=20)
+    // Verify unified RoamingVoidCat leaps off Hero box -> Parkour + Void Shadow-Step Rifts BEHIND text (z=2) -> consistent size -> sits upright on Mari Terhubung (z=20)
     const scrollWalkSamples = [];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 28; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
         y: 450,
         deltaX: 0,
-        deltaY: 165,
+        deltaY: 145,
       });
-      await sleep(120);
+      await sleep(110);
       const sample = await evalVal(`(() => {
         const el = document.querySelector('[data-roaming-void-cat]');
         if (!el) return null;
@@ -353,6 +353,8 @@ async function run() {
           phase: el.getAttribute('data-cat-phase'),
           z: el.getAttribute('data-cat-z'),
           width: Math.round(el.getBoundingClientRect().width),
+          leap: parseFloat(el.getAttribute('data-cat-leap') || '0'),
+          riftActive: el.getAttribute('data-rift-active') === 'true',
           frame: el.getAttribute('data-walk-frame'),
           state: el.getAttribute('data-walk-state'),
           facing: el.getAttribute('data-walk-facing'),
@@ -361,7 +363,7 @@ async function run() {
       })()`);
       scrollWalkSamples.push(sample);
     }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
@@ -369,7 +371,7 @@ async function run() {
         deltaX: 0,
         deltaY: -150,
       });
-      await sleep(120);
+      await sleep(110);
       const sample = await evalVal(`(() => {
         const el = document.querySelector('[data-roaming-void-cat]');
         if (!el) return null;
@@ -377,6 +379,8 @@ async function run() {
           phase: el.getAttribute('data-cat-phase'),
           z: el.getAttribute('data-cat-z'),
           width: Math.round(el.getBoundingClientRect().width),
+          leap: parseFloat(el.getAttribute('data-cat-leap') || '0'),
+          riftActive: el.getAttribute('data-rift-active') === 'true',
           frame: el.getAttribute('data-walk-frame'),
           state: el.getAttribute('data-walk-state'),
           facing: el.getAttribute('data-walk-facing'),
@@ -385,14 +389,18 @@ async function run() {
       })()`);
       scrollWalkSamples.push(sample);
     }
-    const walkSamples = scrollWalkSamples.filter((s) => s?.phase === "walk");
-    const sawWalkBehindText = walkSamples.length > 0 && walkSamples.every((s) => s.z === "2");
-    const consistentWidth = walkSamples.every((s) => Math.abs(s.width - pupilTransforms.heroWidth) <= 2);
-    const sawDown = walkSamples.some((s) => s.state === "down");
-    const sawUp = walkSamples.some((s) => s.state === "up");
-    const uniqueFrames = new Set(walkSamples.map((s) => s.frame));
-    const uniqueFacings = new Set(walkSamples.map((s) => s.facing));
-    const xValues = walkSamples.map((s) => {
+    const midSamples = scrollWalkSamples.filter((s) => s?.phase === "parkour" || s?.phase === "void_step");
+    const sawMidBehindText = midSamples.length > 0 && midSamples.every((s) => s.z === "2");
+    const sawParkour = midSamples.some((s) => s.phase === "parkour");
+    const sawVoidStep = midSamples.some((s) => s.phase === "void_step");
+    const sawLeap = scrollWalkSamples.some((s) => (s?.leap || 0) > 0.35);
+    const sawRift = scrollWalkSamples.some((s) => s?.riftActive);
+    const unscaledSamples = midSamples.filter((s) => !s.riftActive);
+    const consistentWidth = unscaledSamples.length > 0 && unscaledSamples.every((s) => Math.abs(s.width - pupilTransforms.heroWidth) <= 6);
+    const sawDown = midSamples.some((s) => s.state === "down");
+    const sawUp = midSamples.some((s) => s.state === "up");
+    const uniqueFacings = new Set(midSamples.map((s) => s.facing));
+    const xValues = midSamples.map((s) => {
       const m = /translate3d\((-?[\d.]+)px/.exec(s.transform || "");
       return m ? parseFloat(m[1]) : 0;
     });
@@ -401,19 +409,22 @@ async function run() {
       "SCROLL_WALK_CAT_AUDIT:",
       JSON.stringify({
         heroWidth: pupilTransforms.heroWidth,
-        sawWalkBehindText,
+        sawMidBehindText,
+        sawParkour,
+        sawVoidStep,
+        sawLeap,
+        sawRift,
         consistentWidth,
         sawDown,
         sawUp,
-        uniqueFrames: [...uniqueFrames],
         uniqueFacings: [...uniqueFacings],
         xMin: xValues.length ? Math.min(...xValues) : null,
         xMax: xValues.length ? Math.max(...xValues) : null,
         xRange: Number(xRange.toFixed(1)),
       })
     );
-    if (!sawWalkBehindText || !consistentWidth || !sawDown || !sawUp || uniqueFrames.size < 2 || uniqueFacings.size < 2 || xRange < 500) {
-      failures.push(`RoamingVoidCat failed behind-text zigzag/size verification: ${JSON.stringify(scrollWalkSamples)}`);
+    if (!sawMidBehindText || !sawParkour || !sawVoidStep || !sawLeap || !sawRift || !consistentWidth || !sawDown || !sawUp || uniqueFacings.size < 2 || xRange < 500) {
+      failures.push(`RoamingVoidCat failed parkour/Void-Rift verification: ${JSON.stringify(scrollWalkSamples)}`);
     }
 
     await evalVal("window.scrollTo(0, 920)");
@@ -433,18 +444,19 @@ async function run() {
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-skills.png"), Buffer.from(skillsShot.data, "base64"));
 
     await evalVal("window.scrollTo(0, document.documentElement.scrollHeight)");
-    await sleep(550);
+    await sleep(600);
     const contactCatCheck = await evalVal(`(() => {
       const el = document.querySelector('[data-roaming-void-cat]');
       return el ? {
         phase: el.getAttribute('data-cat-phase'),
         z: el.getAttribute('data-cat-z'),
+        sit: el.getAttribute('data-cat-sit'),
         width: Math.round(el.getBoundingClientRect().width),
       } : null;
     })()`);
     console.log("CONTACT_CAT_LANDING:", JSON.stringify(contactCatCheck));
-    if (!contactCatCheck || contactCatCheck.phase !== "contact" || contactCatCheck.z !== "20") {
-      failures.push(`RoamingVoidCat failed to climb & perch on Mari Terhubung: ${JSON.stringify(contactCatCheck)}`);
+    if (!contactCatCheck || contactCatCheck.phase !== "sit_contact" || contactCatCheck.z !== "20" || contactCatCheck.sit !== "1") {
+      failures.push(`RoamingVoidCat failed to leap & sit upright on Mari Terhubung: ${JSON.stringify(contactCatCheck)}`);
     }
     const contactShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-contact.png"), Buffer.from(contactShot.data, "base64"));

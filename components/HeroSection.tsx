@@ -99,12 +99,12 @@ export default function HeroSection() {
           className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-24 sm:pt-24 lg:pt-16"
         >
           <div className="relative w-full max-w-[300px] sm:max-w-[355px]">
-            {/* Transparent perch anchor directly ON TOP of the portrait card border (RoamingVoidCat docks here at scroll=0) */}
+            {/* Transparent climbing anchor directly ON TOP of the portrait card border (RoamingVoidCat grips here at scroll=0) */}
             <div
               data-hero-cat-stage
               data-cat-hero-anchor
               aria-hidden="true"
-              className="pointer-events-none absolute z-10 w-[60%] right-[3%] bottom-full translate-y-[3%] aspect-[260/196]"
+              className="pointer-events-none absolute z-10 w-[60%] right-[7%] bottom-full translate-y-[10%] aspect-[260/196]"
             />
 
             <ProjectImage
