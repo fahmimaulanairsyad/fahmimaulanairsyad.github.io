@@ -673,9 +673,9 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       <filter id={`eyeGlow-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
         <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#C084FC" floodOpacity="0.92" />
       </filter>
-      {/* Clips peeking head strictly at the Hero photo card's top border (y=180) so it ducks cleanly behind the card! */}
+      {/* Clips peeking head strictly at the Hero photo card's exact top border (y=180.0) so it sits 0px flush and ducks behind the card */}
       <clipPath id={`heroRimClip-${uid}`}>
-        <rect x="0" y="-40" width="260" height="220.5" />
+        <rect x="0" y="-40" width="260" height="220" />
       </clipPath>
       <clipPath id={`sideEyeClipL-${uid}`}>
         <path d={SIDE_EYES.left.eyePath} />

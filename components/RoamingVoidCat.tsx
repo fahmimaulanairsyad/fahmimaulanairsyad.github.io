@@ -438,13 +438,19 @@ export default function RoamingVoidCat() {
 
   const measureAnchors = useCallback((): AnchorMetrics | null => {
     const heroEl = document.querySelector<HTMLElement>("[data-cat-hero-anchor]");
+    const heroCardEl = document.querySelector<HTMLElement>("[data-hero-photo-card]");
     const contactEl = document.querySelector<HTMLElement>("[data-cat-contact-anchor]");
     if (!heroEl) return null;
 
     const scrollY = window.scrollY;
     const hRect = heroEl.getBoundingClientRect();
     const w = Math.max(124, Math.round(hRect.width));
-    const h = Math.round(w * (196 / 260));
+    const h = w * (196 / 260);
+    const pawOffsetY = h * (180 / 196);
+
+    // Lock heroDocY mathematically to the photo card's ACTUAL top border pixel (0.0px drift!)
+    const cardTopDocY = heroCardEl ? heroCardEl.getBoundingClientRect().top + scrollY : hRect.bottom + scrollY;
+    const exactHeroDocY = cardTopDocY - pawOffsetY;
 
     let contactDocX = hRect.left;
     let contactDocY = document.documentElement.scrollHeight - h - 220;
@@ -478,7 +484,7 @@ export default function RoamingVoidCat() {
       catWidth: w,
       catHeight: h,
       heroDocX: hRect.left,
-      heroDocY: hRect.top + scrollY,
+      heroDocY: exactHeroDocY,
       contactDocX,
       contactDocY,
       rails,
@@ -625,8 +631,19 @@ export default function RoamingVoidCat() {
     };
 
     syncNow(true);
-    const rafSync = window.requestAnimationFrame(() => syncNow(true));
-    const settleTimer = window.setTimeout(() => syncNow(true), 450);
+    // Track Hero photo card live through its 0.94s GSAP entrance animation so the cat rides flush on the top rim every frame!
+    let introRaf = 0;
+    const introStart = performance.now();
+    const trackHeroIntro = (now: number) => {
+      syncNow(true);
+      if (now - introStart < 1250) {
+        introRaf = window.requestAnimationFrame(trackHeroIntro);
+      } else {
+        introRaf = 0;
+      }
+    };
+    introRaf = window.requestAnimationFrame(trackHeroIntro);
+    const settleTimer = window.setTimeout(() => syncNow(true), 1350);
 
     const unsubscribe = subscribeScroll(({ scroll, limit, velocity, direction }) => {
       applyScrollPose(scroll, limit, velocity, direction, false);
@@ -653,7 +670,7 @@ export default function RoamingVoidCat() {
     }
 
     return () => {
-      window.cancelAnimationFrame(rafSync);
+      if (introRaf) window.cancelAnimationFrame(introRaf);
       window.clearTimeout(settleTimer);
       if (rafIdRef.current) window.cancelAnimationFrame(rafIdRef.current);
       unsubscribe();
