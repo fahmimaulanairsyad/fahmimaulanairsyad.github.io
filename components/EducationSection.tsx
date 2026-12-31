@@ -1,5 +1,16 @@
+import NumberOdometer from "@/components/NumberOdometer";
 import SpotlightCard from "@/components/SpotlightCard";
 import { EDUCATION, HERO_CONTENT } from "@/data/portfolio";
+
+function renderScoreWithOdometer(scoreValue: string) {
+  const [main, suffix] = scoreValue.split("/");
+  return (
+    <>
+      <NumberOdometer value={main} />
+      {suffix ? `/${suffix}` : ""}
+    </>
+  );
+}
 
 export default function EducationSection() {
   return (
@@ -54,7 +65,7 @@ export default function EducationSection() {
                     {item.period}
                   </div>
                   <div className="font-mono text-base font-medium text-[#F4F3F7]">
-                    {item.scoreLabel} {item.scoreValue}
+                    {item.scoreLabel} {renderScoreWithOdometer(item.scoreValue)}
                   </div>
                 </div>
               </div>

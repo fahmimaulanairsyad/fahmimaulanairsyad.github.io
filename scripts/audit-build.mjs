@@ -330,6 +330,30 @@ async function run() {
       failures.push(`Cat blink check failed: ${JSON.stringify(blinkAudit)}`);
     }
 
+    // 3c. Verify Navbar LetterRoll stays strictly centered inside the hover pill box (never lifts out!)
+    const navHoverCheck = await evalVal(`(() => {
+      const link = document.querySelector('header nav a[href="#pendidikan"]');
+      if (!link) return { ok: false, reason: 'Missing Pendidikan nav link' };
+      const r = link.getBoundingClientRect();
+      return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+    })()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: navHoverCheck.cx, y: navHoverCheck.cy });
+    await sleep(360);
+    const navRollMetrics = await evalVal(`(() => {
+      const link = document.querySelector('header nav a[href="#pendidikan"]');
+      const mask = link?.querySelector('.letter-roll-mask');
+      if (!link || !mask) return { ok: false };
+      const lr = link.getBoundingClientRect();
+      const mr = mask.getBoundingClientRect();
+      const linkMid = lr.top + lr.height / 2;
+      const maskMid = mr.top + mr.height / 2;
+      return { ok: true, linkMid: Number(linkMid.toFixed(1)), maskMid: Number(maskMid.toFixed(1)), offsetPx: Number(Math.abs(linkMid - maskMid).toFixed(2)) };
+    })()`);
+    console.log("NAV_LETTER_ROLL_AUDIT:", JSON.stringify(navRollMetrics));
+    if (!navRollMetrics.ok || navRollMetrics.offsetPx > 4) {
+      failures.push(`Navbar LetterRoll drifted out of pill box: ${JSON.stringify(navRollMetrics)}`);
+    }
+
     // Capture 1440 hero + Hero duck transition shot (verify zero double-cat overlap!) + full desktop sections
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 380, y: 420 });
     await sleep(120);

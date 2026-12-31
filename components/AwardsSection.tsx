@@ -1,5 +1,17 @@
+import NumberOdometer from "@/components/NumberOdometer";
 import SpotlightCard from "@/components/SpotlightCard";
 import { ACHIEVEMENTS } from "@/data/portfolio";
+
+function renderRankWithOdometer(rankDisplay: string) {
+  const m = /^(\D+?)(\d+)$/.exec(rankDisplay.trim());
+  if (!m) return rankDisplay;
+  return (
+    <>
+      {m[1]}
+      <NumberOdometer value={m[2]} />
+    </>
+  );
+}
 
 export default function AwardsSection() {
   return (
@@ -39,7 +51,7 @@ export default function AwardsSection() {
                     </div>
                     <div className="min-w-0">
                       <span className="block font-display font-extrabold text-3xl sm:text-4xl text-[#B469FF] leading-none tracking-[-0.03em]">
-                        {award.rankDisplay}
+                        {renderRankWithOdometer(award.rankDisplay)}
                       </span>
                       <span className="block mt-1 font-mono text-xs text-[#A9A5B8] truncate">
                         {award.organizer}

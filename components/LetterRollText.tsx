@@ -6,8 +6,8 @@ export interface LetterRollTextProps {
 }
 
 /**
- * Accessible per-character vertical hover roll using CSS ::after data-char duplication.
- * Guarantees single clean innerText for copy-paste, screen readers, and automated audits.
+ * Accessible per-character vertical hover roll using stationary overflow-hidden masks
+ * plus CSS ::after data-char duplication (never jumps out of its box, single clean innerText!).
  */
 export default function LetterRollText({ text, className = "" }: LetterRollTextProps) {
   return (
@@ -15,14 +15,14 @@ export default function LetterRollText({ text, className = "" }: LetterRollTextP
       {Array.from(text).map((char, idx) => {
         const display = char === " " ? "\u00A0" : char;
         return (
-          <span
-            key={`${char}-${idx}`}
-            aria-hidden="true"
-            data-char={display}
-            className="letter-roll-char"
-            style={{ transitionDelay: `${Math.min(idx, 14) * 16}ms` }}
-          >
-            {display}
+          <span key={`${char}-${idx}`} aria-hidden="true" className="letter-roll-mask">
+            <span
+              data-char={display}
+              className="letter-roll-char"
+              style={{ transitionDelay: `${Math.min(idx, 14) * 16}ms` }}
+            >
+              {display}
+            </span>
           </span>
         );
       })}

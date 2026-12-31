@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { X } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import ProjectImage from "@/components/ProjectImage";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
@@ -198,27 +198,125 @@ export default function ProjectModal({
               </button>
             </div>
 
-            {/* Concentric inner frame (modal 16px -> inner frame 8px) with full ARIA tabpanel */}
+            {/* Concentric inner frame (modal 16px -> inner frame 8px) with 3D Carousel Depth & full ARIA tabpanel */}
             <div className="space-y-3">
-              <motion.div
-                layoutId={prefersReducedMotion ? undefined : `proj-media-${project.id}`}
-                transition={{ type: "tween", duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                id={`modal-panel-${project.id}-${activeShotIndex}`}
-                role={project.screenshots.length > 1 ? "tabpanel" : undefined}
-                aria-labelledby={
-                  project.screenshots.length > 1
-                    ? `modal-tab-${project.id}-${activeShotIndex}`
-                    : undefined
-                }
-              >
-                <ProjectImage
-                  src={currentShot.src}
-                  alt={currentShot.alt}
-                  aspectClass="aspect-[16/10]"
-                  radiusClass="rounded-lg"
-                  priority
-                />
-              </motion.div>
+              {project.screenshots.length > 1 ? (
+                <div
+                  className="relative overflow-hidden py-1"
+                  style={{ perspective: "1100px" }}
+                >
+                  <div className="relative aspect-[16/10] w-full flex items-center justify-center">
+                    {project.screenshots.map((shot, idx) => {
+                      const total = project.screenshots.length;
+                      const isActive = idx === activeShotIndex;
+                      const relOffset = idx - activeShotIndex;
+                      const dir = relOffset === 0 ? 0 : relOffset > 0 || (activeShotIndex === total - 1 && idx === 0) ? 1 : -1;
+
+                      const sharedInner = (
+                        <ProjectImage
+                          src={shot.src}
+                          alt={shot.alt}
+                          aspectClass="aspect-[16/10]"
+                          radiusClass="rounded-lg"
+                          priority={isActive}
+                        />
+                      );
+
+                      if (isActive) {
+                        return (
+                          <motion.div
+                            key={shot.src}
+                            layoutId={prefersReducedMotion ? undefined : `proj-media-${project.id}`}
+                            id={`modal-panel-${project.id}-${idx}`}
+                            role="tabpanel"
+                            aria-labelledby={`modal-tab-${project.id}-${idx}`}
+                            initial={false}
+                            animate={
+                              prefersReducedMotion
+                                ? { opacity: 1, x: "0%", scale: 1 }
+                                : { opacity: 1, x: "0%", scale: 1, rotateY: 0, z: 0 }
+                            }
+                            transition={
+                              prefersReducedMotion
+                                ? { duration: 0 }
+                                : { type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                            }
+                            className="relative z-20 w-[90%] sm:w-[92%] mx-auto rounded-lg shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
+                          >
+                            {sharedInner}
+                          </motion.div>
+                        );
+                      }
+
+                      return (
+                        <motion.button
+                          key={shot.src}
+                          type="button"
+                          tabIndex={-1}
+                          aria-label={`Tampilkan gambar ${shot.label}`}
+                          onClick={() => {
+                            playUiClick();
+                            setActiveShotIndex(idx);
+                          }}
+                          initial={false}
+                          animate={
+                            prefersReducedMotion
+                              ? { opacity: 0.28, x: `${dir * 16}%`, scale: 0.86 }
+                              : { opacity: 0.38, x: `${dir * 16}%`, scale: 0.84, rotateY: dir * -14 }
+                          }
+                          whileHover={prefersReducedMotion ? undefined : { opacity: 0.62, scale: 0.87 }}
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : { type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                          }
+                          className="absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 w-[86%] sm:w-[88%] flex items-center bg-transparent border-0 p-0 cursor-pointer rounded-lg"
+                        >
+                          {sharedInner}
+                        </motion.button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      aria-label="Gambar sebelumnya"
+                      onClick={() => {
+                        playUiClick();
+                        setActiveShotIndex(
+                          (i) => (i - 1 + project.screenshots.length) % project.screenshots.length
+                        );
+                      }}
+                      className="btn-press absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#0B0A0F]/82 border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] cursor-pointer backdrop-blur-sm"
+                    >
+                      <CaretLeft size={20} weight="bold" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Gambar berikutnya"
+                      onClick={() => {
+                        playUiClick();
+                        setActiveShotIndex((i) => (i + 1) % project.screenshots.length);
+                      }}
+                      className="btn-press absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#0B0A0F]/82 border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] cursor-pointer backdrop-blur-sm"
+                    >
+                      <CaretRight size={20} weight="bold" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <motion.div
+                  layoutId={prefersReducedMotion ? undefined : `proj-media-${project.id}`}
+                  transition={{ type: "tween", duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <ProjectImage
+                    src={currentShot.src}
+                    alt={currentShot.alt}
+                    aspectClass="aspect-[16/10]"
+                    radiusClass="rounded-lg"
+                    priority
+                  />
+                </motion.div>
+              )}
 
               {project.screenshots.length > 1 && (
                 <div
