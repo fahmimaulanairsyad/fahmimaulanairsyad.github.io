@@ -234,14 +234,20 @@ export default function ProjectModal({
                             animate={
                               prefersReducedMotion
                                 ? { opacity: 1, x: "0%", scale: 1 }
-                                : { opacity: 1, x: "0%", scale: 1, rotateY: 0, z: 0 }
+                                : {
+                                    opacity: 1,
+                                    x: total === 2 ? (activeShotIndex === 0 ? "-6%" : "6%") : "0%",
+                                    scale: 1,
+                                    rotateY: total === 2 ? (activeShotIndex === 0 ? 4 : -4) : 0,
+                                    z: 0,
+                                  }
                             }
                             transition={
                               prefersReducedMotion
                                 ? { duration: 0 }
-                                : { type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                                : { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className="relative z-20 w-[90%] sm:w-[92%] mx-auto rounded-lg shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
+                            className="relative z-20 w-[74%] sm:w-[76%] mx-auto rounded-lg shadow-[0_24px_56px_rgba(0,0,0,0.72)] ring-1 ring-[rgba(244,243,247,0.18)]"
                           >
                             {sharedInner}
                           </motion.div>
@@ -261,18 +267,20 @@ export default function ProjectModal({
                           initial={false}
                           animate={
                             prefersReducedMotion
-                              ? { opacity: 0.28, x: `${dir * 16}%`, scale: 0.86 }
-                              : { opacity: 0.38, x: `${dir * 16}%`, scale: 0.84, rotateY: dir * -14 }
+                              ? { opacity: 0.52, x: `${dir * 34}%`, scale: 0.78 }
+                              : { opacity: 0.68, x: `${dir * 34}%`, scale: 0.78, rotateY: dir * -22 }
                           }
-                          whileHover={prefersReducedMotion ? undefined : { opacity: 0.62, scale: 0.87 }}
+                          whileHover={prefersReducedMotion ? undefined : { opacity: 0.92, scale: 0.81 }}
                           transition={
                             prefersReducedMotion
                               ? { duration: 0 }
-                              : { type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                              : { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }
                           }
-                          className="absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 w-[86%] sm:w-[88%] flex items-center bg-transparent border-0 p-0 cursor-pointer rounded-lg"
+                          className="absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 w-[68%] sm:w-[70%] flex items-center bg-transparent border-0 p-0 cursor-pointer"
                         >
-                          {sharedInner}
+                          <div className="w-full rounded-lg ring-1 ring-[#B469FF]/48 shadow-[0_16px_38px_rgba(0,0,0,0.62)] overflow-hidden">
+                            {sharedInner}
+                          </div>
                         </motion.button>
                       );
                     })}

@@ -36,7 +36,7 @@ jobs:
       - name: Build static export
         env:
           NEXT_PUBLIC_SITE_URL: https://fahmimaulanairsyad.github.io
-        run: npm run build || npm run build
+        run: npm run build || (rm -rf .next && npm run build) || (rm -rf .next && npx next build --webpack)
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
