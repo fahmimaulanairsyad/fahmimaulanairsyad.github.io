@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ProjectImage from "@/components/ProjectImage";
 import MagneticButton from "@/components/MagneticButton";
+import LetterRollText from "@/components/LetterRollText";
+import PenUnderline from "@/components/PenUnderline";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
 import { useVoidSound } from "@/components/SoundProvider";
 import { HERO_CONTENT, PORTFOLIO_OWNER } from "@/data/portfolio";
@@ -55,10 +57,19 @@ export default function HeroSection() {
             aria-label={HERO_CONTENT.headline}
             className="font-display font-extrabold text-[#F4F3F7] text-[clamp(1.95rem,5.2vw,4.5rem)] leading-[1.04] tracking-[-0.03em]"
           >
-            {HERO_CONTENT.headlineLines.map((line) => (
-              <span key={line} aria-hidden="true" className="block overflow-hidden pb-[0.06em]">
+            {HERO_CONTENT.headlineLines.map((line, idx) => (
+              <span key={line} aria-hidden="true" className="block overflow-hidden pb-[0.12em]">
                 <span data-hero-line className="block">
-                  {line}
+                  {idx === HERO_CONTENT.headlineLines.length - 1 ? (
+                    <>
+                      {line.split(" ").slice(0, -1).join(" ")}{" "}
+                      <PenUnderline strokeWidth={3} delayMs={1020} durationMs={650}>
+                        {line.split(" ").slice(-1)[0]}
+                      </PenUnderline>
+                    </>
+                  ) : (
+                    line
+                  )}
                 </span>
               </span>
             ))}
@@ -83,7 +94,7 @@ export default function HeroSection() {
               }}
               className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-base hover:bg-[#C58AFF] transition-colors"
             >
-              {HERO_CONTENT.primaryCta}
+              <LetterRollText text={HERO_CONTENT.primaryCta} />
             </MagneticButton>
             <MagneticButton
               as="a"
@@ -92,9 +103,9 @@ export default function HeroSection() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => playUiClick()}
-              className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-base hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
+              className="btn-square-fill inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-base"
             >
-              {HERO_CONTENT.secondaryCta}
+              <LetterRollText text={HERO_CONTENT.secondaryCta} />
             </MagneticButton>
           </div>
         </div>
@@ -113,14 +124,16 @@ export default function HeroSection() {
               className="pointer-events-none absolute z-10 w-[60%] left-1/2 -translate-x-1/2 bottom-full translate-y-[8.16%] aspect-[260/196]"
             />
 
-            <ProjectImage
-              src={PORTFOLIO_OWNER.portraitPath}
-              alt={HERO_CONTENT.portraitAlt}
-              aspectClass="aspect-[4/5]"
-              radiusClass="rounded-2xl"
-              imgClassName="object-cover object-top"
-              priority
-            />
+            <div data-mask-reveal="up" data-mask-immediate className="rounded-2xl">
+              <ProjectImage
+                src={PORTFOLIO_OWNER.portraitPath}
+                alt={HERO_CONTENT.portraitAlt}
+                aspectClass="aspect-[4/5]"
+                radiusClass="rounded-2xl"
+                imgClassName="object-cover object-top"
+                priority
+              />
+            </div>
           </div>
         </div>
       </div>

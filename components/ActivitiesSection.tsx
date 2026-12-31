@@ -1,5 +1,6 @@
 import { GameController, Megaphone } from "@phosphor-icons/react/dist/ssr";
 import MagneticButton from "@/components/MagneticButton";
+import SpotlightCard from "@/components/SpotlightCard";
 import { ACTIVITIES, type ActivityItem } from "@/data/portfolio";
 
 function ActivityLogo({ item }: { item: ActivityItem }) {
@@ -66,51 +67,53 @@ export default function ActivitiesSection() {
     >
       <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8 space-y-12">
         <div className="max-w-[58ch] space-y-3">
-          <h2 className="font-display font-extrabold text-[clamp(1.9rem,3.2vw,2.6rem)] text-[#F4F3F7] leading-[1.12] tracking-[-0.025em]">
+          <h2
+            data-mask-reveal="up"
+            className="font-display font-extrabold text-[clamp(1.9rem,3.2vw,2.6rem)] text-[#F4F3F7] leading-[1.12] tracking-[-0.025em] pb-1"
+          >
             Organisasi dan Sertifikasi
           </h2>
-          <p className="text-base text-[#A9A5B8] leading-relaxed">
+          <p data-reveal-item className="text-base text-[#A9A5B8] leading-relaxed">
             Keterlibatan organisasi kampus PENS serta pelatihan terverifikasi di bidang kecerdasan buatan.
           </p>
         </div>
 
-        <div className="divide-y divide-[rgba(244,243,247,0.12)] border-t border-b border-[rgba(244,243,247,0.12)]">
+        <div className="grid grid-cols-1 gap-3.5">
           {ACTIVITIES.map((item) => (
-            <div
-              key={item.title}
-              className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center"
-            >
-              <div className="md:col-span-2 font-mono text-xs sm:text-sm text-[#A9A5B8]">
-                {item.period}
-              </div>
-              <div className="md:col-span-7 min-w-0 flex items-start sm:items-center gap-4">
-                <ActivityLogo item={item} />
-                <div className="min-w-0 space-y-1">
-                  <h3 className="font-display font-bold text-lg sm:text-xl text-[#F4F3F7] leading-snug">
-                    {item.title}
-                  </h3>
-                  <p className="text-base text-[#A9A5B8] leading-relaxed">
-                    {item.detail}
-                  </p>
+            <SpotlightCard key={item.title} data-reveal-item className="p-5 sm:p-6">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center">
+                <div className="md:col-span-2 font-mono text-xs sm:text-sm text-[#A9A5B8]">
+                  {item.period}
+                </div>
+                <div className="md:col-span-7 min-w-0 flex items-start sm:items-center gap-4">
+                  <ActivityLogo item={item} />
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="font-display font-bold text-lg sm:text-xl text-[#F4F3F7] leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-base text-[#A9A5B8] leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </div>
+                </div>
+                <div className="md:col-span-3 md:text-right">
+                  {item.verifyUrl ? (
+                    <MagneticButton
+                      as="a"
+                      strength={4}
+                      href={item.verifyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-square-fill inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7]"
+                    >
+                      {item.verifyLabel ?? "Verifikasi"}
+                    </MagneticButton>
+                  ) : (
+                    <span className="font-mono text-xs text-[#A9A5B8]">{item.category}</span>
+                  )}
                 </div>
               </div>
-              <div className="md:col-span-3 md:text-right">
-                {item.verifyUrl ? (
-                  <MagneticButton
-                    as="a"
-                    strength={4}
-                    href={item.verifyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-sm font-semibold text-[#F4F3F7] hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
-                  >
-                    {item.verifyLabel ?? "Verifikasi"}
-                  </MagneticButton>
-                ) : (
-                  <span className="font-mono text-xs text-[#A9A5B8]">{item.category}</span>
-                )}
-              </div>
-            </div>
+            </SpotlightCard>
           ))}
         </div>
       </div>

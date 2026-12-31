@@ -7,6 +7,8 @@ import { motion, useReducedMotion } from "motion/react";
 import ProjectImage from "@/components/ProjectImage";
 import ProjectModal from "@/components/ProjectModal";
 import MagneticButton from "@/components/MagneticButton";
+import PenUnderline from "@/components/PenUnderline";
+import SpotlightCard from "@/components/SpotlightCard";
 import { useVoidSound } from "@/components/SoundProvider";
 import { PROJECTS, type ProjectItem } from "@/data/portfolio";
 
@@ -72,8 +74,13 @@ export default function ProjectsSection() {
     >
       <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8">
         <div className="max-w-[60ch] space-y-3 pb-12 border-b border-[rgba(244,243,247,0.12)]">
-          <h2 className="font-display font-extrabold text-[clamp(1.9rem,3.2vw,2.6rem)] text-[#F4F3F7] leading-[1.12] tracking-[-0.025em]">
-            Proyek Pilihan
+          <h2
+            data-mask-reveal="up"
+            className="font-display font-extrabold text-[clamp(1.9rem,3.2vw,2.6rem)] text-[#F4F3F7] leading-[1.12] tracking-[-0.025em] pb-1"
+          >
+            <PenUnderline strokeWidth={2.4} durationMs={650}>
+              Proyek Pilihan
+            </PenUnderline>
           </h2>
           <p className="text-base text-[#A9A5B8] leading-relaxed">
             Empat aplikasi yang saya kerjakan dari kebutuhan kompetisi, kuliah, dan penggunaan mandiri. Klik proyek mana pun untuk membaca rincian peran serta tampilannya.
@@ -99,6 +106,7 @@ export default function ProjectsSection() {
               >
                 <div
                   data-project-media
+                  data-mask-reveal="right"
                   className={`${mediaColClass} ${
                     mediaFirst ? "lg:order-1" : "lg:order-2"
                   } min-w-0`}
@@ -112,7 +120,11 @@ export default function ProjectsSection() {
                     aria-label={`Buka detail proyek ${project.title}`}
                     className="group block w-full text-left bg-transparent border-0 p-0 cursor-pointer rounded-xl focus-visible:outline-offset-4"
                   >
-                    <div className="rounded-xl transition-colors duration-200 ring-1 ring-transparent group-hover:ring-[#B469FF]/55">
+                    <motion.div
+                      layoutId={prefersReducedMotion ? undefined : `proj-media-${project.id}`}
+                      transition={{ type: "tween", duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="rounded-xl transition-colors duration-200 ring-1 ring-transparent group-hover:ring-[#B469FF]/55"
+                    >
                       <ProjectImage
                         src={coverShot.src}
                         alt={coverShot.alt}
@@ -120,64 +132,71 @@ export default function ProjectsSection() {
                         radiusClass="rounded-xl"
                         hoverZoom
                       />
-                    </div>
+                    </motion.div>
                   </motion.button>
                 </div>
 
                 <div
+                  data-reveal-item
                   className={`${textColClass} ${
                     mediaFirst ? "lg:order-2" : "lg:order-1"
-                  } min-w-0 space-y-4`}
+                  } min-w-0`}
                 >
-                  <h3 className="font-display font-bold text-2xl sm:text-[30px] text-[#F4F3F7] leading-[1.16] tracking-[-0.02em]">
-                    {project.title}
-                  </h3>
-
-                  <p className="font-mono text-xs sm:text-sm font-medium text-[#B469FF]">
-                    {project.contextLabel}
-                  </p>
-
-                  <p className="text-base text-[#A9A5B8] leading-[1.7]">
-                    {project.summary}
-                  </p>
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {project.stack.map((tech) => (
-                      <motion.span
-                        key={tech}
-                        whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                        transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                        className="font-mono text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-[#13121A] border border-[rgba(244,243,247,0.14)] text-[#F4F3F7] hover:border-[#B469FF]/60 transition-colors"
-                      >
-                        {tech}
-                      </motion.span>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <MagneticButton
-                      as="button"
-                      type="button"
-                      strength={5}
-                      onClick={(event) => openProject(project, event.currentTarget)}
-                      className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#13121A] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF] transition-colors cursor-pointer"
+                  <SpotlightCard className="p-5 sm:p-6 space-y-4">
+                    <motion.h3
+                      layoutId={prefersReducedMotion ? undefined : `proj-title-${project.id}`}
+                      transition={{ type: "tween", duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="font-display font-bold text-2xl sm:text-[30px] text-[#F4F3F7] leading-[1.16] tracking-[-0.02em]"
                     >
-                      Lihat Detail
-                    </MagneticButton>
+                      {project.title}
+                    </motion.h3>
 
-                    {project.liveUrl && (
+                    <p className="font-mono text-xs sm:text-sm font-medium text-[#B469FF]">
+                      {project.contextLabel}
+                    </p>
+
+                    <p className="text-base text-[#A9A5B8] leading-[1.7]">
+                      {project.summary}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {project.stack.map((tech) => (
+                        <motion.span
+                          key={tech}
+                          whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                          className="font-mono text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-[#0B0A0F]/60 border border-[rgba(244,243,247,0.14)] text-[#F4F3F7] hover:border-[#B469FF]/60 transition-colors"
+                        >
+                          {tech}
+                        </motion.span>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
                       <MagneticButton
-                        as="a"
-                        strength={6}
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF] transition-colors"
+                        as="button"
+                        type="button"
+                        strength={5}
+                        onClick={(event) => openProject(project, event.currentTarget)}
+                        className="btn-square-fill inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#13121A] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-sm sm:text-base cursor-pointer"
                       >
-                        Buka Aplikasi
+                        Lihat Detail
                       </MagneticButton>
-                    )}
-                  </div>
+
+                      {project.liveUrl && (
+                        <MagneticButton
+                          as="a"
+                          strength={6}
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-sm sm:text-base hover:bg-[#C58AFF] transition-colors"
+                        >
+                          Buka Aplikasi
+                        </MagneticButton>
+                      )}
+                    </div>
+                  </SpotlightCard>
                 </div>
               </article>
             );

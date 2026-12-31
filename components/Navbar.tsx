@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { List, MusicNotes, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import BlackCatMascot from "@/components/BlackCatMascot";
+import LetterRollText from "@/components/LetterRollText";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
 import { useVoidSound } from "@/components/SoundProvider";
@@ -13,10 +14,22 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
   const [brandHovered, setBrandHovered] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
-  const { activeSection, scrollToSection } = useSmoothScroll();
+  const { activeSection, scrollToSection, subscribeScroll } = useSmoothScroll();
   const { soundEnabled, bgmEnabled, toggleSound, toggleBgm, toggleAllAudio, playUiHover, playUiClick } = useVoidSound();
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const sync = () => setIsScrolled(window.scrollY > 36);
+    sync();
+    const unsub = subscribeScroll(({ scroll }) => setIsScrolled(scroll > 36));
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      unsub();
+      window.removeEventListener("scroll", sync);
+    };
+  }, [subscribeScroll]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -39,7 +52,14 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 h-16 bg-[#0B0A0F]/92 backdrop-blur-md border-b border-[rgba(244,243,247,0.12)]">
+    <header
+      data-sticky-scrolled={isScrolled ? "true" : "false"}
+      className={`sticky top-0 z-50 h-16 backdrop-blur-md border-b transition-all duration-300 ${
+        isScrolled
+          ? "bg-[#0B0A0F]/96 border-[#B469FF]/28 shadow-[0_10px_28px_rgba(0,0,0,0.48)]"
+          : "bg-[#0B0A0F]/82 border-[rgba(244,243,247,0.12)]"
+      }`}
+    >
       <div className="max-w-[1160px] mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
         <a
           href="#beranda"
@@ -95,7 +115,9 @@ export default function Navbar() {
                     className="absolute inset-0 rounded-[10px] bg-[#1B1926] border border-[rgba(244,243,247,0.12)] -z-10"
                   />
                 )}
-                <span className="relative z-10">{item.label}</span>
+                <span className="relative z-10">
+                  <LetterRollText text={item.label} />
+                </span>
                 {isActive && (
                   <motion.span
                     layoutId={prefersReducedMotion ? undefined : "nav-active-underline"}
@@ -146,7 +168,7 @@ export default function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => playUiClick()}
-            className="inline-flex items-center justify-center whitespace-nowrap min-h-[40px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-sm font-semibold text-[#F4F3F7] hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
+            className="btn-square-fill inline-flex items-center justify-center whitespace-nowrap min-h-[40px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-sm font-semibold text-[#F4F3F7]"
           >
             Unduh CV
           </MagneticButton>

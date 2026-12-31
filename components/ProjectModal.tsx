@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { X } from "@phosphor-icons/react";
 import ProjectImage from "@/components/ProjectImage";
 import MagneticButton from "@/components/MagneticButton";
@@ -27,13 +27,36 @@ export default function ProjectModal({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const onCloseRef = useRef(onClose);
+  const rubberTimerRef = useRef<number | null>(null);
+  const rawRubberY = useMotionValue(0);
+  const rubberY = useSpring(rawRubberY, { stiffness: 280, damping: 18, mass: 0.5 });
   const [activeShotIndex, setActiveShotIndex] = useState(0);
 
   onCloseRef.current = onClose;
 
   useEffect(() => {
     setActiveShotIndex(0);
-  }, [project?.id]);
+    rawRubberY.set(0);
+  }, [project?.id, rawRubberY]);
+
+  const handleModalWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !dialogRef.current) return;
+    const el = dialogRef.current;
+    const atTop = el.scrollTop <= 1 && event.deltaY < 0;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && event.deltaY > 0;
+    if (!atTop && !atBottom) return;
+
+    const pull = Math.sign(-event.deltaY) * Math.min(10, Math.abs(event.deltaY) * 0.12);
+    rawRubberY.set(Math.max(-22, Math.min(22, rawRubberY.get() + pull)));
+    if (rubberTimerRef.current) window.clearTimeout(rubberTimerRef.current);
+    rubberTimerRef.current = window.setTimeout(() => rawRubberY.set(0), 110);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (rubberTimerRef.current) window.clearTimeout(rubberTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!project) return;
@@ -134,26 +157,30 @@ export default function ProjectModal({
             aria-modal="true"
             aria-labelledby="project-modal-title"
             data-lenis-prevent
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.95, y: 14 }}
+            style={prefersReducedMotion ? undefined : { y: rubberY }}
+            onWheel={handleModalWheel}
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={
               prefersReducedMotion
                 ? { opacity: 0, transition: { duration: 0 } }
-                : { opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.14, ease: "easeIn" } }
+                : { opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.12, ease: "easeIn" } }
             }
-            transition={{ type: "spring", stiffness: 360, damping: 28 }}
+            transition={{ type: "spring", stiffness: 460, damping: 36 }}
             onClick={(event) => event.stopPropagation()}
             className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto overscroll-contain rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
           >
             {/* Header row: H3 first, metadata directly below (zero eyebrow) */}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-1">
-                <h3
+                <motion.h3
                   id="project-modal-title"
+                  layoutId={prefersReducedMotion ? undefined : `proj-title-${project.id}`}
+                  transition={{ type: "tween", duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F3F7] leading-tight tracking-[-0.02em]"
                 >
                   {project.title}
-                </h3>
+                </motion.h3>
                 <p className="font-mono text-xs sm:text-sm text-[#B469FF] font-medium">
                   {project.contextLabel}
                 </p>
@@ -173,7 +200,9 @@ export default function ProjectModal({
 
             {/* Concentric inner frame (modal 16px -> inner frame 8px) with full ARIA tabpanel */}
             <div className="space-y-3">
-              <div
+              <motion.div
+                layoutId={prefersReducedMotion ? undefined : `proj-media-${project.id}`}
+                transition={{ type: "tween", duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 id={`modal-panel-${project.id}-${activeShotIndex}`}
                 role={project.screenshots.length > 1 ? "tabpanel" : undefined}
                 aria-labelledby={
@@ -189,7 +218,7 @@ export default function ProjectModal({
                   radiusClass="rounded-lg"
                   priority
                 />
-              </div>
+              </motion.div>
 
               {project.screenshots.length > 1 && (
                 <div
@@ -293,7 +322,7 @@ export default function ProjectModal({
                   type="button"
                   strength={4}
                   onClick={() => onCloseRef.current()}
-                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm sm:text-base hover:border-[#B469FF] hover:text-[#B469FF] transition-colors cursor-pointer"
+                  className="btn-square-fill inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] font-semibold text-sm sm:text-base cursor-pointer"
                 >
                   Tutup
                 </MagneticButton>

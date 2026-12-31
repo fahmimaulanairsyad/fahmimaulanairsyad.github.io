@@ -176,11 +176,69 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
         });
       });
 
+      // Rubber-band past top & bottom edge elastic pull on #konten-utama
+      const mainEl = document.getElementById("konten-utama");
+      let rubberY = 0;
+      let rubberResetTimer: number | null = null;
+      const syncCatDuringBounce = () => {
+        if (!lenisRef.current) return;
+        notify({
+          scroll: lenisRef.current.scroll,
+          limit: lenisRef.current.limit,
+          progress: lenisRef.current.progress,
+          velocity: lenisRef.current.velocity,
+          direction: 0,
+        });
+      };
+      const onEdgeWheel = (event: WheelEvent) => {
+        if (!mainEl || !lenisRef.current || lenisRef.current.isStopped) return;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest("[data-lenis-prevent]")) return;
+
+        const atTop = lenisRef.current.scroll <= 1 && event.deltaY < 0;
+        const atBottom =
+          lenisRef.current.limit - lenisRef.current.scroll <= 1 && event.deltaY > 0;
+        if (!atTop && !atBottom) return;
+
+        const pull = Math.sign(-event.deltaY) * Math.min(8, Math.abs(event.deltaY) * 0.09);
+        rubberY = Math.max(-18, Math.min(18, rubberY + pull));
+        gsap.killTweensOf(mainEl);
+        gsap.to(mainEl, {
+          y: rubberY,
+          duration: 0.14,
+          ease: "power2.out",
+          onUpdate: syncCatDuringBounce,
+        });
+
+        if (rubberResetTimer) window.clearTimeout(rubberResetTimer);
+        rubberResetTimer = window.setTimeout(() => {
+          rubberY = 0;
+          gsap.to(mainEl, {
+            y: 0,
+            duration: 0.56,
+            ease: "elastic.out(1, 0.45)",
+            clearProps: "transform",
+            onUpdate: syncCatDuringBounce,
+            onComplete: syncCatDuringBounce,
+          });
+        }, 120);
+      };
+      window.addEventListener("wheel", onEdgeWheel, { passive: true });
+
       tickFn = (time: number) => {
         lenis.raf(time * 1000);
       };
       gsap.ticker.add(tickFn);
       gsap.ticker.lagSmoothing(0);
+
+      const prevTeardown = ctx;
+      if (prevTeardown) {
+        prevTeardown.add(() => {
+          if (rubberResetTimer) window.clearTimeout(rubberResetTimer);
+          window.removeEventListener("wheel", onEdgeWheel);
+          if (mainEl) gsap.set(mainEl, { clearProps: "transform" });
+        });
+      }
     };
 
     setup(mediaQuery.matches);
