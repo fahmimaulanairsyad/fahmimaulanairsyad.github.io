@@ -61,7 +61,7 @@ export default function ContactSection() {
           <div
             data-cat-contact-anchor
             aria-hidden="true"
-            className="pointer-events-none self-end shrink-0 -mb-[14px] w-[174px] sm:w-[206px] aspect-[248/182]"
+            className="pointer-events-none self-end shrink-0 -mb-[5px] w-[180px] sm:w-[213px] aspect-[260/196]"
           />
         </div>
 

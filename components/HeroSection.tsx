@@ -104,7 +104,7 @@ export default function HeroSection() {
               data-hero-cat-stage
               data-cat-hero-anchor
               aria-hidden="true"
-              className="pointer-events-none absolute z-10 w-[58%] right-[4%] bottom-full translate-y-[12%] aspect-[248/182]"
+              className="pointer-events-none absolute z-10 w-[60%] right-[3%] bottom-full translate-y-[3%] aspect-[260/196]"
             />
 
             <ProjectImage

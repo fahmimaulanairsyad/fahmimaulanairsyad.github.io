@@ -1,20 +1,36 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { computePupilOffset } from "@/lib/catEyeMath";
 
+export interface CatRigState {
+  /** 0.0 = crouched/perched on photo box or Mari Terhubung, 1.0 = full stalking walk */
+  walkBlend: number;
+  /** Continuous walk phase in radians */
+  stridePhase: number;
+  /** True while actively stepping */
+  isMoving: boolean;
+  /** Extra body pitch angle in degrees */
+  tiltDeg: number;
+  /** Horizontal facing direction ("left" is native SVG facing) */
+  facing: "left" | "right";
+}
+
+export interface CatRigHandle {
+  applyRig: (state: CatRigState) => void;
+}
+
 export interface BlackCatMascotProps {
-  variant: "perch" | "walk" | "mark";
-  /** Walk cycle frame 0..3 when variant === "walk" */
-  walkFrame?: 0 | 1 | 2 | 3;
-  /** Scroll walking state when variant === "walk" */
-  walkState?: "idle" | "down" | "up";
-  /** Horizontal facing direction ("left" is default SVG facing) */
-  facing?: "left" | "right";
-  /** Extra body pitch angle in degrees (used during hop-off, zigzag slope, and climbing Mari Terhubung) */
-  tiltDeg?: number;
-  /** Custom aria-label for current location */
+  variant: "full" | "mark";
   ariaLabel?: string;
   className?: string;
   interactive?: boolean;
@@ -23,281 +39,351 @@ export interface BlackCatMascotProps {
 interface EyeSpec {
   cx: number;
   cy: number;
-  /** Fierce Kurotsuki narrowed predator eye window (wider open iris so cursor tracking pops clearly!) */
   eyePath: string;
-  /** Heavy dark furrowed brow/lash sweep */
   browPath: string;
-  /** Sinister V-slanted closed blink slit */
   blinkPath: string;
-  /** Sharp vertical predator slit pupil dimensions */
   slitHalfW: number;
   slitHalfH: number;
-  /** Crisp specular glint offset */
   glintDx: number;
   glintDy: number;
   glintR: number;
-  /** Generous travel inside clipped iris so eye tracking is unmistakably visible */
   maxRx: number;
   maxRy: number;
 }
 
-// Both "perch" and "walk" share the EXACT SAME 248x182 viewBox so size NEVER shifts across the journey!
-const EYE_SPECS: Record<"perch" | "walk", { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec }> = {
-  perch: {
-    vbW: 248,
-    vbH: 182,
-    left: {
-      cx: 60,
-      cy: 79,
-      eyePath: "M 44 70 C 54 71.5 66 75.5 72.5 82.5 C 63 89.5 49 85 44 70 Z",
-      browPath: "M 41 67.5 C 53 69.5 66 74.2 74.5 82",
-      blinkPath: "M 45 74.5 Q 58.5 80.5 71.5 82.2",
-      slitHalfW: 3.1,
-      slitHalfH: 8.8,
-      glintDx: -3.2,
-      glintDy: -2.4,
-      glintR: 1.9,
-      maxRx: 7.4,
-      maxRy: 3.6,
-    },
-    right: {
-      cx: 102,
-      cy: 77,
-      eyePath: "M 84.5 82 C 92 72.5 106 67.8 119.5 66.8 C 115.5 83.5 96.5 89.5 84.5 82 Z",
-      browPath: "M 82.8 81.2 C 91 70.5 106.5 65.5 122.5 64.5",
-      blinkPath: "M 85.5 81 Q 101.5 77 118 71.5",
-      slitHalfW: 3.5,
-      slitHalfH: 9.5,
-      glintDx: -3.6,
-      glintDy: -2.6,
-      glintR: 2.1,
-      maxRx: 8.4,
-      maxRy: 4.0,
-    },
+// Unified 260x196 viewBox for ALL poses (sitting, morphing, walking, climbing) -> 100% consistent character & size!
+const FULL_EYES: { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec } = {
+  vbW: 260,
+  vbH: 196,
+  left: {
+    cx: 41,
+    cy: 92,
+    // Sleek organic predator almond eye inspired by shadow-cat reference (colored in Yve crystal-violet!)
+    eyePath: "M 32 82.5 C 39.5 84.5 46.5 89 49.5 96.5 C 43 101.5 34.5 96.5 32 82.5 Z",
+    browPath: "M 30.2 80.5 C 39 82.8 46.8 87.8 50.8 96",
+    blinkPath: "M 32.5 87.5 Q 41 93.5 49 95.8",
+    slitHalfW: 2.5,
+    slitHalfH: 7.4,
+    glintDx: -2.4,
+    glintDy: -2.1,
+    glintR: 1.7,
+    maxRx: 6.2,
+    maxRy: 3.4,
   },
-  walk: {
-    vbW: 248,
-    vbH: 182,
-    left: {
-      cx: 56,
-      cy: 68,
-      eyePath: "M 41.5 60 C 50.5 61.4 61 65 67 71.5 C 58.5 77.8 46 73.5 41.5 60 Z",
-      browPath: "M 38.8 57.8 C 49.5 59.5 61.2 63.8 68.8 71",
-      blinkPath: "M 42.5 64 Q 54.5 69.2 66 71",
-      slitHalfW: 2.8,
-      slitHalfH: 8.0,
-      glintDx: -2.9,
-      glintDy: -2.1,
-      glintR: 1.75,
-      maxRx: 6.8,
-      maxRy: 3.3,
-    },
-    right: {
-      cx: 94,
-      cy: 66,
-      eyePath: "M 78 71 C 85 62.2 97.5 58 110 57 C 106.5 72 89 77.5 78 71 Z",
-      browPath: "M 76.5 70.2 C 84 60.5 98 56 112.8 55",
-      blinkPath: "M 79 70 Q 93.5 66.5 108.8 61.5",
-      slitHalfW: 3.2,
-      slitHalfH: 8.6,
-      glintDx: -3.3,
-      glintDy: -2.3,
-      glintR: 1.95,
-      maxRx: 7.8,
-      maxRy: 3.6,
-    },
+  right: {
+    cx: 71,
+    cy: 90,
+    eyePath: "M 59 95.5 C 64.5 86.2 74.5 81.2 85 80.5 C 82.5 95.5 68.5 101.5 59 95.5 Z",
+    browPath: "M 57.5 94.8 C 63.8 84.2 75 79.2 87.2 78.5",
+    blinkPath: "M 59.8 94.5 Q 71.5 90.8 84 85.2",
+    slitHalfW: 2.9,
+    slitHalfH: 8.2,
+    glintDx: -2.8,
+    glintDy: -2.3,
+    glintR: 1.9,
+    maxRx: 7.4,
+    maxRy: 3.8,
   },
 };
 
 const VOID_SHARDS_BURST = [
-  { id: 0, dx: -28, dy: -34, size: 6 },
-  { id: 1, dx: 32, dy: -30, size: 5.5 },
-  { id: 2, dx: -40, dy: -6, size: 4.5 },
-  { id: 3, dx: 40, dy: 4, size: 5 },
-  { id: 4, dx: 3, dy: -44, size: 7 },
+  { id: 0, dx: -26, dy: -32, size: 5.5 },
+  { id: 1, dx: 30, dy: -28, size: 5 },
+  { id: 2, dx: -36, dy: -4, size: 4.5 },
+  { id: 3, dx: 36, dy: 6, size: 4.5 },
+  { id: 4, dx: 4, dy: -40, size: 6.5 },
 ];
-
-interface FlameWispSpec {
-  x: number;
-  y: number;
-  scale: number;
-  rot: number;
-  delay: string;
-  dur: string;
-  flip?: boolean;
-}
-
-// Many SMALL Sakuga flame wisps hugging the contour like Kurotsuki (preserving sleek cat silhouette!)
-const PERCH_FLAMES: FlameWispSpec[] = [
-  { x: 40, y: 40, scale: 0.38, rot: -22, delay: "-0.05s", dur: "0.58s" },
-  { x: 64, y: 40, scale: 0.34, rot: -8, delay: "-0.22s", dur: "0.64s", flip: true },
-  { x: 112, y: 22, scale: 0.40, rot: 12, delay: "-0.37s", dur: "0.60s" },
-  { x: 132, y: 66, scale: 0.36, rot: 22, delay: "-0.14s", dur: "0.66s", flip: true },
-  { x: 94, y: 100, scale: 0.44, rot: -8, delay: "-0.48s", dur: "0.56s" },
-  { x: 118, y: 93, scale: 0.50, rot: 4, delay: "-0.11s", dur: "0.62s", flip: true },
-  { x: 142, y: 91, scale: 0.52, rot: 10, delay: "-0.29s", dur: "0.58s" },
-  { x: 165, y: 100, scale: 0.46, rot: 18, delay: "-0.51s", dur: "0.64s", flip: true },
-  { x: 180, y: 120, scale: 0.40, rot: 26, delay: "-0.18s", dur: "0.60s" },
-  { x: 58, y: 130, scale: 0.36, rot: -24, delay: "-0.41s", dur: "0.65s", flip: true },
-  { x: 204, y: 118, scale: 0.42, rot: 18, delay: "-0.07s", dur: "0.57s" },
-  { x: 224, y: 90, scale: 0.48, rot: 12, delay: "-0.33s", dur: "0.61s", flip: true },
-  { x: 218, y: 64, scale: 0.38, rot: 2, delay: "-0.54s", dur: "0.55s" },
-];
-
-const WALK_FLAMES: FlameWispSpec[] = [
-  { x: 35, y: 34, scale: 0.36, rot: -16, delay: "-0.09s", dur: "0.58s" },
-  { x: 104, y: 18, scale: 0.38, rot: 16, delay: "-0.31s", dur: "0.62s", flip: true },
-  { x: 114, y: 78, scale: 0.44, rot: 14, delay: "-0.15s", dur: "0.56s" },
-  { x: 136, y: 72, scale: 0.52, rot: 18, delay: "-0.44s", dur: "0.60s", flip: true },
-  { x: 160, y: 74, scale: 0.48, rot: 22, delay: "-0.22s", dur: "0.58s" },
-  { x: 180, y: 88, scale: 0.42, rot: 28, delay: "-0.52s", dur: "0.64s", flip: true },
-  { x: 74, y: 134, scale: 0.34, rot: 16, delay: "-0.12s", dur: "0.62s" },
-  { x: 148, y: 134, scale: 0.36, rot: 20, delay: "-0.39s", dur: "0.59s", flip: true },
-  { x: 202, y: 82, scale: 0.42, rot: 22, delay: "-0.26s", dur: "0.57s" },
-  { x: 222, y: 54, scale: 0.46, rot: 16, delay: "-0.04s", dur: "0.60s", flip: true },
-  { x: 214, y: 32, scale: 0.38, rot: 10, delay: "-0.47s", dur: "0.55s" },
-];
-
-function buildSlitPath(cx: number, cy: number, halfW: number, halfH: number) {
-  return `M ${cx} ${cy - halfH} Q ${cx + halfW * 1.45} ${cy} ${cx} ${cy + halfH} Q ${cx - halfW * 1.45} ${cy} ${cx} ${cy - halfH} Z`;
-}
 
 /**
- * 6-frame Sakuga hand-drawn flame wisp modeled after the reference S-wave + negative-space bite + pinch-off droplet loop.
- * Uses pure GPU CSS steps(1) opacity cycling (zero React re-renders, freezes cleanly on frame 0 under prefers-reduced-motion).
+ * 6-frame seamless dark-void flame/smoke ribbons that MELT directly out of the cat's arched spine & rump:
+ * thin, razor-tapered wispy C-hooks & open curling shadow-violet tendrils (no thick puffy blobs, zero seam!).
  */
-function VoidFlameWisp({
-  spec,
-  gradId,
-  coreId,
-}: {
-  spec: FlameWispSpec;
-  gradId: string;
-  coreId: string;
-}) {
-  const sx = spec.flip ? -spec.scale : spec.scale;
-  const styleVars = {
-    "--vf-delay": spec.delay,
-    "--vf-dur": spec.dur,
-  } as CSSProperties;
-
+function SeamlessSpineVoidFlames({ fillId, rimId }: { fillId: string; rimId: string }) {
+  const durStyle = { "--vf-dur": "0.68s", "--vf-delay": "0s" } as CSSProperties;
   return (
-    <g
-      transform={`translate(${spec.x}, ${spec.y}) rotate(${spec.rot}) scale(${sx}, ${spec.scale})`}
-      style={styleVars}
-    >
-      {/* Frame 0: Plump base, S-wave curling right */}
+    <g style={durStyle} filter={`url(#${rimId})`}>
+      {/* Frame 0: Thin sweeping dark-violet shadow ribbons & open hooked C-curls peeling backward off spine */}
       <g className="vf-f0">
         <path
-          d="M 0 0 C -11 -4 -14 -16 -6 -24 C 1 -30 8 -34 11 -44 C 14 -31 11 -20 5 -12 C 11 -10 10 -2 0 0 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M -1 -2 C -6 -6 -6 -15 0 -21 C 4 -15 4 -6 -1 -2 Z"
-          fill={`url(#${coreId})`}
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 86 86 C 90 73 102 68 110 56 C 107 65 113 67 124 62 C 134 54 146 42 162 43 C 174 44 182 37 190 36 C 182 44 176 47 167 48 C 177 50 185 56 184 64 C 182 70 173 72 165 69 C 175 68 178 63 176 58 C 172 53 160 52 152 57 C 166 59 182 65 196 74 C 204 79 208 86 202 90 C 194 94 184 90 177 84 C 187 86 196 84 195 79 C 193 74 181 71 170 72 C 178 81 186 92 184 106 L 166 106 L 88 98 Z M 128 65 C 136 58 148 56 151 61 C 152 65 139 69 128 67 Z"
         />
       </g>
 
-      {/* Frame 1: Left-flank negative-space bite rises, neck pinches thin */}
+      {/* Frame 1: Wispy C-hooks drift backward & stretch, shoulder tendril curls sharper */}
       <g className="vf-f1">
         <path
-          d="M 0 0 C -12 -5 -12 -15 -3 -19 C -8 -24 -6 -32 3 -40 C 7 -45 6 -51 2 -54 C 12 -46 13 -34 6 -24 C 13 -16 11 -4 0 0 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M 1 -3 C -4 -7 -3 -14 2 -18 C 6 -12 5 -5 1 -3 Z"
-          fill={`url(#${coreId})`}
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 86 86 C 88 71 98 63 104 51 C 105 61 113 64 126 58 C 138 49 152 38 169 40 C 181 42 190 36 197 38 C 188 45 181 49 172 49 C 183 52 191 59 189 67 C 186 73 176 74 168 70 C 179 69 182 64 180 59 C 175 54 163 53 155 58 C 170 61 186 68 199 78 C 206 83 209 90 202 93 C 194 96 184 91 177 85 C 187 88 196 86 196 81 C 194 76 182 73 171 73 C 179 82 186 93 184 106 L 166 106 L 88 98 Z M 133 63 C 142 55 155 54 157 59 C 158 64 144 67 133 65 Z"
         />
       </g>
 
-      {/* Frame 2: Top flame droplet PINCHES OFF and floats upward while body snaps left! */}
+      {/* Frame 2: Upper ribbon curls open cleanly while new shoulder flame rises */}
       <g className="vf-f2">
         <path
-          d="M 0 0 C -11 -4 -15 -14 -9 -25 C -5 -32 2 -31 4 -24 C 9 -28 14 -20 10 -10 C 8 -4 5 -1 0 0 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M 4 -38 C 1 -44 5 -52 10 -56 C 12 -49 10 -41 4 -38 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M -2 -3 C -6 -8 -5 -16 0 -20 C 3 -14 3 -6 -2 -3 Z"
-          fill={`url(#${coreId})`}
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 86 86 C 91 74 103 66 113 52 C 111 61 118 63 130 55 C 144 45 160 36 177 41 C 187 44 196 41 203 42 C 193 49 184 52 175 51 C 186 55 194 63 191 71 C 188 76 177 76 169 71 C 180 71 184 66 181 61 C 176 56 164 54 156 59 C 172 63 188 71 201 82 C 207 87 208 94 200 95 C 192 97 183 91 176 85 C 187 89 195 88 195 83 C 193 78 182 74 171 74 C 179 83 186 93 184 106 L 166 106 L 88 98 Z M 120 69 C 128 62 140 61 142 66 C 142 70 130 73 120 71 Z"
         />
       </g>
 
-      {/* Frame 3: Detached droplet shrinks high above, right-flank bite carves in */}
+      {/* Frame 3: Mid-back tendril lifts cleanly into sharp crescent arc, rear wisp tapers thin */}
       <g className="vf-f3">
         <path
-          d="M 0 0 C -10 -4 -13 -15 -6 -26 C -1 -34 -7 -41 -11 -45 C 1 -42 9 -34 8 -23 C 3 -18 11 -13 10 -6 C 8 -1 4 0 0 0 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M 8 -50 C 7 -55 10 -60 13 -63 C 14 -58 12 -52 8 -50 Z"
-          fill={`url(#${gradId})`}
-          opacity="0.75"
-        />
-        <path
-          d="M -1 -3 C -5 -8 -4 -15 1 -19 C 4 -13 3 -6 -1 -3 Z"
-          fill={`url(#${coreId})`}
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 86 86 C 89 70 100 61 112 49 C 112 59 120 61 134 52 C 148 41 165 37 182 43 C 192 47 200 46 207 47 C 195 53 185 55 175 53 C 186 58 193 66 189 73 C 185 78 175 77 168 72 C 179 72 183 68 180 63 C 175 57 163 55 155 60 C 170 65 186 73 198 84 C 204 89 204 95 196 96 C 189 96 181 90 175 84 C 185 89 193 89 193 84 C 191 79 180 75 170 75 C 178 83 186 93 184 106 L 166 106 L 88 98 Z M 124 67 C 133 59 146 58 148 63 C 148 68 135 71 124 69 Z"
         />
       </g>
 
-      {/* Frame 4: Right-flank bite rolls higher, left tip stretches into thin pinch neck */}
+      {/* Frame 4: Rear crescent snaps sleekly upward, shoulder wave peaks forward */}
       <g className="vf-f4">
         <path
-          d="M 0 0 C -12 -5 -14 -16 -5 -22 C -12 -28 -11 -39 -4 -49 C -1 -41 5 -36 10 -27 C 14 -18 11 -5 0 0 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M 1 -3 C -4 -8 -3 -15 2 -20 C 6 -13 5 -6 1 -3 Z"
-          fill={`url(#${coreId})`}
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 86 86 C 88 72 99 65 107 54 C 108 63 116 65 128 58 C 140 48 156 38 173 40 C 184 42 192 35 199 34 C 190 43 182 47 173 48 C 184 51 192 58 190 66 C 187 72 177 73 169 69 C 180 69 183 64 180 59 C 175 54 162 52 154 57 C 169 61 185 68 198 78 C 205 83 207 90 200 93 C 192 95 183 90 176 84 C 186 88 195 86 195 81 C 193 76 181 72 170 72 C 178 81 186 92 184 106 L 166 106 L 88 98 Z M 130 64 C 139 56 151 55 153 60 C 154 65 141 68 130 66 Z"
         />
       </g>
 
-      {/* Frame 5: Second wisp detaches high-left as base swells right into Frame 0 */}
+      {/* Frame 5: Seamless return into Frame 0 */}
       <g className="vf-f5">
         <path
-          d="M 0 0 C -10 -4 -13 -13 -7 -22 C -2 -29 6 -33 10 -25 C 13 -17 11 -5 0 0 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M -7 -36 C -11 -42 -9 -50 -4 -55 C -1 -48 -3 -40 -7 -36 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path
-          d="M 0 -2 C -4 -7 -4 -14 2 -18 C 5 -12 4 -5 0 -2 Z"
-          fill={`url(#${coreId})`}
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 86 86 C 90 73 100 67 109 55 C 108 64 114 66 126 60 C 136 52 149 40 165 42 C 177 43 186 36 193 35 C 185 43 178 47 169 48 C 180 50 188 57 186 65 C 184 71 174 72 166 69 C 177 68 180 63 178 58 C 173 53 161 52 153 57 C 167 60 183 66 197 76 C 205 81 208 88 201 91 C 193 94 184 90 177 84 C 187 87 196 85 195 80 C 193 75 181 71 170 72 C 178 81 186 92 184 106 L 166 106 L 88 98 Z M 129 65 C 138 57 150 56 152 61 C 153 65 140 69 129 67 Z"
         />
       </g>
     </g>
   );
 }
 
-export default function BlackCatMascot({
-  variant,
-  walkFrame = 0,
-  walkState = "idle",
-  facing = "left",
-  tiltDeg = 0,
-  ariaLabel,
-  className = "",
-  interactive = true,
-}: BlackCatMascotProps) {
+/**
+ * 6-frame seamless void-flame loop peeling organically off the outer curve of the sweeping tail
+ * (just like the reference shadow-cat's tail smoke loop!).
+ */
+function SeamlessTailVoidLoop({ fillId, rimId }: { fillId: string; rimId: string }) {
+  const durStyle = { "--vf-dur": "0.74s", "--vf-delay": "-0.18s" } as CSSProperties;
+  return (
+    <g style={durStyle} filter={`url(#${rimId})`}>
+      <g className="vf-f0">
+        <path
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 212 118 C 228 110 242 118 242 134 C 242 148 232 158 220 162 L 212 148 C 220 144 226 138 224 129 C 222 124 216 123 210 126 Z M 224 122 C 232 120 236 128 234 137 C 232 143 226 146 223 141 C 226 135 227 127 224 122 Z"
+        />
+      </g>
+      <g className="vf-f1">
+        <path
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 211 116 C 229 106 245 114 245 131 C 245 147 234 157 221 161 L 212 148 C 221 143 228 136 225 127 C 223 122 217 121 210 124 Z M 226 119 C 235 117 239 125 237 135 C 234 142 227 144 224 139 C 228 133 228 124 226 119 Z"
+        />
+      </g>
+      <g className="vf-f2">
+        <path
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 212 117 C 228 109 244 119 244 136 C 243 151 232 160 219 163 L 212 149 C 220 145 227 139 225 130 C 223 124 217 123 211 126 Z M 225 123 C 234 121 238 130 235 139 C 233 145 226 147 223 142 C 227 136 228 128 225 123 Z"
+        />
+      </g>
+      <g className="vf-f3">
+        <path
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 210 119 C 227 112 241 122 241 138 C 240 152 230 161 218 164 L 212 150 C 220 146 225 140 223 132 C 221 126 216 125 210 127 Z M 223 125 C 231 124 235 132 233 141 C 231 146 225 148 222 143 C 225 137 226 130 223 125 Z"
+        />
+      </g>
+      <g className="vf-f4">
+        <path
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 211 116 C 230 107 244 116 244 133 C 244 148 233 158 220 162 L 212 148 C 221 144 227 137 225 128 C 222 123 217 122 210 125 Z M 225 120 C 234 118 238 127 236 136 C 233 143 227 145 224 140 C 227 134 228 125 225 120 Z"
+        />
+      </g>
+      <g className="vf-f5">
+        <path
+          fillRule="evenodd"
+          fill={`url(#${fillId})`}
+          d="M 212 117 C 228 109 243 117 243 134 C 242 149 232 158 219 162 L 212 148 C 220 144 226 138 224 129 C 222 124 216 123 210 126 Z M 224 122 C 232 120 237 128 234 137 C 232 143 226 146 223 141 C 226 135 227 127 224 122 Z"
+        />
+      </g>
+    </g>
+  );
+}
+
+/**
+ * 6-frame wispy dark-violet flame curls peeling gently off the organic curved ears & neck!
+ */
+function SeamlessEarVoidWisps({ fillId, rimId }: { fillId: string; rimId: string }) {
+  const durStyle = { "--vf-dur": "0.66s", "--vf-delay": "-0.31s" } as CSSProperties;
+  return (
+    <g style={durStyle} filter={`url(#${rimId})`}>
+      <g className="vf-f0">
+        <path fill={`url(#${fillId})`} d="M 46 52 C 42 40 50 32 58 34 C 52 38 51 44 55 50 Z M 82 54 C 84 40 94 34 102 38 C 94 42 92 49 95 56 Z" />
+      </g>
+      <g className="vf-f1">
+        <path fill={`url(#${fillId})`} d="M 46 52 C 40 38 48 29 57 31 C 51 36 50 43 54 50 Z M 82 54 C 85 38 96 31 105 35 C 96 40 93 48 95 56 Z" />
+      </g>
+      <g className="vf-f2">
+        <path fill={`url(#${fillId})`} d="M 46 52 C 43 39 52 30 61 33 C 54 37 52 44 55 50 Z M 82 54 C 83 39 93 33 101 37 C 94 41 92 49 95 56 Z" />
+      </g>
+      <g className="vf-f3">
+        <path fill={`url(#${fillId})`} d="M 46 52 C 44 41 53 33 60 36 C 53 39 51 45 55 50 Z M 82 54 C 84 41 95 34 103 39 C 95 43 93 49 95 56 Z" />
+      </g>
+      <g className="vf-f4">
+        <path fill={`url(#${fillId})`} d="M 46 52 C 41 39 49 30 58 32 C 51 37 50 44 54 50 Z M 82 54 C 86 38 97 32 104 37 C 95 41 93 48 95 56 Z" />
+      </g>
+      <g className="vf-f5">
+        <path fill={`url(#${fillId})`} d="M 46 52 C 42 40 51 31 59 33 C 52 38 51 44 55 50 Z M 82 54 C 84 40 94 34 102 38 C 94 42 92 49 95 56 Z" />
+      </g>
+    </g>
+  );
+}
+
+const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function BlackCatMascot(
+  { variant, ariaLabel, className = "", interactive = true },
+  ref
+) {
   const uid = useId().replace(/:/g, "");
   const prefersReducedMotion = useReducedMotion();
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const flipWrapRef = useRef<HTMLDivElement | null>(null);
+  const rootPoseRef = useRef<SVGGElement | null>(null);
+  const bodyRigRef = useRef<SVGGElement | null>(null);
+  const tailRigRef = useRef<SVGGElement | null>(null);
+  const frontNearLegRef = useRef<SVGGElement | null>(null);
+  const frontFarLegRef = useRef<SVGGElement | null>(null);
+  const backNearLegRef = useRef<SVGGElement | null>(null);
+  const backFarLegRef = useRef<SVGGElement | null>(null);
+  const headRigRef = useRef<SVGGElement | null>(null);
+  const headGazeRef = useRef<SVGGElement | null>(null);
   const leftPupilRef = useRef<SVGGElement | null>(null);
   const rightPupilRef = useRef<SVGGElement | null>(null);
-  const headGazeRef = useRef<SVGGElement | null>(null);
-  const facingRef = useRef<"left" | "right">(facing);
+  const facingRef = useRef<"left" | "right">("left");
   const blinkTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
   const [reactTick, setReactTick] = useState(0);
   const [isBlinking, setIsBlinking] = useState(false);
   const [showBurst, setShowBurst] = useState(false);
 
-  facingRef.current = facing;
+  // Direct 60fps skeletal morphing API (zero React re-renders during scroll/walk!)
+  const applyRig = (state: CatRigState) => {
+    const wb = Math.min(1, Math.max(0, state.walkBlend));
+    const crouch = 1 - wb;
+    const strideAmp = wb * (state.isMoving ? 1 : 0);
+    const sp = state.stridePhase;
+    facingRef.current = state.facing;
+
+    if (flipWrapRef.current) {
+      flipWrapRef.current.style.transform = state.facing === "right" ? "scaleX(-1)" : "scaleX(1)";
+    }
+
+    // Whole-body smooth pitch & double-frequency natural feline walk bob
+    const walkBob = strideAmp > 0 ? -Math.abs(Math.sin(sp)) * 4.5 * strideAmp : 0;
+    if (rootPoseRef.current) {
+      rootPoseRef.current.setAttribute(
+        "transform",
+        `translate(0, ${walkBob.toFixed(2)}) rotate(${state.tiltDeg.toFixed(2)} 130 112)`
+      );
+    }
+
+    // Arched torso lowers smoothly into a sleek grounded crouch when perched on Hero photo box / Mari Terhubung
+    const torsoY = crouch * 14;
+    const torsoRot = crouch * 3.5;
+    if (bodyRigRef.current) {
+      bodyRigRef.current.setAttribute(
+        "transform",
+        `translate(0, ${torsoY.toFixed(2)}) rotate(${torsoRot.toFixed(2)} 128 104)`
+      );
+    }
+
+    // Tail sweeps smoothly up/back above the card corner when perched (crouch=1) and uncoils into low sweeping S-tail when prowling (wb=1)!
+    const tailAngle = -36 * crouch + Math.sin(sp * 0.5) * 9 * strideAmp;
+    const tailShiftY = crouch * 8;
+    if (tailRigRef.current) {
+      tailRigRef.current.setAttribute(
+        "transform",
+        `translate(0, ${tailShiftY.toFixed(2)}) rotate(${tailAngle.toFixed(2)} 182 104)`
+      );
+    }
+
+    // Organic curved front legs: sit flush on card edge when perched, stride fluidly when walking!
+    const flSwing = Math.sin(sp) * 23 * strideAmp;
+    const flLift = Math.max(0, Math.cos(sp)) * -5 * strideAmp;
+    const flCrouchRot = crouch * -8;
+    const flCrouchX = crouch * -3;
+    const flCrouchY = crouch * 8;
+    const flScaleY = 0.94 + wb * 0.06;
+    if (frontNearLegRef.current) {
+      frontNearLegRef.current.setAttribute(
+        "transform",
+        `translate(${flCrouchX.toFixed(2)}, ${(flCrouchY + flLift).toFixed(2)}) rotate(${(flSwing + flCrouchRot).toFixed(2)} 104 114) scale(1, ${flScaleY.toFixed(3)})`
+      );
+    }
+
+    const frSwing = -Math.sin(sp) * 21 * strideAmp;
+    const frLift = Math.max(0, -Math.cos(sp)) * -5 * strideAmp;
+    const frCrouchRot = crouch * 6;
+    const frCrouchY = crouch * 8;
+    if (frontFarLegRef.current) {
+      frontFarLegRef.current.setAttribute(
+        "transform",
+        `translate(0, ${(frCrouchY + frLift).toFixed(2)}) rotate(${(frSwing + frCrouchRot).toFixed(2)} 88 114) scale(1, ${(0.93 + wb * 0.07).toFixed(3)})`
+      );
+    }
+
+    // Organic curved bent-hock hind legs: crouch cleanly with ALL 4 paws grounded flush on card border!
+    const blSwing = -Math.sin(sp) * 22 * strideAmp;
+    const blLift = Math.max(0, -Math.cos(sp)) * -4.5 * strideAmp;
+    const blCrouchRot = crouch * 12;
+    const blCrouchX = crouch * -6;
+    const blCrouchY = crouch * 12;
+    const blScaleY = 0.90 + wb * 0.10;
+    if (backNearLegRef.current) {
+      backNearLegRef.current.setAttribute(
+        "transform",
+        `translate(${blCrouchX.toFixed(2)}, ${(blCrouchY + blLift).toFixed(2)}) rotate(${(blSwing + blCrouchRot).toFixed(2)} 172 108) scale(1, ${blScaleY.toFixed(3)})`
+      );
+    }
+
+    const brSwing = Math.sin(sp) * 20 * strideAmp;
+    const brLift = Math.max(0, Math.cos(sp)) * -4.5 * strideAmp;
+    const brCrouchRot = crouch * 10;
+    const brCrouchX = crouch * -4;
+    const brCrouchY = crouch * 12;
+    if (backFarLegRef.current) {
+      backFarLegRef.current.setAttribute(
+        "transform",
+        `translate(${brCrouchX.toFixed(2)}, ${(brCrouchY + brLift).toFixed(2)}) rotate(${(brSwing + brCrouchRot).toFixed(2)} 154 108) scale(1, ${blScaleY.toFixed(3)})`
+      );
+    }
+
+    // Head lowers gracefully into grounded crouched pose & pitches slightly forward when prowling
+    const headY = crouch * 12;
+    const headRot = crouch * 5 - wb * 3;
+    if (headRigRef.current) {
+      headRigRef.current.setAttribute(
+        "transform",
+        `translate(0, ${headY.toFixed(2)}) rotate(${headRot.toFixed(2)} 68 88)`
+      );
+    }
+  };
+
+  useImperativeHandle(ref, () => ({ applyRig }));
+
+  // Initialize default perched posture cleanly on mount
+  useEffect(() => {
+    if (variant !== "full") return;
+    applyRig({
+      walkBlend: 0,
+      stridePhase: 0,
+      isMoving: false,
+      tiltDeg: 0,
+      facing: "left",
+    });
+  }, [variant]);
 
   useEffect(() => {
     return () => {
@@ -306,6 +392,7 @@ export default function BlackCatMascot({
     };
   }, []);
 
+  // High-visibility 60fps cursor eye-tracking + subtle head micro-gaze
   useEffect(() => {
     if (variant === "mark") return;
 
@@ -320,7 +407,7 @@ export default function BlackCatMascot({
       return;
     }
 
-    const spec = EYE_SPECS[variant];
+    const spec = FULL_EYES;
     let rafId = 0;
     let pointerX = 0;
     let pointerY = 0;
@@ -334,7 +421,7 @@ export default function BlackCatMascot({
 
       const scaleX = rect.width / spec.vbW;
       const scaleY = rect.height / spec.vbH;
-      const mirrored = variant === "walk" && facingRef.current === "right";
+      const mirrored = facingRef.current === "right";
 
       const leftScreenX = mirrored
         ? rect.right - spec.left.cx * scaleX
@@ -343,7 +430,6 @@ export default function BlackCatMascot({
         ? rect.right - spec.right.cx * scaleX
         : rect.left + spec.right.cx * scaleX;
 
-      // Tight 95px saturation radius + generous ±7..8px sweep makes cursor eye-tracking instantly unmistakable!
       const lOff = computePupilOffset(
         pointerX,
         pointerY,
@@ -372,7 +458,7 @@ export default function BlackCatMascot({
         rightPupilRef.current.style.transform = `translate(${(rOff.x * dirSign).toFixed(3)}px, ${rOff.y}px)`;
       }
       if (headGazeRef.current) {
-        const avgX = ((lOff.x + rOff.x) * 0.5 * dirSign * 0.42).toFixed(2);
+        const avgX = ((lOff.x + rOff.x) * 0.5 * dirSign * 0.44).toFixed(2);
         const avgY = ((lOff.y + rOff.y) * 0.5 * 0.36).toFixed(2);
         headGazeRef.current.style.transform = `translate(${avgX}px, ${avgY}px)`;
       }
@@ -407,42 +493,27 @@ export default function BlackCatMascot({
     burstTimerRef.current = window.setTimeout(() => setShowBurst(false), 450);
   };
 
-  // Kurotsuki obsidian-black void body + small animated Sakuga purple flame gradients + luminous predator eyes
-  const renderVoidDefs = (leftEye?: EyeSpec, rightEye?: EyeSpec) => (
+  const renderDefs = (leftEye?: EyeSpec, rightEye?: EyeSpec) => (
     <defs>
-      <radialGradient id={`voidBase-${uid}`} cx="48%" cy="56%" r="74%">
+      {/* Unified deep obsidian-void coat matching the shadow-cat reference, infused with Yve midnight violet */}
+      <radialGradient id={`voidCoat-${uid}`} cx="46%" cy="54%" r="74%">
         <stop offset="0%" stopColor="#1B0A47" />
-        <stop offset="42%" stopColor="#0B051F" />
-        <stop offset="76%" stopColor="#050310" />
-        <stop offset="100%" stopColor="#020106" />
+        <stop offset="46%" stopColor="#0C0622" />
+        <stop offset="82%" stopColor="#060411" />
+        <stop offset="100%" stopColor="#04030A" />
       </radialGradient>
-      <radialGradient id={`voidNebulaViolet-${uid}`} cx="60%" cy="62%" r="48%">
-        <stop offset="0%" stopColor="#A855F7" stopOpacity="0.46" />
-        <stop offset="48%" stopColor="#6D28D9" stopOpacity="0.22" />
-        <stop offset="100%" stopColor="#020106" stopOpacity="0" />
-      </radialGradient>
-      <radialGradient id={`voidTailGrad-${uid}`} cx="58%" cy="36%" r="72%">
-        <stop offset="0%" stopColor="#7C3AED" />
-        <stop offset="38%" stopColor="#260F63" />
-        <stop offset="76%" stopColor="#0B051F" />
-        <stop offset="100%" stopColor="#020106" />
-      </radialGradient>
-      {/* Kurotsuki wispy void flame gradient (vivid violet-magenta tendrils with dark inner core) */}
-      <linearGradient id={`voidFlameGrad-${uid}`} x1="50%" y1="100%" x2="50%" y2="0%">
-        <stop offset="0%" stopColor="#4C1D95" stopOpacity="0.92" />
-        <stop offset="42%" stopColor="#9333EA" stopOpacity="0.95" />
-        <stop offset="78%" stopColor="#C084FC" stopOpacity="0.95" />
-        <stop offset="100%" stopColor="#F0ABFC" stopOpacity="0.9" />
+      {/* Seamless void smoke-flame gradient: deep shadow-obsidian rising into delicate violet-amethyst wisps */}
+      <linearGradient id={`voidSmoke-${uid}`} x1="45%" y1="100%" x2="55%" y2="0%">
+        <stop offset="0%" stopColor="#05030C" />
+        <stop offset="52%" stopColor="#120730" />
+        <stop offset="86%" stopColor="#5B21B6" />
+        <stop offset="100%" stopColor="#A855F7" />
       </linearGradient>
-      <linearGradient id={`voidFlameCore-${uid}`} x1="50%" y1="100%" x2="50%" y2="0%">
-        <stop offset="0%" stopColor="#05020D" stopOpacity="0.95" />
-        <stop offset="68%" stopColor="#1E0A4A" stopOpacity="0.82" />
-        <stop offset="100%" stopColor="#5B21B6" stopOpacity="0.25" />
-      </linearGradient>
-      <filter id={`flameSoft-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
-        <feDropShadow dx="0" dy="-0.5" stdDeviation="1.5" floodColor="#B469FF" floodOpacity="0.72" />
+      {/* Subtle violet void aura along the melting upper flames */}
+      <filter id={`voidRim-${uid}`} x="-20%" y="-25%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="-0.8" stdDeviation="1.6" floodColor="#9333EA" floodOpacity="0.62" />
       </filter>
-      {/* High-contrast luminous predator iris so the sweeping vertical slit pupil pops unmistakably */}
+      {/* Luminous high-contrast crystal-violet predator iris */}
       <radialGradient id={`predatorIris-${uid}`} cx="50%" cy="54%" r="65%">
         <stop offset="0%" stopColor="#FAF5FF" />
         <stop offset="46%" stopColor="#D8B4FE" />
@@ -450,7 +521,7 @@ export default function BlackCatMascot({
         <stop offset="100%" stopColor="#581C87" />
       </radialGradient>
       <filter id={`eyeGlow-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
-        <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#C084FC" floodOpacity="0.88" />
+        <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#C084FC" floodOpacity="0.92" />
       </filter>
       {leftEye && (
         <clipPath id={`eyeClipL-${uid}`}>
@@ -465,446 +536,216 @@ export default function BlackCatMascot({
     </defs>
   );
 
-  // High-contrast predator eyes with wide sweeping razor-slit pupil + crisp glint + 100%-closed blink
   const renderEyes = (left: EyeSpec, right: EyeSpec) => {
     if (isBlinking) {
       return (
         <g data-eyes-closed="true">
-          <path
-            d={left.blinkPath}
-            fill="none"
-            stroke="#C084FC"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <path
-            d={right.blinkPath}
-            fill="none"
-            stroke="#C084FC"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
+          <path d={left.blinkPath} fill="none" stroke="#C084FC" strokeWidth="2.6" strokeLinecap="round" />
+          <path d={right.blinkPath} fill="none" stroke="#C084FC" strokeWidth="2.8" strokeLinecap="round" />
         </g>
       );
     }
 
     return (
       <g>
-        {/* Far predator eye (left) */}
-        <path
-          d={left.eyePath}
-          fill={`url(#predatorIris-${uid})`}
-          filter={`url(#eyeGlow-${uid})`}
-        />
+        <path d={left.eyePath} fill={`url(#predatorIris-${uid})`} filter={`url(#eyeGlow-${uid})`} />
         <g clipPath={`url(#eyeClipL-${uid})`}>
           <g ref={leftPupilRef} data-pupil="left" style={{ willChange: "transform" }}>
-            <circle cx={left.cx} cy={left.cy} r={left.slitHalfH * 0.85} fill="#E9D5FF" opacity="0.35" />
             <path
-              d={buildSlitPath(left.cx, left.cy, left.slitHalfW, left.slitHalfH)}
+              d={`M ${left.cx} ${left.cy - left.slitHalfH} Q ${left.cx + left.slitHalfW * 1.45} ${left.cy} ${left.cx} ${left.cy + left.slitHalfH} Q ${left.cx - left.slitHalfW * 1.45} ${left.cy} ${left.cx} ${left.cy - left.slitHalfH} Z`}
               fill="#05010D"
             />
-            <circle
-              cx={left.cx + left.glintDx}
-              cy={left.cy + left.glintDy}
-              r={left.glintR}
-              fill="#FFFFFF"
-            />
+            <circle cx={left.cx + left.glintDx} cy={left.cy + left.glintDy} r={left.glintR} fill="#FFFFFF" />
           </g>
         </g>
-        <path
-          d={left.browPath}
-          fill="none"
-          stroke="#030107"
-          strokeWidth="3.0"
-          strokeLinecap="round"
-        />
+        <path d={left.browPath} fill="none" stroke="#030107" strokeWidth="2.6" strokeLinecap="round" />
 
-        {/* Near predator eye (right) */}
-        <path
-          d={right.eyePath}
-          fill={`url(#predatorIris-${uid})`}
-          filter={`url(#eyeGlow-${uid})`}
-        />
+        <path d={right.eyePath} fill={`url(#predatorIris-${uid})`} filter={`url(#eyeGlow-${uid})`} />
         <g clipPath={`url(#eyeClipR-${uid})`}>
           <g ref={rightPupilRef} data-pupil="right" style={{ willChange: "transform" }}>
-            <circle cx={right.cx} cy={right.cy} r={right.slitHalfH * 0.85} fill="#E9D5FF" opacity="0.35" />
             <path
-              d={buildSlitPath(right.cx, right.cy, right.slitHalfW, right.slitHalfH)}
+              d={`M ${right.cx} ${right.cy - right.slitHalfH} Q ${right.cx + right.slitHalfW * 1.45} ${right.cy} ${right.cx} ${right.cy + right.slitHalfH} Q ${right.cx - right.slitHalfW * 1.45} ${right.cy} ${right.cx} ${right.cy - right.slitHalfH} Z`}
               fill="#05010D"
             />
-            <circle
-              cx={right.cx + right.glintDx}
-              cy={right.cy + right.glintDy}
-              r={right.glintR}
-              fill="#FFFFFF"
-            />
+            <circle cx={right.cx + right.glintDx} cy={right.cy + right.glintDy} r={right.glintR} fill="#FFFFFF" />
           </g>
         </g>
-        <path
-          d={right.browPath}
-          fill="none"
-          stroke="#030107"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
+        <path d={right.browPath} fill="none" stroke="#030107" strokeWidth="2.8" strokeLinecap="round" />
       </g>
     );
   };
 
-  // Navbar sleek Kurotsuki-style shadow cat mark (delicate small void flame wisps around ears + glowing slit eyes + fang)
+  // Navbar organic shadow-void cat mark (curved organic ears + wispy melting ear tips + luminous predator eyes)
   if (variant === "mark") {
     return (
       <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" className={className}>
-        {renderVoidDefs()}
-        <g transform="rotate(-4 32 34)">
-          {/* Subtle small flame wisps licking off ear & cheek edges without distorting the sleek head */}
-          <path d="M12 22 C8 16 10 9 14 6 C14 11 16 14 18 18 Z" fill={`url(#voidFlameGrad-${uid})`} opacity="0.9" />
-          <path d="M52 21 C56 15 57 8 53 4 C53 10 50 13 48 18 Z" fill={`url(#voidFlameGrad-${uid})`} opacity="0.9" />
-          <path d="M29 19 C28 13 31 9 34 6 C34 11 36 14 35 19 Z" fill={`url(#voidFlameGrad-${uid})`} opacity="0.85" />
+        {renderDefs()}
+        <g transform="rotate(-3 32 34)">
           <path
-            d="M14 29 L9 9 L20 17 L18 20 L27 21 C32 19.5 37 19.5 41 21 L55 7 L51 28 L56 33 L52 37 L55 42 L47 50 C41 55 33 57 26 56 C18 55 12 50 9 42 L12 37 L8 33 Z"
-            fill={`url(#voidBase-${uid})`}
-            stroke="#5B21B6"
+            d="M15 27 C13 18 16 11 22 7 C20 13 22 18 27 21 C31 19 36 19 40 21 C45 14 49 9 53 6 C54 15 53 23 50 29 C53 36 52 44 46 50 C40 55 32 57 24 55 C16 53 11 46 11 37 C11 32 13 29 15 27 Z"
+            fill={`url(#voidCoat-${uid})`}
+            stroke="#6D28D9"
             strokeWidth="1.4"
             strokeLinejoin="round"
           />
-          <path
-            d="M14 29 L9 9 L20 17 L18 20 L27 21 C32 19.5 37 19.5 41 21 L55 7 L51 28 L56 33 L52 37 L55 42 L47 50 C41 55 33 57 26 56 C18 55 12 50 9 42 L12 37 L8 33 Z"
-            fill={`url(#voidNebulaViolet-${uid})`}
-          />
-          <path d="M15.5 25 L14 16 L22 22 Z" fill="#7C3AED" opacity="0.82" />
-          <path d="M49 25 L51 13 L42.5 22 Z" fill="#C084FC" opacity="0.9" />
-          <path d="M17 33.5 C21.8 34.4 26.8 36.2 29.5 39.4 C24.8 42.2 19 40 17 33.5 Z" fill={`url(#predatorIris-${uid})`} />
-          <path d="M35 39.2 C38.5 35.2 44.2 33 49.8 32.5 C48 39.8 40 42.4 35 39.2 Z" fill={`url(#predatorIris-${uid})`} />
-          <path d="M23.5 34.5 Q25.3 37.5 23.5 40.5 Q21.7 37.5 23.5 34.5 Z" fill="#05010D" />
-          <path d="M42.5 33.8 Q44.4 37.2 42.5 40.6 Q40.6 37.2 42.5 33.8 Z" fill="#05010D" />
-          <path d="M26.5 47 Q32 49.2 38.5 46.2" fill="none" stroke="#C4B5FD" strokeWidth="1.4" strokeLinecap="round" />
-          <polygon points="34.5,47.6 36.6,47.1 35.8,50.8" fill="#F8F7FC" />
+          {/* Subtle melting smoke curls off ear tips */}
+          <path d="M18 14 C16 8 20 5 25 7 C21 9 20 12 22 16 Z" fill={`url(#voidSmoke-${uid})`} />
+          <path d="M47 14 C49 8 54 6 57 10 C53 11 51 14 51 18 Z" fill={`url(#voidSmoke-${uid})`} />
+          <path d="M17 34 C21.8 35.2 26.2 37.4 28.4 41.2 C23.8 43.8 18.6 40.6 17 34 Z" fill={`url(#predatorIris-${uid})`} />
+          <path d="M35 40.8 C38.5 36.2 44.5 33.8 50 33.5 C48.2 40.8 40.2 43.6 35 40.8 Z" fill={`url(#predatorIris-${uid})`} />
+          <path d="M23 35.2 Q24.6 38 23 41 Q21.4 38 23 35.2 Z" fill="#05010D" />
+          <path d="M42.8 34.6 Q44.6 37.8 42.8 41.2 Q41 37.8 42.8 34.6 Z" fill="#05010D" />
+          <circle cx="21.6" cy="36.4" r="1.15" fill="#FFFFFF" />
+          <circle cx="41.2" cy="35.8" r="1.25" fill="#FFFFFF" />
         </g>
       </svg>
     );
   }
 
-  // Shared SVG for Variant 1: PERCH (Sitting on Hero Photo Box OR Mari Terhubung Ledge, exact 248x182)
-  if (variant === "perch") {
-    const spec = EYE_SPECS.perch;
-    const svg = (
-      <svg
-        ref={svgRef}
-        viewBox="0 0 248 182"
-        aria-hidden="true"
-        className="w-full h-auto block select-none overflow-visible"
-      >
-        {renderVoidDefs(spec.left, spec.right)}
-
-        {/* Many SMALL 6-frame Sakuga animated void flames hugging shoulders, back, ears & tail (silhouette untouched!) */}
-        <g filter={`url(#flameSoft-${uid})`}>
-          {PERCH_FLAMES.map((f, idx) => (
-            <VoidFlameWisp
-              key={idx}
-              spec={f}
-              gradId={`voidFlameGrad-${uid}`}
-              coreId={`voidFlameCore-${uid}`}
-            />
-          ))}
-        </g>
-
-        {/* Sleek whip-like shadow tail curling asymmetrically to the right */}
-        <motion.g
-          animate={prefersReducedMotion ? undefined : { rotate: [0, 5, -3.5, 0] }}
-          transition={{ duration: 4.0, repeat: Infinity, ease: "easeInOut" }}
-          style={{ transformOrigin: "170px 142px" }}
-        >
-          <path
-            d="M166 146 C194 148 218 130 228 102 L236 96 L228 90 C233 76 228 60 214 60 L220 71 L211 74 L216 84 C210 100 202 118 170 128 Z"
-            fill={`url(#voidTailGrad-${uid})`}
-            stroke="#5B21B6"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          {/* Kurotsuki glowing violet tail markings */}
-          <path
-            d="M188 134 C198 128 206 118 212 106 M218 92 C222 84 222 76 218 70"
-            fill="none"
-            stroke="#A855F7"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            opacity="0.72"
-          />
-          <circle cx="218" cy="88" r="1.3" fill="#FAF5FF" />
-        </motion.g>
-
-        {/* Sleek crouching dark-panther body resting cleanly on card border (y = 158) */}
-        <path
-          d="M62 158 C56 140 62 114 82 102 L96 95 L103 99 L116 89 L123 95 L142 90 L148 97 C166 100 186 118 184 146 C182 156 172 158 154 158 Z"
-          fill={`url(#voidBase-${uid})`}
-          stroke="#4C1D95"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M62 158 C56 140 62 114 82 102 L96 95 L103 99 L116 89 L123 95 L142 90 L148 97 C166 100 186 118 184 146 C182 156 172 158 154 158 Z"
-          fill={`url(#voidNebulaViolet-${uid})`}
-        />
-
-        {/* Kurotsuki-style glowing deep-violet void fur markings & subtle cosmic specks */}
-        <path
-          d="M108 112 C116 118 114 130 124 136 M136 106 C144 114 154 110 162 122 M148 136 C158 132 168 138 172 148 M82 122 C88 128 84 138 92 144"
-          fill="none"
-          stroke="#9333EA"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          opacity="0.72"
-        />
-        <circle cx="122" cy="128" r="1.4" fill="#FAF5FF" />
-        <circle cx="152" cy="136" r="1.2" fill="#93C5FD" />
-        <circle cx="166" cy="120" r="1.4" fill="#F0ABFC" />
-
-        {/* Tucked left front paw gripping top border */}
-        <path
-          d="M50 158 C48 148 57 143 68 145 C74 147 76 153 74 158 Z"
-          fill="#09041A"
-          stroke="#4C1D95"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-
-        {/* Clawed right front paw hooking cleanly OVER the top lip of Hero photo card / Mari Terhubung divider */}
-        <path
-          d="M84 146 C82 156 84 168 93 170 C101 171 106 162 104 148 Z"
-          fill="#0C0522"
-          stroke="#5B21B6"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <polygon points="86,166 89,167 85,176" fill="#E9D5FF" />
-        <polygon points="92.5,168 95.5,168 93.5,178" fill="#E9D5FF" />
-        <polygon points="99,166 102,165 102,175" fill="#E9D5FF" />
-
-        {/* Sleek menacing 3/4 head with subtle cursor gaze micro-shift */}
-        <g ref={headGazeRef} style={{ willChange: "transform" }}>
-          <motion.g
-            key={`pr-head-${reactTick}`}
-            initial={false}
-            animate={
-              reactTick > 0 && !prefersReducedMotion
-                ? { y: [0, -6, 0], rotate: [0, -5, 3, 0] }
-                : prefersReducedMotion
-                  ? { y: 0, rotate: 0 }
-                  : { y: [0, -1.6, 0] }
-            }
-            transition={
-              reactTick > 0
-                ? { duration: 0.34, ease: "easeOut" }
-                : { duration: 3.4, repeat: Infinity, ease: "easeInOut" }
-            }
-            style={{ transformOrigin: "82px 106px" }}
-          >
-            <path
-              d="M44 58 L32 16 L48 29 L46 33 L63 42 L73 38 L78 41 L88 35 L94 40 L101 40 L125 8 L124 51 L136 58 L129 68 L138 76 L126 86 L132 93 L120 99 C110 110 92 114 75 113 C57 112 44 103 38 92 L30 86 L38 79 L28 72 L38 66 Z"
-              fill={`url(#voidBase-${uid})`}
-              stroke="#5B21B6"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M44 58 L32 16 L48 29 L46 33 L63 42 L73 38 L78 41 L88 35 L94 40 L101 40 L125 8 L124 51 L136 58 L129 68 L138 76 L126 86 L132 93 L120 99 C110 110 92 114 75 113 C57 112 44 103 38 92 L30 86 L38 79 L28 72 L38 66 Z"
-              fill={`url(#voidNebulaViolet-${uid})`}
-            />
-
-            {/* Sharp dark-violet inner ears */}
-            <path d="M46 52 L39 25 L57 44 Z" fill="#7C3AED" opacity="0.78" />
-            <path d="M120 49 L122 19 L106 43 Z" fill="#C084FC" opacity="0.9" />
-
-            {/* Subtle Kurotsuki violet cheek marks */}
-            <path d="M116 88 L124 85 M114 94 L121 92" stroke="#9333EA" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
-
-            {/* Vivid high-contrast predator slit eyes */}
-            {renderEyes(spec.left, spec.right)}
-
-            <polygon points="75,89 78.2,91.3 75,93.1 71.8,91.3" fill="#A855F7" />
-            <path
-              d="M64 98.5 Q75 103 91 96.5"
-              fill="none"
-              stroke="#C4B5FD"
-              strokeWidth="1.65"
-              strokeLinecap="round"
-            />
-            <polygon points="82.5,98.9 86.2,97.7 84.8,104.7" fill="#F8F7FC" />
-          </motion.g>
-        </g>
-      </svg>
-    );
-
-    return (
-      <motion.button
-        type="button"
-        onClick={handleCatTap}
-        whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-        transition={{ type: "spring", stiffness: 360, damping: 22 }}
-        aria-label={ariaLabel || "Maskot kucing void. Klik untuk melihat reaksinya."}
-        className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
-      >
-        {svg}
-        <AnimatePresence>
-          {showBurst && !prefersReducedMotion && (
-            <div aria-hidden="true" className="pointer-events-none absolute left-[36%] top-[20%] -translate-x-1/2">
-              {VOID_SHARDS_BURST.map((s) => (
-                <motion.span
-                  key={`${reactTick}-${s.id}`}
-                  initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 45 }}
-                  animate={{ opacity: 0, x: s.dx, y: s.dy, scale: 1.2, rotate: 135 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.42, ease: "easeOut" }}
-                  style={{ width: s.size, height: s.size }}
-                  className="absolute block bg-[#C084FC]"
-                />
-              ))}
-            </div>
-          )}
-        </AnimatePresence>
-      </motion.button>
-    );
-  }
-
-  // Variant 2: WALK (EXACT SAME 248x182 viewBox & consistent body scale! Sleek stalking Kurotsuki stride + 11 small animated Sakuga void flames!)
-  const spec = EYE_SPECS.walk;
-  const isMoving = walkState !== "idle";
-  const strideTable = [
-    { bob: 0, flRot: -22, frRot: 20, blRot: 20, brRot: -20, tailDeg: -10 },
-    { bob: -4.5, flRot: -4, frRot: 4, blRot: 4, brRot: -4, tailDeg: 6 },
-    { bob: 0, flRot: 20, frRot: -22, blRot: -20, brRot: 20, tailDeg: 11 },
-    { bob: -4.5, flRot: 4, frRot: -4, blRot: -4, brRot: 4, tailDeg: -4 },
-  ];
-  const pose = isMoving
-    ? strideTable[walkFrame]
-    : { bob: 0, flRot: 0, frRot: 0, blRot: 0, brRot: 0, tailDeg: 0 };
-
+  // Unified Articulated Shadow-Void Cat (100% consistent design across perched, morphing, walking, and climbing!)
   return (
     <motion.button
       type="button"
       onClick={handleCatTap}
-      whileHover={prefersReducedMotion ? undefined : { scale: 1.04 }}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
-      aria-label={ariaLabel || "Kucing void berjalan zigzag di belakang konten. Klik untuk melihat reaksinya."}
+      whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+      transition={{ type: "spring", stiffness: 360, damping: 22 }}
+      aria-label={ariaLabel || "Maskot kucing bayangan void. Klik untuk melihat reaksinya."}
       className={`relative block bg-transparent border-0 p-0 cursor-pointer focus-visible:rounded-2xl ${className}`}
     >
       <div
+        ref={flipWrapRef}
         style={{
-          transform: facing === "right" ? "scaleX(-1)" : "scaleX(1)",
-          transition: "transform 160ms ease-out",
+          transform: "scaleX(1)",
+          transition: "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+          willChange: "transform",
         }}
       >
         <svg
           ref={svgRef}
-          viewBox="0 0 248 182"
+          viewBox="0 0 260 196"
           aria-hidden="true"
           className="w-full h-auto block select-none overflow-visible"
         >
-          {renderVoidDefs(spec.left, spec.right)}
-          <g transform={`translate(0, ${pose.bob}) rotate(${tiltDeg} 124 102)`}>
-            {/* Many SMALL 6-frame Sakuga animated void flames trailing gently along shoulders, back, legs & tail */}
-            <g filter={`url(#flameSoft-${uid})`}>
-              {WALK_FLAMES.map((f, idx) => (
-                <VoidFlameWisp
-                  key={idx}
-                  spec={f}
-                  gradId={`voidFlameGrad-${uid}`}
-                  coreId={`voidFlameCore-${uid}`}
-                />
-              ))}
+          {renderDefs(FULL_EYES.left, FULL_EYES.right)}
+
+          <g ref={rootPoseRef}>
+            {/* FAR HIND LEG (curved feline haunch -> hock -> ankle -> rounded paw, muted shadow depth) */}
+            <g ref={backFarLegRef}>
+              <path
+                d="M 148 104 C 134 116 132 132 142 142 C 148 148 142 160 132 168 C 124 172 124 180 134 180 L 146 180 C 152 179 156 172 159 162 C 164 148 172 136 170 116 Z"
+                fill="#110A29"
+              />
             </g>
 
-            {/* Sleek whip shadow tail */}
-            <g transform={`rotate(${pose.tailDeg} 178 106)`}>
+            {/* FAR FRONT LEG (sleek tapered curve -> rounded cat paw, muted shadow depth) */}
+            <g ref={frontFarLegRef}>
               <path
-                d="M174 114 C202 108 224 84 230 52 L238 44 L228 38 C229 28 220 24 211 31 L215 40 L206 43 C207 62 197 88 171 98 Z"
-                fill={`url(#voidTailGrad-${uid})`}
-                stroke="#5B21B6"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
+                d="M 80 110 C 77 128 74 148 70 166 C 65 170 64 179 73 179 L 83 179 C 88 178 90 172 91 164 C 94 148 98 130 98 112 Z"
+                fill="#110A29"
+              />
+            </g>
+
+            {/* SWEEPING ORGANIC S-CURVE TAIL + SEAMLESS PEELING VOID SMOKE LOOP (no harsh seam!) */}
+            <g ref={tailRigRef}>
+              <SeamlessTailVoidLoop fillId={`voidSmoke-${uid}`} rimId={`voidRim-${uid}`} />
+              <path
+                d="M 178 98 C 214 104 232 134 221 166 C 212 186 184 191 167 183 C 158 179 161 167 174 169 C 190 171 201 161 204 144 C 206 124 193 114 174 112 Z"
+                fill={`url(#voidCoat-${uid})`}
               />
               <path
-                d="M192 98 C204 88 212 72 216 56"
+                d="M 196 112 C 210 124 214 146 205 164"
                 fill="none"
-                stroke="#A855F7"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                opacity="0.72"
-              />
-              <circle cx="218" cy="54" r="1.4" fill="#FAF5FF" />
-            </g>
-
-            {/* Far stalking shadow legs */}
-            <g transform={`rotate(${pose.frRot} 92 128)`}>
-              <path d="M85 126 L99 126 L96 164 L84 163 Z" fill="#070314" stroke="#3B1D8C" strokeWidth="1.4" strokeLinejoin="round" />
-            </g>
-            <g transform={`rotate(${pose.brRot} 152 128)`}>
-              <path d="M145 126 L159 126 L156 164 L144 163 Z" fill="#070314" stroke="#3B1D8C" strokeWidth="1.4" strokeLinejoin="round" />
-            </g>
-
-            {/* Sleek Kurotsuki prowling panther torso */}
-            <path
-              d="M66 102 C69 82 91 74 112 77 L123 68 L131 75 L148 70 L155 78 C173 83 184 97 181 118 C181 136 160 146 128 146 C90 146 64 134 66 102 Z"
-              fill={`url(#voidBase-${uid})`}
-              stroke="#4C1D95"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M66 102 C69 82 91 74 112 77 L123 68 L131 75 L148 70 L155 78 C173 83 184 97 181 118 C181 136 160 146 128 146 C90 146 64 134 66 102 Z"
-              fill={`url(#voidNebulaViolet-${uid})`}
-            />
-
-            {/* Kurotsuki glowing violet void markings on prowling body */}
-            <path
-              d="M106 94 C118 100 116 114 128 122 M138 90 C148 98 158 94 166 108 M142 124 C154 120 166 124 170 134"
-              fill="none"
-              stroke="#9333EA"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              opacity="0.72"
-            />
-            <circle cx="118" cy="110" r="1.4" fill="#FAF5FF" />
-            <circle cx="150" cy="120" r="1.3" fill="#F0ABFC" />
-
-            {/* Near stalking shadow legs */}
-            <g transform={`rotate(${pose.flRot} 80 130)`}>
-              <path d="M72 127 L88 127 L84 168 L71 167 Z" fill="#0D0524" stroke="#5B21B6" strokeWidth="1.5" strokeLinejoin="round" />
-            </g>
-            <g transform={`rotate(${pose.blRot} 140 130)`}>
-              <path d="M132 127 L148 127 L144 168 L131 167 Z" fill="#0D0524" stroke="#5B21B6" strokeWidth="1.5" strokeLinejoin="round" />
-            </g>
-
-            {/* Sleek menacing 3/4 prowling head with cursor gaze micro-shift */}
-            <g ref={headGazeRef} style={{ willChange: "transform" }}>
-              <path
-                d="M38 52 L24 10 L44 24 L42 29 L59 37 L73 33 L93 36 L117 6 L118 47 L131 55 L122 65 L132 74 L120 85 L125 93 L112 98 C102 109 86 112 72 110 C52 109 38 101 32 88 L22 81 L31 73 L20 65 L32 60 Z"
-                fill={`url(#voidBase-${uid})`}
-                stroke="#5B21B6"
+                stroke="#9333EA"
                 strokeWidth="1.6"
-                strokeLinejoin="round"
+                strokeLinecap="round"
+                opacity="0.48"
+              />
+            </g>
+
+            {/* ARCHED SLEEK FELINE TORSO + SEAMLESS MELTING UPPER-BACK VOID FLAMES (NO SEAM!) */}
+            <g ref={bodyRigRef}>
+              <SeamlessSpineVoidFlames fillId={`voidSmoke-${uid}`} rimId={`voidRim-${uid}`} />
+              <path
+                d="M 76 92 C 98 68 144 62 178 82 C 196 92 204 112 192 128 C 174 134 150 122 124 123 C 106 124 92 134 78 124 Z"
+                fill={`url(#voidCoat-${uid})`}
               />
               <path
-                d="M38 52 L24 10 L44 24 L42 29 L59 37 L73 33 L93 36 L117 6 L118 47 L131 55 L122 65 L132 74 L120 85 L125 93 L112 98 C102 109 86 112 72 110 C52 109 38 101 32 88 L22 81 L31 73 L20 65 L32 60 Z"
-                fill={`url(#voidNebulaViolet-${uid})`}
+                d="M 110 88 C 128 84 148 86 168 96 M 136 106 C 152 104 166 108 176 116"
+                fill="none"
+                stroke="#7C3AED"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                opacity="0.42"
               />
-              <path d="M40 46 L33 20 L52 39 Z" fill="#7C3AED" opacity="0.8" />
-              <path d="M113 44 L115 18 L99 38 Z" fill="#C084FC" opacity="0.9" />
+            </g>
 
-              {renderEyes(spec.left, spec.right)}
+            {/* NEAR HIND LEG (seamless unified shadow silhouette, sculpted feline thigh -> hock -> rounded paw) */}
+            <g ref={backNearLegRef}>
+              <path
+                d="M 160 102 C 148 116 146 134 156 144 C 164 150 158 162 146 170 C 138 174 138 181 148 181 L 160 181 C 167 180 172 172 175 162 C 180 148 190 134 186 110 Z"
+                fill={`url(#voidCoat-${uid})`}
+              />
+              <path d="M 145 176 L 146 180 M 151 176 L 152 180" stroke="#7E67B8" strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
+            </g>
 
-              <polygon points="72,82 75.6,84.6 72,86.6 68.4,84.6" fill="#A855F7" />
-              <path d="M61 91.5 Q72 95.8 87.5 89.5" fill="none" stroke="#C4B5FD" strokeWidth="1.6" strokeLinecap="round" />
-              <polygon points="78.8,92.2 82.6,91 81.2,98" fill="#F8F7FC" />
+            {/* NEAR FRONT LEG (seamless unified shadow silhouette -> tapered forearm -> soft 3-toed cat paw) */}
+            <g ref={frontNearLegRef}>
+              <path
+                d="M 94 106 C 90 128 88 148 84 168 C 77 171 76 181 86 181 L 97 181 C 103 180 106 173 107 164 C 110 146 116 126 114 106 Z"
+                fill={`url(#voidCoat-${uid})`}
+              />
+              <path d="M 83 176 L 83 181 M 89 176 L 89 181 M 95 176 L 96 181" stroke="#C4B5FD" strokeWidth="1.2" strokeLinecap="round" opacity="0.78" />
+            </g>
+
+            {/* SLEEK ORGANIC SHADOW-CAT HEAD (smooth curved feline ears, seamless melt into shoulders!) */}
+            <g ref={headRigRef}>
+              <g ref={headGazeRef} style={{ willChange: "transform" }}>
+                <motion.g
+                  key={`hd-react-${reactTick}`}
+                  initial={false}
+                  animate={
+                    reactTick > 0 && !prefersReducedMotion
+                      ? { y: [0, -6, 0], rotate: [0, -5, 3, 0] }
+                      : { y: 0, rotate: 0 }
+                  }
+                  transition={{ duration: 0.34, ease: "easeOut" }}
+                  style={{ transformOrigin: "64px 96px" }}
+                >
+                  <SeamlessEarVoidWisps fillId={`voidSmoke-${uid}`} rimId={`voidRim-${uid}`} />
+
+                  <path
+                    d="M 30 88 C 28 70 36 52 46 43 C 44 55 48 63 54 66 C 63 62 73 62 80 66 C 85 55 92 43 97 37 C 102 52 103 70 99 86 C 97 102 86 116 72 122 C 60 126 46 124 38 116 C 30 108 28 98 30 88 Z"
+                    fill={`url(#voidCoat-${uid})`}
+                  />
+
+                  {/* Subtle organic curved inner ear hollows */}
+                  <path d="M 41 64 C 39 56 42 50 46 48 C 46 55 48 61 52 65 Z" fill="#5B21B6" opacity="0.55" />
+                  <path d="M 85 64 C 89 56 93 48 96 44 C 98 52 97 60 93 66 Z" fill="#9333EA" opacity="0.65" />
+
+                  {/* Luminous vivid crystal-violet predator eyes (wide sweeping cursor tracking!) */}
+                  {renderEyes(FULL_EYES.left, FULL_EYES.right)}
+
+                  {/* Subtle dark feline muzzle smirk + tiny sharp white fang */}
+                  <path
+                    d="M 46 109 Q 55 113 67 107.5"
+                    fill="none"
+                    stroke="#A78BFA"
+                    strokeWidth="1.45"
+                    strokeLinecap="round"
+                    opacity="0.88"
+                  />
+                  <polygon points="60.5,109.6 63.4,108.6 62.3,114.2" fill="#F8F7FC" />
+                </motion.g>
+              </g>
             </g>
           </g>
         </svg>
       </div>
+
       <AnimatePresence>
         {showBurst && !prefersReducedMotion && (
-          <div aria-hidden="true" className="pointer-events-none absolute left-[36%] top-[20%] -translate-x-1/2">
+          <div aria-hidden="true" className="pointer-events-none absolute left-[28%] top-[24%] -translate-x-1/2">
             {VOID_SHARDS_BURST.map((s) => (
               <motion.span
                 key={`${reactTick}-${s.id}`}
@@ -921,4 +762,6 @@ export default function BlackCatMascot({
       </AnimatePresence>
     </motion.button>
   );
-}
+});
+
+export default BlackCatMascot;

@@ -7,17 +7,19 @@ export interface CatJourneyPose {
   y: number;
   /** Active journey phase */
   phase: CatJourneyPhase;
-  /** Visual mascot variant: perched on card/ledge vs 4-frame prowling walk */
-  variant: "perch" | "walk";
+  /** Continuous morph factor: 0.0 = crouched/perched on card, 1.0 = full prowling walk */
+  walkBlend: number;
+  /** Continuous stride cycle phase in radians (drives smooth 60fps sinusoidal feline walk) */
+  stridePhase: number;
   /** Layer stacking: 20 when perched/climbing on photo box or Mari Terhubung, 2 behind text/logos while walking */
   zIndex: 2 | 20;
-  /** Walking stride frame 0..3 */
+  /** Discrete 0..3 bucket derived from stridePhase for diagnostics/accessibility */
   frame: 0 | 1 | 2 | 3;
   /** Facing direction */
   facing: "left" | "right";
   /** Current scroll walk motion state */
   walkState: "idle" | "down" | "up";
-  /** Optional extra body pitch during takeoff drop or upward climb onto Mari Terhubung */
+  /** Smooth body pitch angle in degrees */
   tiltDeg: number;
 }
 
@@ -41,8 +43,8 @@ export interface CatJourneyInput {
   edgeMargin?: number;
   /** Even number of corner-to-corner flights so cat leaves right (Hero) and arrives right (Mari Terhubung) */
   flights?: number;
-  /** Scroll distance per stride step */
-  stepPx?: number;
+  /** Scroll px per full 2*PI stride cycle */
+  cyclePx?: number;
 }
 
 function clamp01(v: number) {
@@ -59,12 +61,13 @@ function lerp(a: number, b: number, t: number) {
 }
 
 /**
- * Computes the continuous single-cat journey across the entire portfolio:
- * 1. "perch"   (scroll <= 45px): crouched right on top of Fahmi's Hero photo box (zIndex 20).
- * 2. "takeoff" (45px .. 210px): hops smoothly off the photo box down into the right corner (zIndex drops to 2 behind text).
- * 3. "walk"    (middle of page): prowls full corner-to-corner zigzag (Right -> Left -> Right -> Left -> Right) strictly behind text & logos (zIndex 2).
- * 4. "climb"   (approaching #kontak): climbs diagonally upward onto the Mari Terhubung divider ledge (zIndex rises to 20).
- * 5. "contact" (bottom #kontak): perched cleanly on top of the Mari Terhubung box at the exact same consistent size (zIndex 20).
+ * Computes the continuous single-cat journey with smooth morphing between crouched perch (walkBlend=0)
+ * and full corner-to-corner prowling walk (walkBlend=1):
+ * 1. "perch"   (scroll <= 32px): crouched cleanly on top of Fahmi's Hero photo box (zIndex 20, walkBlend 0).
+ * 2. "takeoff" (32px .. 260px): stands up smoothly (walkBlend 0 -> 1), steps off photo box, slips behind text (zIndex 2).
+ * 3. "walk"    (middle of page): prowls full corner-to-corner zigzag behind all text & logos (zIndex 2, walkBlend 1).
+ * 4. "climb"   (last ~380px before bottom): climbs smoothly onto Mari Terhubung ledge (zIndex 20, walkBlend 1 -> 0).
+ * 5. "contact" (bottom #kontak): crouched cleanly on top of the Mari Terhubung divider at identical size (zIndex 20, walkBlend 0).
  */
 export function computeCatJourneyPose({
   scroll,
@@ -81,7 +84,7 @@ export function computeCatJourneyPose({
   contactDocY,
   edgeMargin = 14,
   flights = 4,
-  stepPx = 68,
+  cyclePx = 240,
 }: CatJourneyInput): CatJourneyPose {
   const safeScroll = Number.isFinite(scroll) ? Math.max(0, scroll) : 0;
   const safeLimit = Number.isFinite(limit) ? Math.max(600, limit) : 3000;
@@ -94,28 +97,33 @@ export function computeCatJourneyPose({
   const contactScreenX = contactDocX;
   const contactScreenY = contactDocY - safeScroll;
 
-  const isMoving = Math.abs(velocity) > 0.1 && direction !== 0;
+  const isMoving = Math.abs(velocity) > 0.08 && direction !== 0;
   const walkState: "idle" | "down" | "up" = !isMoving ? "idle" : direction === 1 ? "down" : "up";
-  const stepIndex = Math.floor(safeScroll / Math.max(24, stepPx));
-  const stepFrac = (safeScroll % Math.max(24, stepPx)) / Math.max(24, stepPx);
-  const frame = (stepIndex % 4) as 0 | 1 | 2 | 3;
-  const stairHop = isMoving ? -Math.sin(Math.PI * stepFrac) * 8 : 0;
 
-  const takeoffStart = 45;
-  const takeoffEnd = Math.min(220, safeLimit * 0.12);
-  const climbEnd = Math.max(takeoffEnd + 240, safeLimit - 36);
-  const climbStart = Math.max(takeoffEnd + 120, climbEnd - Math.min(340, safeLimit * 0.14));
+  const safeCycle = Math.max(96, cyclePx);
+  const stridePhase = (safeScroll / safeCycle) * Math.PI * 2;
+  const normPhase = ((stridePhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const frame = (Math.floor((normPhase / (Math.PI * 2)) * 4) % 4) as 0 | 1 | 2 | 3;
+
+  // Natural feline stair-step vertical bounce synced to double-frequency footfalls
+  const strideBounce = isMoving ? -Math.abs(Math.sin(stridePhase)) * 7.5 : 0;
+
+  const takeoffStart = 32;
+  const takeoffEnd = Math.min(260, safeLimit * 0.12);
+  const climbEnd = Math.max(takeoffEnd + 260, safeLimit - 28);
+  const climbStart = Math.max(takeoffEnd + 140, climbEnd - Math.min(380, safeLimit * 0.16));
 
   const walkTopY = Math.max(82, Math.min(130, viewportHeight * 0.14));
   const walkBottomY = Math.max(walkTopY + 120, viewportHeight - catHeight - 64);
 
-  // 1. Perched cleanly on Fahmi's Hero photo box
+  // 1. Crouched cleanly on Fahmi's Hero photo box
   if (safeScroll <= takeoffStart) {
     return {
       x: Number(heroScreenX.toFixed(1)),
       y: Number(heroScreenY.toFixed(1)),
       phase: "perch",
-      variant: "perch",
+      walkBlend: 0,
+      stridePhase: 0,
       zIndex: 20,
       frame: 0,
       facing: "left",
@@ -124,21 +132,22 @@ export function computeCatJourneyPose({
     };
   }
 
-  // 2. Smooth takeoff off the photo box down into the right corner behind text
+  // 2. Smooth stand-up & step-off transition from Hero photo box into right corner behind text
   if (safeScroll < takeoffEnd) {
     const t = smoothstep((safeScroll - takeoffStart) / Math.max(1, takeoffEnd - takeoffStart));
     const x = lerp(heroScreenX, maxX, t);
-    const y = lerp(heroScreenY, walkTopY, t) - Math.sin(Math.PI * t) * 14;
+    const y = lerp(heroScreenY, walkTopY, t) - Math.sin(Math.PI * t) * 12;
     return {
       x: Number(x.toFixed(1)),
       y: Number(y.toFixed(1)),
       phase: "takeoff",
-      variant: t > 0.22 ? "walk" : "perch",
+      walkBlend: Number(t.toFixed(3)),
+      stridePhase,
       zIndex: t > 0.45 ? 2 : 20,
       frame,
       facing: direction === -1 ? "right" : "left",
       walkState,
-      tiltDeg: Number((Math.sin(Math.PI * t) * 10).toFixed(1)),
+      tiltDeg: Number((Math.sin(Math.PI * t) * 8).toFixed(1)),
     };
   }
 
@@ -156,7 +165,7 @@ export function computeCatJourneyPose({
     const rightRatio = goingLeftOnDown ? 1 - flightFrac : flightFrac;
 
     const x = lerp(minX, maxX, rightRatio);
-    const y = lerp(walkTopY, walkBottomY, u) + stairHop;
+    const y = lerp(walkTopY, walkBottomY, u) + strideBounce;
 
     let facing: "left" | "right";
     if (direction === -1) {
@@ -169,39 +178,42 @@ export function computeCatJourneyPose({
       x: Number(x.toFixed(1)),
       y: Number(y.toFixed(1)),
       phase: "walk",
-      variant: "walk",
+      walkBlend: 1,
+      stridePhase,
       zIndex: 2,
       frame,
       facing,
       walkState,
-      tiltDeg: walkState === "down" ? 6 : walkState === "up" ? -7 : 0,
+      tiltDeg: walkState === "down" ? 5 : walkState === "up" ? -6 : 0,
     };
   }
 
-  // 4. Smooth climb upward onto the #kontak Mari Terhubung ledge
+  // 4. Smooth climb upward onto the #kontak Mari Terhubung ledge & gradual fold into crouch
   if (safeScroll < climbEnd) {
     const t = smoothstep((safeScroll - climbStart) / Math.max(1, climbEnd - climbStart));
     const x = lerp(maxX, contactScreenX, t);
-    const y = lerp(walkBottomY, contactScreenY, t) - Math.sin(Math.PI * t) * 18;
+    const y = lerp(walkBottomY, contactScreenY, t) - Math.sin(Math.PI * t) * 16;
     return {
       x: Number(x.toFixed(1)),
       y: Number(y.toFixed(1)),
       phase: "climb",
-      variant: t < 0.78 ? "walk" : "perch",
+      walkBlend: Number((1 - t).toFixed(3)),
+      stridePhase,
       zIndex: t > 0.35 ? 20 : 2,
       frame,
       facing: "left",
       walkState,
-      tiltDeg: Number((-Math.sin(Math.PI * t) * 14).toFixed(1)),
+      tiltDeg: Number((-Math.sin(Math.PI * t) * 11).toFixed(1)),
     };
   }
 
-  // 5. Perched cleanly on top of the Mari Terhubung divider ledge (same consistent size!)
+  // 5. Crouched cleanly on top of the Mari Terhubung divider ledge (same consistent size!)
   return {
     x: Number(contactScreenX.toFixed(1)),
     y: Number(contactScreenY.toFixed(1)),
     phase: "contact",
-    variant: "perch",
+    walkBlend: 0,
+    stridePhase: 0,
     zIndex: 20,
     frame: 0,
     facing: "left",
