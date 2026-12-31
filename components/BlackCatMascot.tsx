@@ -691,75 +691,75 @@ function star4Path(cx: number, cy: number, r: number, inner = 0.24) {
   return `M ${cx} ${cy - r} Q ${cx + k} ${cy - k} ${cx + r} ${cy} Q ${cx + k} ${cy + k} ${cx} ${cy + r} Q ${cx - k} ${cy + k} ${cx - r} ${cy} Q ${cx - k} ${cy - k} ${cx} ${cy - r} Z`;
 }
 
-/** Living twinkling Garou star layer placed neatly inside any clipped body part */
+/** Living twinkling Garou star layer placed neatly inside any clipped body part (softened so eyes & fang lead!) */
 function CosmicTwinkleLayer({ mode }: { mode: "torso" | "head" | "peek" | "haunch" }) {
   if (mode === "torso") {
     return (
-      <g pointerEvents="none">
+      <g pointerEvents="none" opacity="0.56">
         <g className="vr-twinkle-a">
-          <path d={star4Path(136, 106, 5.2, 0.2)} fill="#FFFFFF" />
-          <circle cx="114" cy="100" r="1.2" fill="#BAE6FD" />
-          <circle cx="160" cy="104" r="1.15" fill="#F5D0FE" />
-          <circle cx="178" cy="112" r="0.95" fill="#FFFFFF" />
-          <circle cx="96" cy="114" r="0.9" fill="#FDE68A" />
+          <path d={star4Path(136, 106, 3.8, 0.2)} fill="#E2E8F0" />
+          <circle cx="114" cy="100" r="1.0" fill="#BAE6FD" />
+          <circle cx="160" cy="104" r="0.95" fill="#F5D0FE" />
+          <circle cx="178" cy="112" r="0.8" fill="#E2E8F0" />
+          <circle cx="96" cy="114" r="0.75" fill="#FDE68A" />
         </g>
         <g className="vr-twinkle-b">
-          <path d={star4Path(156, 114, 3.8, 0.22)} fill="#E0F2FE" />
-          <circle cx="122" cy="116" r="1.05" fill="#F5D0FE" />
-          <circle cx="145" cy="94" r="0.9" fill="#FFFFFF" />
-          <circle cx="172" cy="97" r="1.0" fill="#93C5FD" />
-          <circle cx="88" cy="103" r="0.85" fill="#FDA4AF" />
+          <path d={star4Path(156, 114, 2.9, 0.22)} fill="#BAE6FD" />
+          <circle cx="122" cy="116" r="0.85" fill="#F5D0FE" />
+          <circle cx="145" cy="94" r="0.75" fill="#E2E8F0" />
+          <circle cx="172" cy="97" r="0.8" fill="#93C5FD" />
+          <circle cx="88" cy="103" r="0.7" fill="#FDA4AF" />
         </g>
       </g>
     );
   }
   if (mode === "head") {
     return (
-      <g pointerEvents="none">
+      <g pointerEvents="none" opacity="0.48">
         <g className="vr-twinkle-a">
-          <path d={star4Path(66, 67, 4.0, 0.22)} fill="#FFFFFF" />
-          <circle cx="48" cy="68" r="0.95" fill="#BAE6FD" />
-          <circle cx="84" cy="67" r="0.95" fill="#F5D0FE" />
-          <circle cx="42" cy="102" r="0.85" fill="#FFFFFF" />
+          <path d={star4Path(66, 67, 2.9, 0.22)} fill="#E2E8F0" />
+          <circle cx="48" cy="68" r="0.8" fill="#BAE6FD" />
+          <circle cx="84" cy="67" r="0.8" fill="#F5D0FE" />
+          <circle cx="42" cy="102" r="0.7" fill="#E2E8F0" />
         </g>
         <g className="vr-twinkle-b">
-          <path d={star4Path(82, 103, 2.8, 0.22)} fill="#E0F2FE" />
-          <circle cx="54" cy="109" r="0.85" fill="#FDE68A" />
-          <circle cx="77" cy="60" r="0.85" fill="#FDA4AF" />
-          <circle cx="38" cy="62" r="0.75" fill="#FFFFFF" />
+          <path d={star4Path(82, 103, 2.1, 0.22)} fill="#BAE6FD" />
+          <circle cx="54" cy="109" r="0.7" fill="#FDE68A" />
+          <circle cx="77" cy="60" r="0.7" fill="#FDA4AF" />
+          <circle cx="38" cy="62" r="0.65" fill="#E2E8F0" />
         </g>
       </g>
     );
   }
   if (mode === "haunch") {
     return (
-      <g pointerEvents="none">
+      <g pointerEvents="none" opacity="0.54">
         <g className="vr-twinkle-a">
-          <path d={star4Path(172, 152, 4.2, 0.22)} fill="#FFFFFF" />
-          <circle cx="156" cy="166" r="1.0" fill="#BAE6FD" />
-          <circle cx="184" cy="164" r="0.9" fill="#F5D0FE" />
+          <path d={star4Path(172, 152, 3.1, 0.22)} fill="#E2E8F0" />
+          <circle cx="156" cy="166" r="0.85" fill="#BAE6FD" />
+          <circle cx="184" cy="164" r="0.75" fill="#F5D0FE" />
         </g>
         <g className="vr-twinkle-b">
-          <circle cx="164" cy="138" r="1.0" fill="#FDE68A" />
-          <circle cx="144" cy="174" r="0.85" fill="#FFFFFF" />
-          <circle cx="177" cy="171" r="0.9" fill="#93C5FD" />
+          <circle cx="164" cy="138" r="0.8" fill="#FDE68A" />
+          <circle cx="144" cy="174" r="0.7" fill="#E2E8F0" />
+          <circle cx="177" cy="171" r="0.75" fill="#93C5FD" />
         </g>
       </g>
     );
   }
   return (
-    <g pointerEvents="none">
+    <g pointerEvents="none" opacity="0.46">
       <g className="vr-twinkle-a">
-        <path d={star4Path(130, 128, 4.2, 0.2)} fill="#FFFFFF" />
-        <circle cx="110" cy="127" r="0.95" fill="#BAE6FD" />
-        <circle cx="150" cy="129" r="0.9" fill="#F5D0FE" />
-        <circle cx="111" cy="168" r="0.85" fill="#FFFFFF" />
+        <path d={star4Path(130, 128, 3.0, 0.2)} fill="#E2E8F0" />
+        <circle cx="110" cy="127" r="0.8" fill="#BAE6FD" />
+        <circle cx="150" cy="129" r="0.75" fill="#F5D0FE" />
+        <circle cx="111" cy="168" r="0.7" fill="#E2E8F0" />
       </g>
       <g className="vr-twinkle-b">
-        <path d={star4Path(146, 166, 2.9, 0.22)} fill="#E0F2FE" />
-        <circle cx="118" cy="133" r="0.8" fill="#FDA4AF" />
-        <circle cx="142" cy="124" r="0.85" fill="#93C5FD" />
-        <circle cx="104" cy="163" r="0.75" fill="#FDE68A" />
+        <path d={star4Path(146, 166, 2.2, 0.22)} fill="#BAE6FD" />
+        <circle cx="118" cy="133" r="0.65" fill="#FDA4AF" />
+        <circle cx="142" cy="124" r="0.7" fill="#93C5FD" />
+        <circle cx="104" cy="163" r="0.65" fill="#FDE68A" />
       </g>
     </g>
   );
@@ -963,23 +963,26 @@ const renderDefs = () => (
           <ellipse rx="6" ry="1.4" fill={`url(#galCorePink-${uid})`} />
         </g>
 
-        {/* Subtle dark vignette around eye zones so glowing violet eyes & white fang stay razor-sharp */}
-        <ellipse cx="62" cy="84" rx="28" ry="11" fill="#020107" opacity="0.48" />
-        <ellipse cx="130" cy="149" rx="29" ry="11" fill="#020107" opacity="0.48" />
-
         {/* Curated Cosmic Garou pinpoint & colored stars */}
         {COSMIC_STATIC_STARS.map(([cx, cy, r, fill, op], idx) => (
-          <circle key={idx} cx={cx} cy={cy} r={r} fill={fill} opacity={op} />
+          <circle key={idx} cx={cx} cy={cy} r={r} fill={fill} opacity={Number((op * 0.72).toFixed(2))} />
         ))}
 
         {/* Crisp static 4-point starburst accents */}
-        <path d={star4Path(112, 102, 3.0, 0.22)} fill="#E0F2FE" opacity="0.9" />
-        <path d={star4Path(158, 101, 2.6, 0.22)} fill="#FAE8FF" opacity="0.88" />
-        <path d={star4Path(50, 109, 2.5, 0.22)} fill="#FFFFFF" opacity="0.86" />
-        <path d={star4Path(110, 165, 2.4, 0.22)} fill="#E0F2FE" opacity="0.86" />
-        <path d={star4Path(146, 170, 2.6, 0.22)} fill="#FAE8FF" opacity="0.88" />
-        <path d={star4Path(202, 168, 2.8, 0.22)} fill="#FFFFFF" opacity="0.88" />
-        <path d={star4Path(95, 162, 2.3, 0.22)} fill="#FFFFFF" opacity="0.85" />
+        <path d={star4Path(112, 102, 2.7, 0.22)} fill="#E0F2FE" opacity="0.7" />
+        <path d={star4Path(158, 101, 2.3, 0.22)} fill="#FAE8FF" opacity="0.68" />
+        <path d={star4Path(50, 109, 2.2, 0.22)} fill="#E2E8F0" opacity="0.65" />
+        <path d={star4Path(110, 165, 2.1, 0.22)} fill="#E0F2FE" opacity="0.65" />
+        <path d={star4Path(146, 170, 2.3, 0.22)} fill="#FAE8FF" opacity="0.68" />
+        <path d={star4Path(202, 168, 2.5, 0.22)} fill="#E2E8F0" opacity="0.68" />
+        <path d={star4Path(95, 162, 2.0, 0.22)} fill="#E2E8F0" opacity="0.65" />
+
+        {/* Subtle full-body cosmic dimmer so glowing eyes, white fang, claws & violet outline stay clearly readable */}
+
+        {/* Subtle dark vignette around eye zones + full-body Cosmic dimmer so eyes, fang, claws & outline pop */}
+        <rect width="260" height="196" fill="#03010A" opacity="0.46" />
+        <ellipse cx="62" cy="84" rx="30" ry="13" fill="#020107" opacity="0.52" />
+        <ellipse cx="130" cy="149" rx="31" ry="13" fill="#020107" opacity="0.52" />
       </pattern>
 
       {/* Slightly dimmer deep-space cosmic fill for far/background limbs so depth reads cleanly */}
@@ -1110,13 +1113,13 @@ const renderDefs = () => (
             strokeWidth="1.8"
             strokeLinejoin="round"
           />
-          <ellipse cx="26" cy="28" rx="9" ry="5" fill={`url(#nebBlue-${uid})`} opacity="0.8" />
-          <ellipse cx="42" cy="44" rx="10" ry="6" fill={`url(#nebMagenta-${uid})`} opacity="0.72" />
-          <circle cx="22" cy="27" r="1.0" fill="#BAE6FD" />
-          <circle cx="33" cy="24" r="1.2" fill="#FFFFFF" />
-          <circle cx="43" cy="27" r="0.9" fill="#F5D0FE" />
-          <circle cx="21" cy="47" r="0.9" fill="#FFFFFF" />
-          <circle cx="44" cy="46" r="1.0" fill="#BAE6FD" />
+          <ellipse cx="26" cy="28" rx="9" ry="5" fill={`url(#nebBlue-${uid})`} opacity="0.42" />
+          <ellipse cx="42" cy="44" rx="10" ry="6" fill={`url(#nebMagenta-${uid})`} opacity="0.38" />
+          <circle cx="22" cy="27" r="0.85" fill="#BAE6FD" opacity="0.62" />
+          <circle cx="33" cy="24" r="1.0" fill="#E2E8F0" opacity="0.65" />
+          <circle cx="43" cy="27" r="0.8" fill="#F5D0FE" opacity="0.58" />
+          <circle cx="21" cy="47" r="0.8" fill="#E2E8F0" opacity="0.6" />
+          <circle cx="44" cy="46" r="0.85" fill="#BAE6FD" opacity="0.6" />
           <path d="M16 25 C14 20 14 15 15 13 C19 15 22 18 24 22 Z" fill="#6D28D9" opacity="0.65" />
           <path d="M49 25 C51 19 51 15 50 13 C46 15 43 18 41 22 Z" fill="#9333EA" opacity="0.72" />
           <path d="M5 38 L13 39 M6 43 L14 42 M51 39 L59 38 M50 42 L58 43" stroke="#8B5CF6" strokeWidth="1.4" strokeLinecap="round" opacity="0.88" />
