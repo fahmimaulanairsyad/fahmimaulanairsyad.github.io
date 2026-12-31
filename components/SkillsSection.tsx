@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Cpu, Database, PlugsConnected } from "@phosphor-icons/react";
+import { useVoidSound } from "@/components/SoundProvider";
 import { PROJECTS, SKILL_GROUPS, type SkillEntry } from "@/data/portfolio";
 
 function matchProjectsForSkill(skillLabel: string): string[] {
@@ -39,6 +40,7 @@ function SkillIcon({ entry, active }: { entry: SkillEntry; active: boolean }) {
 
 export default function SkillsSection() {
   const prefersReducedMotion = useReducedMotion();
+  const { playUiClick, playUiHover } = useVoidSound();
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const matchedProjects = selectedSkill ? matchProjectsForSkill(selectedSkill) : [];
 
@@ -82,7 +84,11 @@ export default function SkillsSection() {
                       key={entry.name}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setSelectedSkill(active ? null : entry.name)}
+                      onPointerEnter={() => playUiHover()}
+                      onClick={() => {
+                        playUiClick();
+                        setSelectedSkill(active ? null : entry.name);
+                      }}
                       whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                       whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
                       transition={{ type: "spring", stiffness: 420, damping: 24 }}

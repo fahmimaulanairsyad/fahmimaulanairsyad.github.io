@@ -20,8 +20,6 @@ const baseInput = {
   catHeight: 161,
   heroDocX: 980,
   heroDocY: 150,
-  heroCardLeftX: 910,
-  heroCardRightX: 1265,
   contactDocX: 1010,
   contactDocY: 4520,
   rails: mockRails,
@@ -29,27 +27,27 @@ const baseInput = {
   cyclePx: 195,
 };
 
-test("starts in Hero peeking pose (z-20), climbs up into Portal #0, and finishes sitting upright on Mari Terhubung (z-20)", () => {
+test("starts in sleek Hero peeking pose (z-20), ducks cleanly down behind photo box with zero double-cat overlap, and sits on Mari Terhubung", () => {
   const start = computeCatJourneyPose({ ...baseInput, scroll: 0, velocity: 0, direction: 0 });
   assert.equal(start.phase, "peek_hero");
-  assert.equal(start.peekBlend, 1);
-  assert.equal(start.sitBlend, 0);
+  assert.equal(start.peekMode, true);
+  assert.equal(start.duckProgress, 0);
   assert.equal(start.zIndex, 20);
   assert.equal(start.x, 980);
 
-  const climbUp = computeCatJourneyPose({ ...baseInput, scroll: 75 });
-  assert.equal(climbUp.phase, "climb_up_hero");
-  assert.ok(climbUp.peekBlend < 0.8, `Expected peekBlend dropping during Hero climb-up, got ${climbUp.peekBlend}`);
+  const ducking = computeCatJourneyPose({ ...baseInput, scroll: 75 });
+  assert.equal(ducking.phase, "duck_hero");
+  assert.equal(ducking.peekMode, true);
+  assert.ok(ducking.duckProgress > 0.3 && ducking.duckProgress < 0.99, `Expected smooth duckProgress, got ${ducking.duckProgress}`);
 
-  const heroPortal = computeCatJourneyPose({ ...baseInput, scroll: 195 });
-  assert.equal(heroPortal.phase, "portal_cross");
-  assert.equal(heroPortal.riftActive, true);
-  assert.ok(heroPortal.clipRightPct > 15, `Expected slice clip entering Hero portal, got ${heroPortal.clipRightPct}`);
+  const prePortal = computeCatJourneyPose({ ...baseInput, scroll: 135 });
+  assert.equal(prePortal.phase, "duck_hero");
+  assert.equal(prePortal.riftActive, true, "Expected Rail 1 Cosmic Portal pre-opening once cat ducks behind photo box");
 
   const end = computeCatJourneyPose({ ...baseInput, scroll: 4300, velocity: 0, direction: 0 });
   assert.equal(end.phase, "sit_contact");
+  assert.equal(end.peekMode, false);
   assert.equal(end.sitBlend, 1);
-  assert.equal(end.peekBlend, 0);
   assert.equal(end.zIndex, 20);
   assert.equal(end.x, 1010);
 });
@@ -57,7 +55,7 @@ test("starts in Hero peeking pose (z-20), climbs up into Portal #0, and finishes
 test("walks strictly ON TOP of real measured DOM borders and transitions between rails exclusively via Cosmic Portals at z-2", () => {
   const pawOffsetY = baseInput.catHeight * (180 / 196);
   const samples = [];
-  for (let s = 240; s <= 3900; s += 35) {
+  for (let s = 170; s <= 3900; s += 35) {
     samples.push({ s, p: computeCatJourneyPose({ ...baseInput, scroll: s }) });
   }
 
@@ -66,11 +64,8 @@ test("walks strictly ON TOP of real measured DOM borders and transitions between
 
   assert.ok(railWalks.length > 15, "Expected grounded rail_walk samples");
   assert.ok(portalCrosses.length > 12, "Expected cosmic portal_cross samples between rails");
+  assert.ok([...railWalks, ...portalCrosses].every(({ p }) => p.zIndex === 2 && p.peekMode === false));
 
-  // Every mid-page sample stays strictly behind text & logos (zIndex 2)
-  assert.ok([...railWalks, ...portalCrosses].every(({ p }) => p.zIndex === 2));
-
-  // Verify cat paws are grounded pixel-accurately ON TOP of their active DOM border rail!
   let groundedCount = 0;
   for (const { s, p } of railWalks) {
     if (p.railIndex >= 0) {
@@ -83,13 +78,11 @@ test("walks strictly ON TOP of real measured DOM borders and transitions between
     `Expected paws grounded directly on DOM border rails, matched ${groundedCount}/${railWalks.length}`
   );
 
-  // Verify slice clip masks & cosmic portal energy activate cleanly during portal crossings
   assert.ok(
     portalCrosses.some(({ p }) => p.riftActive && p.riftOpen > 0.5 && (p.clipLeftPct > 20 || p.clipRightPct > 20) && p.portalEnergy > 0.4),
-    "Expected active cosmic portal with physical threshold clip-mask and energy surge"
+    "Expected active cosmic portal with event-horizon mask and energy surge"
   );
 
-  // Verify full cross-border horizontal sweep & both facings
   const xs = railWalks.map(({ p }) => p.x);
   const xRange = Math.max(...xs) - Math.min(...xs);
   assert.ok(xRange > 750, `Expected wide border-to-border sweep > 750px, got ${xRange}`);
@@ -114,7 +107,6 @@ test("emerges from final Cosmic Portal onto Mari Terhubung, reverses cleanly on 
   assert.equal(sittingTransition.phase, "contact_emerge");
   assert.ok(sittingTransition.sitBlend > 0.15 && sittingTransition.sitBlend < 0.99);
 
-  // Mobile tall #kontak: cat lands and sits upright as soon as Mari Terhubung enters comfortable view
   const mobileContact = computeCatJourneyPose({
     ...baseInput,
     viewportWidth: 390,

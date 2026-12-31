@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { List, X } from "@phosphor-icons/react";
+import { List, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import BlackCatMascot from "@/components/BlackCatMascot";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
+import { useVoidSound } from "@/components/SoundProvider";
 import { NAV_LINKS, PORTFOLIO_OWNER } from "@/data/portfolio";
 
 export default function Navbar() {
@@ -14,6 +15,7 @@ export default function Navbar() {
   const [brandHovered, setBrandHovered] = useState(false);
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
   const { activeSection, scrollToSection } = useSmoothScroll();
+  const { soundEnabled, toggleSound, playUiHover, playUiClick } = useVoidSound();
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -31,6 +33,7 @@ export default function Navbar() {
 
   const handleAnchorClick = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     event.preventDefault();
+    playUiClick();
     setMenuOpen(false);
     scrollToSection(href);
   };
@@ -72,7 +75,10 @@ export default function Navbar() {
                 key={item.href}
                 href={item.href}
                 onClick={(e) => handleAnchorClick(e, item.href)}
-                onPointerEnter={() => setHoveredHref(item.href)}
+                onPointerEnter={() => {
+                  setHoveredHref(item.href);
+                  playUiHover();
+                }}
                 aria-current={isActive ? "location" : undefined}
                 whileHover={prefersReducedMotion ? undefined : { y: -1 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
@@ -102,30 +108,64 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="hidden lg:flex items-center shrink-0">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            data-sound-toggle
+            aria-label={soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}
+            title={soundEnabled ? "Suara aktif (klik untuk matikan)" : "Suara mati (klik untuk aktifkan)"}
+            className={`btn-press inline-flex items-center justify-center w-10 h-10 rounded-[10px] border transition-colors cursor-pointer ${
+              soundEnabled
+                ? "border-[rgba(244,243,247,0.2)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF]"
+                : "border-[rgba(244,243,247,0.12)] text-[#A9A5B8] hover:border-[#B469FF] hover:text-[#F4F3F7]"
+            }`}
+          >
+            {soundEnabled ? <SpeakerHigh size={18} weight="duotone" /> : <SpeakerSlash size={18} weight="duotone" />}
+          </button>
           <MagneticButton
             as="a"
             strength={5}
             href={PORTFOLIO_OWNER.cvPdfPath}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => playUiClick()}
             className="inline-flex items-center justify-center whitespace-nowrap min-h-[40px] px-4 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-sm font-semibold text-[#F4F3F7] hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
           >
             Unduh CV
           </MagneticButton>
         </div>
 
-        <button
-          ref={toggleButtonRef}
-          type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-nav-panel"
-          aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-          className="lg:hidden btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.18)] text-[#F4F3F7] hover:border-[#B469FF]"
-        >
-          {menuOpen ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
-        </button>
+        <div className="lg:hidden flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}
+            className={`btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border transition-colors ${
+              soundEnabled
+                ? "border-[rgba(244,243,247,0.18)] text-[#F4F3F7] hover:border-[#B469FF]"
+                : "border-[rgba(244,243,247,0.12)] text-[#A9A5B8] hover:border-[#B469FF]"
+            }`}
+          >
+            {soundEnabled ? <SpeakerHigh size={20} weight="duotone" /> : <SpeakerSlash size={20} weight="duotone" />}
+          </button>
+          <button
+            ref={toggleButtonRef}
+            type="button"
+            onClick={() => {
+              playUiClick();
+              setMenuOpen((prev) => !prev);
+            }}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-panel"
+            aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            className="btn-press shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[rgba(244,243,247,0.18)] text-[#F4F3F7] hover:border-[#B469FF]"
+          >
+            {menuOpen ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>

@@ -5,11 +5,13 @@ import gsap from "gsap";
 import ProjectImage from "@/components/ProjectImage";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
+import { useVoidSound } from "@/components/SoundProvider";
 import { HERO_CONTENT, PORTFOLIO_OWNER } from "@/data/portfolio";
 
 export default function HeroSection() {
   const heroRef = useRef<HTMLElement | null>(null);
   const { scrollToSection } = useSmoothScroll();
+  const { playUiClick } = useVoidSound();
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -76,6 +78,7 @@ export default function HeroSection() {
               href="#proyek"
               onClick={(event) => {
                 event.preventDefault();
+                playUiClick();
                 scrollToSection("#proyek");
               }}
               className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] bg-[#B469FF] text-[#0B0A0F] font-semibold text-base hover:bg-[#C58AFF] transition-colors"
@@ -88,6 +91,7 @@ export default function HeroSection() {
               href={PORTFOLIO_OWNER.cvPdfPath}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => playUiClick()}
               className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[10px] border border-[rgba(244,243,247,0.24)] text-[#F4F3F7] font-semibold text-base hover:bg-[#1B1926] hover:border-[#B469FF] hover:text-[#B469FF] transition-colors"
             >
               {HERO_CONTENT.secondaryCta}

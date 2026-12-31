@@ -329,14 +329,23 @@ async function run() {
       failures.push(`Cat blink check failed: ${JSON.stringify(blinkAudit)}`);
     }
 
-    // Capture 1440 hero + full desktop sections
+    // Capture 1440 hero + Hero duck transition shot (verify zero double-cat overlap!) + full desktop sections
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 380, y: 420 });
     await sleep(120);
     const heroShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-hero.png"), Buffer.from(heroShot.data, "base64"));
 
+    // Capture mid-duck shot at scroll=75px to visually verify clean duck behind photo box (zero double cat!)
+    await evalVal("window.scrollTo(0, 75)");
+    await sleep(320);
+    const duckShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-duck.png"), Buffer.from(duckShot.data, "base64"));
+    await evalVal("window.scrollTo(0, 0)");
+    await sleep(220);
+
     // Verify unified RoamingVoidCat climbs up from Hero peek -> walks ON real DOM borders behind text (z=2) -> crosses Cosmic Space-Tear Portals with clip-mask -> sits upright on Mari Terhubung (z=20)
     const scrollWalkSamples = [];
+    let capturedPortalCross = false;
     for (let i = 0; i < 30; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
@@ -362,6 +371,11 @@ async function run() {
         };
       })()`);
       scrollWalkSamples.push(sample);
+      if (!capturedPortalCross && sample?.phase === "portal_cross" && sample.clip >= 22 && sample.clip <= 72 && sample.riftActive) {
+        capturedPortalCross = true;
+        const pShot = await send("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(path.join(shotsDir, "desktop-1440-portal-cross.png"), Buffer.from(pShot.data, "base64"));
+      }
     }
     for (let i = 0; i < 6; i++) {
       await send("Input.dispatchMouseEvent", {

@@ -11,14 +11,15 @@ import {
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { computePupilOffset } from "@/lib/catEyeMath";
+import { useVoidSound } from "@/components/SoundProvider";
 
 export interface CatRigState {
-  /** 1.0 = iconic front-facing peeking pose gripping top edge of Hero photo box (head + 2 paws) */
-  peekBlend: number;
+  /** Strictly true in Hero peeking/ducking states, false on borders & Contact (ZERO overlapping double-cat!) */
+  peekMode: boolean;
+  /** 0 = peeking cleanly over Hero photo card, 1 = fully ducked down behind Hero photo card */
+  duckProgress: number;
   /** 1.0 = proud upright sitting cat pose atop Mari Terhubung divider */
   sitBlend: number;
-  /** Subtle athletic crouch/step bias (0..1) */
-  crouchBlend: number;
   /** Continuous feline stride phase in radians */
   stridePhase: number;
   /** True while actively stepping */
@@ -55,7 +56,6 @@ interface EyeSpec {
   maxRy: number;
 }
 
-// Side-view walking / sitting feline predator eyes (260x196 unified viewBox)
 const SIDE_EYES: { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec } = {
   vbW: 260,
   vbH: 196,
@@ -89,37 +89,37 @@ const SIDE_EYES: { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec } = {
   },
 };
 
-// Front-facing Hero peek-climb predator eyes (same character, wide expressive cursor-tracking range!)
+// Sleek non-chubby front-facing Hero peeking eyes (calibrated to slim 70px feline head)
 const PEEK_EYES: { vbW: number; vbH: number; left: EyeSpec; right: EyeSpec } = {
   vbW: 260,
   vbH: 196,
   left: {
-    cx: 111,
-    cy: 147,
-    eyePath: "M 97 137.5 C 107 139.2 117 143.8 121.5 151.5 C 113.5 157.5 100.5 153 97 137.5 Z",
-    browPath: "M 95.5 135.8 C 106.5 137.8 117.5 142.8 123 151",
-    blinkPath: "M 98 144 Q 109.5 149.5 120.5 151",
-    slitHalfW: 2.8,
-    slitHalfH: 8.0,
-    glintDx: -2.6,
-    glintDy: -2.1,
-    glintR: 1.85,
-    maxRx: 7.2,
-    maxRy: 3.8,
+    cx: 114,
+    cy: 149,
+    eyePath: "M 102 140.5 C 110.5 142 119 146 123 153 C 116 158.2 105 154 102 140.5 Z",
+    browPath: "M 100.6 138.8 C 110 140.6 119.5 145 124.2 152.5",
+    blinkPath: "M 103 146.5 Q 112.5 151.5 122 152.5",
+    slitHalfW: 2.5,
+    slitHalfH: 7.4,
+    glintDx: -2.3,
+    glintDy: -1.9,
+    glintR: 1.7,
+    maxRx: 6.4,
+    maxRy: 3.4,
   },
   right: {
-    cx: 149,
-    cy: 147,
-    eyePath: "M 138.5 151.5 C 143 143.8 153 139.2 163 137.5 C 159.5 153 146.5 157.5 138.5 151.5 Z",
-    browPath: "M 137 151 C 142.5 142.8 153.5 137.8 164.5 135.8",
-    blinkPath: "M 139.5 151 Q 150.5 149.5 162 144",
-    slitHalfW: 2.8,
-    slitHalfH: 8.0,
-    glintDx: -2.6,
-    glintDy: -2.1,
-    glintR: 1.85,
-    maxRx: 7.2,
-    maxRy: 3.8,
+    cx: 146,
+    cy: 149,
+    eyePath: "M 137 153 C 141 146 149.5 142 158 140.5 C 155 154 144 158.2 137 153 Z",
+    browPath: "M 135.8 152.5 C 140.5 145 150 140.6 159.4 138.8",
+    blinkPath: "M 138 152.5 Q 147.5 151.5 157 146.5",
+    slitHalfW: 2.5,
+    slitHalfH: 7.4,
+    glintDx: -2.3,
+    glintDy: -1.9,
+    glintR: 1.7,
+    maxRx: 6.4,
+    maxRy: 3.4,
   },
 };
 
@@ -131,7 +131,6 @@ const VOID_SHARDS_BURST = [
   { id: 4, dx: 4, dy: -40, size: 6.5 },
 ];
 
-/** Pivot-centered SVG bone transform so scaling/rotation never drifts away from the joint */
 function pivotTransform(
   px: number,
   py: number,
@@ -144,10 +143,7 @@ function pivotTransform(
   return `translate(${(px + tx).toFixed(2)}, ${(py + ty).toFixed(2)}) rotate(${rotDeg.toFixed(2)}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) translate(${(-px).toFixed(2)}, ${(-py).toFixed(2)})`;
 }
 
-/**
- * 12-frame fluid Sakuga void flame tendrils peeling organically off the sleek straighter feline back (y=85..90):
- * Double the frame density (~14fps) with traveling S-wave crests & pinching-off drifting void smoke droplets.
- */
+/** 12-frame fluid Sakuga void flame tendrils peeling organically off the sleek straighter feline back */
 function AiryBackVoidTendrils({ fillId }: { fillId: string }) {
   const durStyle = { "--vf-dur": "0.84s", "--vf-delay": "0s" } as CSSProperties;
   const frames = [
@@ -285,20 +281,20 @@ function AiryEarVoidWisps({ fillId, mode = "side" }: { fillId: string; mode?: "s
     "M 33 42 C 29 33 36 27 43 30 C 37 33 36 38 39 43 Z M 94 38 C 98 29 106 27 110 33 C 104 34 101 39 99 44 Z",
   ];
 
-  // Symmetric outward-peeling crown & ear wisps for the front-facing Hero peeking head (x=84..176, ears at 91,99 & 169,99)
+  // Calibrated cleanly onto the slimmer Hero peek ear tips (98, 102) & (162, 102) + crown
   const peekPaths = [
-    "M 91 101 C 85 90 92 82 100 86 C 94 90 93 96 96 102 Z M 169 101 C 175 90 168 82 160 86 C 166 90 167 96 164 102 Z M 126 118 C 127 107 134 103 139 98 C 136 107 134 113 132 118 Z",
-    "M 91 101 C 84 89 91 80 100 84 C 94 89 93 95 96 102 Z M 169 101 C 176 89 169 80 160 84 C 166 89 167 95 164 102 Z M 126 118 C 126 106 132 101 137 95 C 135 105 134 112 132 118 Z",
-    "M 91 101 C 83 88 91 79 101 83 C 94 88 93 95 95 102 Z M 169 101 C 177 88 169 79 159 83 C 166 88 167 95 165 102 Z M 126 118 C 128 105 135 100 141 94 C 137 104 134 111 132 118 Z",
-    "M 91 101 C 85 89 93 80 102 84 C 95 89 94 95 96 102 Z M 169 101 C 175 89 167 80 158 84 C 165 89 166 95 164 102 Z M 126 118 C 129 106 136 102 142 97 C 137 106 134 112 132 118 Z",
-    "M 91 101 C 87 90 95 82 103 86 C 96 90 95 96 96 102 Z M 169 101 C 173 90 165 82 157 86 C 164 90 165 96 164 102 Z M 126 118 C 128 107 134 103 140 99 C 136 107 134 113 132 118 Z",
-    "M 91 101 C 88 91 96 83 103 87 C 96 91 95 96 96 102 Z M 169 101 C 172 91 164 83 157 87 C 164 91 165 96 164 102 Z M 126 118 C 127 108 133 104 138 100 C 135 108 133 113 132 118 Z",
-    "M 91 101 C 88 92 96 84 102 88 C 96 92 95 97 96 102 Z M 169 101 C 172 92 164 84 158 88 C 164 92 165 97 164 102 Z M 126 118 C 126 107 132 103 136 98 C 134 107 133 113 132 118 Z",
-    "M 91 101 C 86 91 94 83 101 86 C 95 91 94 96 96 102 Z M 169 101 C 174 91 166 83 159 86 C 165 91 166 96 164 102 Z M 126 118 C 125 106 131 101 136 96 C 134 106 133 112 132 118 Z",
-    "M 91 101 C 84 89 92 81 101 84 C 94 89 93 95 95 102 Z M 169 101 C 176 89 168 81 159 84 C 166 89 167 95 165 102 Z M 126 118 C 127 105 133 100 139 95 C 136 105 134 112 132 118 Z",
-    "M 91 101 C 84 89 92 81 100 85 C 94 89 93 96 96 102 Z M 169 101 C 176 89 168 81 160 85 C 166 89 167 96 164 102 Z M 126 118 C 127 106 134 101 139 96 C 136 106 134 112 132 118 Z",
-    "M 91 101 C 85 90 92 82 100 85 C 94 90 93 96 96 102 Z M 169 101 C 175 90 168 82 160 85 C 166 90 167 96 164 102 Z M 126 118 C 127 107 134 102 139 97 C 136 106 134 113 132 118 Z",
-    "M 91 101 C 85 90 92 82 100 86 C 94 90 93 96 96 102 Z M 169 101 C 175 90 168 82 160 86 C 166 90 167 96 164 102 Z M 126 118 C 127 107 134 103 139 98 C 136 107 134 113 132 118 Z",
+    "M 98 104 C 92 94 98 86 105 90 C 100 94 99 99 102 105 Z M 162 104 C 168 94 162 86 155 90 C 160 94 161 99 158 105 Z M 126 119 C 127 109 133 105 138 101 C 135 109 133 114 132 119 Z",
+    "M 98 104 C 91 93 97 84 105 88 C 100 93 99 98 102 105 Z M 162 104 C 169 93 163 84 155 88 C 160 93 161 98 158 105 Z M 126 119 C 126 108 132 103 136 98 C 134 107 133 113 132 119 Z",
+    "M 98 104 C 90 92 97 83 106 87 C 100 92 99 98 101 105 Z M 162 104 C 170 92 163 83 154 87 C 160 92 161 98 159 105 Z M 126 119 C 128 107 134 102 140 97 C 136 106 134 113 132 119 Z",
+    "M 98 104 C 92 93 99 84 107 88 C 101 93 100 98 102 105 Z M 162 104 C 168 93 161 84 153 88 C 159 93 160 98 158 105 Z M 126 119 C 129 108 135 104 141 99 C 136 108 134 114 132 119 Z",
+    "M 98 104 C 94 94 101 86 108 90 C 102 94 101 99 102 105 Z M 162 104 C 166 94 159 86 152 90 C 158 94 159 99 158 105 Z M 126 119 C 128 109 134 105 139 101 C 135 109 133 114 132 119 Z",
+    "M 98 104 C 95 95 102 87 108 91 C 102 95 101 99 102 105 Z M 162 104 C 165 95 158 87 152 91 C 158 95 159 99 158 105 Z M 126 119 C 127 110 133 106 137 102 C 134 110 133 114 132 119 Z",
+    "M 98 104 C 95 96 102 88 107 92 C 102 96 101 100 102 105 Z M 162 104 C 165 96 158 88 153 92 C 158 96 159 100 158 105 Z M 126 119 C 126 109 132 105 136 100 C 134 109 133 114 132 119 Z",
+    "M 98 104 C 93 95 100 87 106 90 C 101 95 100 99 102 105 Z M 162 104 C 167 95 160 87 154 90 C 159 95 160 99 158 105 Z M 126 119 C 125 108 131 103 136 99 C 134 108 133 113 132 119 Z",
+    "M 98 104 C 91 93 98 85 106 88 C 100 93 99 98 101 105 Z M 162 104 C 169 93 162 85 154 88 C 160 93 161 98 159 105 Z M 126 119 C 127 107 133 102 138 98 C 135 107 133 113 132 119 Z",
+    "M 98 104 C 91 93 98 85 105 89 C 100 93 99 99 102 105 Z M 162 104 C 169 93 162 85 155 89 C 160 93 161 99 158 105 Z M 126 119 C 127 108 133 103 138 99 C 135 108 133 113 132 119 Z",
+    "M 98 104 C 92 94 98 86 105 89 C 100 94 99 99 102 105 Z M 162 104 C 168 94 162 86 155 89 C 160 94 161 99 158 105 Z M 126 119 C 127 109 133 104 138 100 C 135 108 133 114 132 119 Z",
+    "M 98 104 C 92 94 98 86 105 90 C 100 94 99 99 102 105 Z M 162 104 C 168 94 162 86 155 90 C 160 94 161 99 158 105 Z M 126 119 C 127 109 133 105 138 101 C 135 109 133 114 132 119 Z",
   ];
 
   const list = mode === "peek" ? peekPaths : sidePaths;
@@ -319,9 +315,12 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
 ) {
   const uid = useId().replace(/:/g, "");
   const prefersReducedMotion = useReducedMotion();
+  const { playCatChirp } = useVoidSound();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const flipWrapRef = useRef<HTMLDivElement | null>(null);
   const peekGroupRef = useRef<SVGGElement | null>(null);
+  const peekHeadDuckRef = useRef<SVGGElement | null>(null);
+  const peekPawsDuckRef = useRef<SVGGElement | null>(null);
   const sideRootGroupRef = useRef<SVGGElement | null>(null);
   const rootPoseRef = useRef<SVGGElement | null>(null);
   const bodyRigRef = useRef<SVGGElement | null>(null);
@@ -347,47 +346,62 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
   const [isPeekingMode, setIsPeekingMode] = useState(true);
 
   /**
-   * 60fps skeletal pose engine (zero React re-renders during scroll/walk):
-   * - peekBlend = 1 (Hero top of photo box): iconic front-facing peeking head + 2 gripping paws resting on photo rim
-   * - peekBlend 1 -> 0: smooth pull-up reveal into full side-view sleek feline walking on real DOM borders
-   * - sitBlend = 1 (Mari Terhubung): proud upright sitting cat (straight tall slender front legs, folded hind haunches, curled tail)
+   * 60fps skeletal pose engine with ZERO ghost double-cat cross-fade:
+   * - peekMode === true: Shows ONLY Hero sleek peeking head + gripping paws; as duckProgress 0 -> 1,
+   *   first the head ducks cleanly DOWN behind Fahmi's photo box (strictly clipped at the top border y=180),
+   *   then the two gripping paws release & slip down behind the top edge!
+   * - peekMode === false: Shows ONLY the sleek full-body straight-backed side-view cat (walking on real DOM borders
+   *   or folded upright sitting on Mari Terhubung)!
    */
   const applyRig = (state: CatRigState) => {
-    const p = Math.min(1, Math.max(0, state.peekBlend));
+    const dp = Math.min(1, Math.max(0, state.duckProgress));
     const s = Math.min(1, Math.max(0, state.sitBlend));
-    const c = Math.min(1, Math.max(0, state.crouchBlend));
     const wSit = s;
     const wWalk = Math.max(0, 1 - wSit);
 
     const sp = state.stridePhase;
-    const stepAmp = wWalk * (1 - p) * (state.isMoving ? 1 : 0);
-    const nextPeeking = p >= 0.5;
-    facingRef.current = nextPeeking ? "left" : state.facing;
+    const stepAmp = !state.peekMode && state.isMoving ? wWalk : 0;
+    facingRef.current = state.peekMode ? "left" : state.facing;
 
-    if (isPeekingRef.current !== nextPeeking) {
-      isPeekingRef.current = nextPeeking;
-      setIsPeekingMode(nextPeeking);
+    if (isPeekingRef.current !== state.peekMode) {
+      isPeekingRef.current = state.peekMode;
+      setIsPeekingMode(state.peekMode);
     }
 
-    // Never horizontally mirror the front-facing Hero peeking pose!
     if (flipWrapRef.current) {
-      const mirror = !nextPeeking && state.facing === "right";
+      const mirror = !state.peekMode && state.facing === "right";
       flipWrapRef.current.style.transform = mirror ? "scaleX(-1)" : "scaleX(1)";
     }
 
-    // Cross-blend iconic Hero Peek-Climb group vs Full Side-View Cat group
+    // Strict exclusive visibility: NEVER render peeking cat and side-view cat on top of each other!
     if (peekGroupRef.current) {
-      peekGroupRef.current.style.opacity = p.toFixed(3);
-      peekGroupRef.current.setAttribute(
-        "transform",
-        `translate(0, ${(-(1 - p) * 18).toFixed(2)})`
-      );
+      peekGroupRef.current.style.display = state.peekMode && dp < 0.995 ? "inline" : "none";
     }
     if (sideRootGroupRef.current) {
-      sideRootGroupRef.current.style.opacity = (1 - p).toFixed(3);
+      sideRootGroupRef.current.style.display = state.peekMode ? "none" : "inline";
     }
 
-    // Whole-body feline stride bounce (subtle, confident panther stride)
+    // 2-stage adorable physical duck behind Hero photo card rim:
+    // Stage 1 (dp 0.00..0.72): Sleek head sinks smoothly DOWN behind top rim (clipped cleanly at y=180!)
+    // Stage 2 (dp 0.45..1.00): Gripping paws let go of the top bezel & slip down behind the photo card!
+    if (state.peekMode) {
+      const headDuck = Math.min(1, dp / 0.72);
+      const headDropY = headDuck * headDuck * 102;
+      if (peekHeadDuckRef.current) {
+        peekHeadDuckRef.current.setAttribute("transform", `translate(0, ${headDropY.toFixed(2)})`);
+      }
+
+      const pawRelease = Math.max(0, Math.min(1, (dp - 0.42) / 0.56));
+      const pawSlideY = pawRelease * 28;
+      const pawFade = Math.max(0, 1 - Math.max(0, (pawRelease - 0.55) / 0.45));
+      if (peekPawsDuckRef.current) {
+        peekPawsDuckRef.current.setAttribute("transform", `translate(0, ${pawSlideY.toFixed(2)})`);
+        peekPawsDuckRef.current.style.opacity = pawFade.toFixed(3);
+      }
+      return;
+    }
+
+    // Whole-body feline stride bounce (sleek, confident panther walk)
     const walkBob = stepAmp > 0 ? -Math.abs(Math.sin(sp)) * 3.8 * stepAmp : 0;
     if (rootPoseRef.current) {
       rootPoseRef.current.setAttribute(
@@ -396,12 +410,10 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       );
     }
 
-    // 1. SLEEK STRAIGHTER TORSO (pivot 165, 115 -> level horizontal back when walking, regal upright chest when sitting!)
+    // 1. SLEEK STRAIGHTER TORSO
     const bodyTx = wSit * 8;
-    const bodyTy = wSit * 36 + c * 6;
-    const bodyRot =
-      wSit * 37 +
-      wWalk * (Math.sin(sp) * 2.4 * (state.isMoving ? 1 : 0));
+    const bodyTy = wSit * 36;
+    const bodyRot = wSit * 37 + wWalk * (Math.sin(sp) * 2.4 * (state.isMoving ? 1 : 0));
     const bodySx = wSit * 0.96 + wWalk * 1.0;
     const bodySy = wSit * 1.02 + wWalk * 1.0;
     if (bodyRigRef.current) {
@@ -411,12 +423,10 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       );
     }
 
-    // 2. SWEEPING TAIL (pivot 180, 100)
+    // 2. SWEEPING TAIL
     const tailTx = wSit * 2;
-    const tailTy = wSit * 33 + c * 4;
-    const tailRot =
-      wSit * -74 +
-      wWalk * (-16 + Math.sin(sp * 0.5) * 11 * (state.isMoving ? 1 : 0));
+    const tailTy = wSit * 33;
+    const tailRot = wSit * -74 + wWalk * (-16 + Math.sin(sp * 0.5) * 11 * (state.isMoving ? 1 : 0));
     const tailScale = wSit * 0.90 + wWalk * 1.0;
     if (tailRigRef.current) {
       tailRigRef.current.setAttribute(
@@ -425,69 +435,51 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       );
     }
 
-    // 3. NEAR FRONT LEG (slender foreleg, shoulder ball pivot 100, 114)
+    // 3. NEAR FRONT LEG
     const flSwing = Math.sin(sp) * 24 * stepAmp;
     const flLift = Math.max(0, Math.cos(sp)) * -6 * stepAmp;
-    const flTx = wSit * 18;
-    const flTy = wWalk * flLift + c * 4;
-    const flRot = wSit * -3 + wWalk * flSwing;
     if (frontNearLegRef.current) {
       frontNearLegRef.current.setAttribute(
         "transform",
-        pivotTransform(100, 114, flTx, flTy, flRot, 1, 1)
+        pivotTransform(100, 114, wSit * 18, wWalk * flLift, wSit * -3 + wWalk * flSwing, 1, 1)
       );
     }
 
-    // 4. FAR FRONT LEG (slender foreleg, shoulder ball pivot 88, 114)
+    // 4. FAR FRONT LEG
     const frSwing = -Math.sin(sp) * 22 * stepAmp;
     const frLift = Math.max(0, -Math.cos(sp)) * -6 * stepAmp;
-    const frTx = wSit * 22;
-    const frTy = wSit * 1 + wWalk * frLift + c * 4;
-    const frRot = wSit * -1 + wWalk * frSwing;
     if (frontFarLegRef.current) {
       frontFarLegRef.current.setAttribute(
         "transform",
-        pivotTransform(88, 114, frTx, frTy, frRot, 1, 1)
+        pivotTransform(88, 114, wSit * 22, wSit * 1 + wWalk * frLift, wSit * -1 + wWalk * frSwing, 1, 1)
       );
     }
 
-    // 5. NEAR HIND LEG (sleek feline thigh + hock + slender ankle, hip pivot 169, 110)
+    // 5. NEAR HIND LEG
     const blSwing = -Math.sin(sp) * 22 * stepAmp;
     const blLift = Math.max(0, -Math.cos(sp)) * -5 * stepAmp;
-    const blTx = wSit * -6;
-    const blTy = wSit * 40 + wWalk * blLift + c * 5;
-    const blRot = wSit * 32 + wWalk * blSwing;
-    const blSx = wSit * 1.08 + wWalk * 1.0;
-    const blSy = wSit * 0.62 + wWalk * 1.0;
     if (backNearLegRef.current) {
       backNearLegRef.current.setAttribute(
         "transform",
-        pivotTransform(169, 110, blTx, blTy, blRot, blSx, blSy)
+        pivotTransform(169, 110, wSit * -6, wSit * 40 + wWalk * blLift, wSit * 32 + wWalk * blSwing, wSit * 1.08 + wWalk * 1.0, wSit * 0.62 + wWalk * 1.0)
       );
     }
 
-    // 6. FAR HIND LEG (hip pivot 154, 110)
+    // 6. FAR HIND LEG
     const brSwing = Math.sin(sp) * 20 * stepAmp;
     const brLift = Math.max(0, Math.cos(sp)) * -5 * stepAmp;
-    const brTx = wSit * -2;
-    const brTy = wSit * 39 + wWalk * brLift + c * 5;
-    const brRot = wSit * 28 + wWalk * brSwing;
-    const brSy = wSit * 0.60 + wWalk * 1.0;
     if (backFarLegRef.current) {
       backFarLegRef.current.setAttribute(
         "transform",
-        pivotTransform(154, 110, brTx, brTy, brRot, 1, brSy)
+        pivotTransform(154, 110, wSit * -2, wSit * 39 + wWalk * brLift, wSit * 28 + wWalk * brSwing, 1, wSit * 0.60 + wWalk * 1.0)
       );
     }
 
-    // 7. SIDE HEAD (sleek confident forward stance when walking, tall regal head when sitting!)
-    const headTx = wSit * 34;
-    const headTy = wSit * -10 + c * 5;
-    const headRot = wSit * -3 + wWalk * -2;
+    // 7. SIDE HEAD
     if (headRigRef.current) {
       headRigRef.current.setAttribute(
         "transform",
-        pivotTransform(66, 86, headTx, headTy, headRot, 1, 1)
+        pivotTransform(66, 86, wSit * 34, wSit * -10, wSit * -3 + wWalk * -2, 1, 1)
       );
     }
   };
@@ -497,9 +489,9 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
   useEffect(() => {
     if (variant !== "full") return;
     applyRig({
-      peekBlend: 1,
+      peekMode: true,
+      duckProgress: 0,
       sitBlend: 0,
-      crouchBlend: 0,
       stridePhase: 0,
       isMoving: false,
       tiltDeg: 0,
@@ -514,7 +506,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     };
   }, []);
 
-  // Vivid 60fps cursor eye-tracking on BOTH Hero peeking head AND full side-view head!
+  // Vivid 60fps cursor eye-tracking on BOTH sleek Hero peeking head AND side-view head
   useEffect(() => {
     if (variant === "mark") return;
 
@@ -545,7 +537,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       const scaleX = rect.width / 260;
       const scaleY = rect.height / 196;
 
-      // 1. Update Hero Peek-Climb front eyes (never mirrored!)
+      // 1. Sleek Hero Peek front eyes
       const pL = computePupilOffset(
         pointerX,
         pointerY,
@@ -571,12 +563,12 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         peekRightPupilRef.current.style.transform = `translate(${pR.x.toFixed(3)}px, ${pR.y}px)`;
       }
       if (peekHeadGazeRef.current) {
-        const avgX = ((pL.x + pR.x) * 0.5 * 0.36).toFixed(2);
-        const avgY = ((pL.y + pR.y) * 0.5 * 0.28).toFixed(2);
+        const avgX = ((pL.x + pR.x) * 0.5 * 0.34).toFixed(2);
+        const avgY = ((pL.y + pR.y) * 0.5 * 0.25).toFixed(2);
         peekHeadGazeRef.current.style.transform = `translate(${avgX}px, ${avgY}px)`;
       }
 
-      // 2. Update Side-View walking / sitting eyes (with horizontal mirror compensation!)
+      // 2. Side-view walking / sitting eyes
       const mirrored = !isPeekingRef.current && facingRef.current === "right";
       const leftScreenX = mirrored
         ? rect.right - SIDE_EYES.left.cx * scaleX
@@ -635,7 +627,9 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
   }, [variant, prefersReducedMotion]);
 
   const handleCatTap = () => {
-    if (!interactive || prefersReducedMotion || variant === "mark") return;
+    if (!interactive || variant === "mark") return;
+    playCatChirp();
+    if (prefersReducedMotion) return;
     if (blinkTimerRef.current) window.clearTimeout(blinkTimerRef.current);
     if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
 
@@ -661,7 +655,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
         <stop offset="82%" stopColor="#7C3AED" />
         <stop offset="100%" stopColor="#C084FC" stopOpacity="0.9" />
       </linearGradient>
-      {/* Unified outer silhouette outline filter: crisp 1.45px violet outline strictly around OUTER edge, zero internal joint seams */}
       <filter id={`silhouetteOutline-${uid}`} x="-16%" y="-18%" width="132%" height="136%">
         <feMorphology in="SourceAlpha" operator="dilate" radius="1.45" result="expanded" />
         <feFlood floodColor="#8B5CF6" floodOpacity="0.92" result="outlineColor" />
@@ -680,6 +673,10 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
       <filter id={`eyeGlow-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
         <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#C084FC" floodOpacity="0.92" />
       </filter>
+      {/* Clips peeking head strictly at the Hero photo card's top border (y=180) so it ducks cleanly behind the card! */}
+      <clipPath id={`heroRimClip-${uid}`}>
+        <rect x="0" y="-40" width="260" height="220.5" />
+      </clipPath>
       <clipPath id={`sideEyeClipL-${uid}`}>
         <path d={SIDE_EYES.left.eyePath} />
       </clipPath>
@@ -742,7 +739,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     );
   };
 
-  // Navbar crisp feline mark
   if (variant === "mark") {
     return (
       <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" className={className}>
@@ -795,93 +791,106 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
           {renderDefs()}
 
           {/* ========================================================================
-              POSE 1: ICONIC HERO PEEK-CLIMB (peeking head + 2 gripping paws on top rim of Fahmi's photo box!)
+              POSE 1: SLEEK HERO PEEK (slim head clipped cleanly behind top rim y=180 + two paws draping OVER rim to y=189!)
               ======================================================================== */}
-          <g ref={peekGroupRef} filter={`url(#silhouetteOutline-${uid})`}>
-            {/* Left gripping paw hooking over top rim of photo card */}
-            <g>
-              <path
-                d="M 46 180 C 46 170 57 167 70 169 C 80 171 84 176 82 181 C 74 183 56 183 46 180 Z"
-                fill={`url(#voidCoat-${uid})`}
-              />
-              <path d="M 57 175 L 57 181 M 65 174 L 65 181 M 73 175 L 73 181" stroke="#C4B5FD" strokeWidth="1.2" strokeLinecap="round" opacity="0.82" />
+          <g ref={peekGroupRef}>
+            {/* Head ducks strictly BEHIND the Hero photo box border line (heroRimClip ends at y=180.5!) */}
+            <g clipPath={`url(#heroRimClip-${uid})`}>
+              <g ref={peekHeadDuckRef} filter={`url(#silhouetteOutline-${uid})`}>
+                <g ref={peekHeadGazeRef} style={{ willChange: "transform" }}>
+                  <motion.g
+                    key={`pk-react-${reactTick}`}
+                    initial={false}
+                    animate={
+                      reactTick > 0 && !prefersReducedMotion
+                        ? { y: [0, -7, 0], rotate: [0, -3, 3, 0] }
+                        : { y: 0, rotate: 0 }
+                    }
+                    transition={{ duration: 0.34, ease: "easeOut" }}
+                    style={{ transformOrigin: "130px 154px" }}
+                  >
+                    <AiryEarVoidWisps fillId={`voidSmoke-${uid}`} mode="peek" />
+
+                    {/* Slim tapered feline head (70px cheekbones tapering cleanly to 60px jaw, ZERO chubby square cheeks!) */}
+                    <path
+                      d="M 100 182 C 94 171 93 155 96 141 C 91 126 92 110 98 102 C 108 107 115 114 120 120 C 126 118 134 118 140 120 C 145 114 152 107 162 102 C 168 110 169 126 164 141 C 167 155 166 171 160 182 Z"
+                      fill={`url(#voidCoat-${uid})`}
+                    />
+
+                    {/* Sleek outward-angled feline inner ear hollows */}
+                    <path d="M 101 130 C 98 122 98 114 101 109 C 107 113 112 118 115 124 Z" fill="#6D28D9" opacity="0.65" />
+                    <path d="M 159 130 C 162 122 162 114 159 109 C 153 113 148 118 145 124 Z" fill="#9333EA" opacity="0.72" />
+
+                    {/* Delicate feline whiskers */}
+                    <path
+                      d="M 78 157 L 94 160 M 80 165 L 95 165 M 166 160 L 182 157 M 165 165 L 180 165"
+                      stroke="#8B5CF6"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      opacity="0.9"
+                    />
+
+                    {renderEyes(
+                      PEEK_EYES.left,
+                      PEEK_EYES.right,
+                      `peekEyeClipL-${uid}`,
+                      `peekEyeClipR-${uid}`,
+                      peekLeftPupilRef,
+                      peekRightPupilRef,
+                      isPeekingMode
+                    )}
+
+                    {/* Tiny violet nose + sleek smirk + white fang */}
+                    <polygon points="130,160 133.2,162.4 130,164.2 126.8,162.4" fill="#C084FC" />
+                    <path
+                      d="M 121 169 Q 130 173 139 169"
+                      fill="none"
+                      stroke="#C4B5FD"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      opacity="0.9"
+                    />
+                    <polygon points="134,170.2 136.6,169.4 135.6,174.4" fill="#F8F7FC" />
+                  </motion.g>
+                </g>
+              </g>
             </g>
 
-            {/* Right gripping paw hooking over top rim of photo card */}
-            <g>
+            {/* Two dainty paws physically DRAPING OVER the top rim (y=173..189, overlapping 9px IN FRONT of photo bezel!) */}
+            <g ref={peekPawsDuckRef} filter={`url(#silhouetteOutline-${uid})`}>
+              {/* Left gripping paw hugging photo card bezel */}
               <path
-                d="M 214 180 C 214 170 203 167 190 169 C 180 171 176 176 178 181 C 186 183 204 183 214 180 Z"
+                d="M 72 181 C 72 173 80 171 89 173 C 95 175 97 180 96 186 C 95 189 89 190 82 189 C 75 189 72 186 72 181 Z"
                 fill={`url(#voidCoat-${uid})`}
               />
-              <path d="M 203 175 L 203 181 M 195 174 L 195 181 M 187 175 L 187 181" stroke="#C4B5FD" strokeWidth="1.2" strokeLinecap="round" opacity="0.82" />
-            </g>
+              <path
+                d="M 79 183 L 79 189 M 85 183 L 85 189 M 91 183 L 91 188"
+                stroke="#C4B5FD"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
 
-            {/* Peeking Feline Head + 12-frame ear/crown void flame wisps + vivid cursor-tracking eyes */}
-            <g ref={peekHeadGazeRef} style={{ willChange: "transform" }}>
-              <motion.g
-                key={`pk-react-${reactTick}`}
-                initial={false}
-                animate={
-                  reactTick > 0 && !prefersReducedMotion
-                    ? { y: [0, -7, 0], rotate: [0, -3, 3, 0] }
-                    : { y: 0, rotate: 0 }
-                }
-                transition={{ duration: 0.34, ease: "easeOut" }}
-                style={{ transformOrigin: "130px 152px" }}
-              >
-                <AiryEarVoidWisps fillId={`voidSmoke-${uid}`} mode="peek" />
-
-                {/* Front-facing peeking head resting flush on top rim (y=180) with outward-angled cat ears */}
-                <path
-                  d="M 88 180 C 83 169 83 152 88 139 C 83 123 84 107 91 99 C 102 104 111 112 117 119 C 125 117 135 117 143 119 C 149 112 158 104 169 99 C 176 107 177 123 172 139 C 177 152 177 169 172 180 Z"
-                  fill={`url(#voidCoat-${uid})`}
-                />
-
-                {/* Outward-angled feline inner ear hollows */}
-                <path d="M 94 128 C 91 120 91 112 94 107 C 101 111 107 116 111 123 Z" fill="#6D28D9" opacity="0.65" />
-                <path d="M 166 128 C 169 120 169 112 166 107 C 159 111 153 116 149 123 Z" fill="#9333EA" opacity="0.72" />
-
-                {/* Feline whiskers extending cleanly left & right */}
-                <path
-                  d="M 68 156 L 85 159 M 70 164 L 86 164 M 175 159 L 192 156 M 174 164 L 190 164"
-                  stroke="#8B5CF6"
-                  strokeWidth="1.45"
-                  strokeLinecap="round"
-                  opacity="0.9"
-                />
-
-                {/* Vivid glowing crystal-violet cursor-tracking predator eyes */}
-                {renderEyes(
-                  PEEK_EYES.left,
-                  PEEK_EYES.right,
-                  `peekEyeClipL-${uid}`,
-                  `peekEyeClipR-${uid}`,
-                  peekLeftPupilRef,
-                  peekRightPupilRef,
-                  isPeekingMode
-                )}
-
-                {/* Tiny violet triangle nose + subtle feline smirk + tiny sharp white fang */}
-                <polygon points="130,159 133.5,161.6 130,163.5 126.5,161.6" fill="#C084FC" />
-                <path
-                  d="M 119 168.5 Q 130 173 141 168.5"
-                  fill="none"
-                  stroke="#C4B5FD"
-                  strokeWidth="1.45"
-                  strokeLinecap="round"
-                  opacity="0.9"
-                />
-                <polygon points="134.5,169.8 137.4,169 136.3,174.5" fill="#F8F7FC" />
-              </motion.g>
+              {/* Right gripping paw hugging photo card bezel */}
+              <path
+                d="M 188 181 C 188 173 180 171 171 173 C 165 175 163 180 164 186 C 165 189 171 190 178 189 C 185 189 188 186 188 181 Z"
+                fill={`url(#voidCoat-${uid})`}
+              />
+              <path
+                d="M 181 183 L 181 189 M 175 183 L 175 189 M 169 183 L 169 188"
+                stroke="#C4B5FD"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
             </g>
           </g>
 
           {/* ========================================================================
               POSE 2 & 3: FULL SIDE-VIEW SLEEK CAT (straighter back, slender legs, border walker + upright Mari Terhubung sitter!)
               ======================================================================== */}
-          <g ref={sideRootGroupRef} style={{ opacity: 0 }}>
+          <g ref={sideRootGroupRef} style={{ display: "none" }}>
             <g ref={rootPoseRef} filter={`url(#silhouetteOutline-${uid})`}>
-              {/* FAR HIND LEG */}
               <g ref={backFarLegRef}>
                 <path
                   d="M 142 108 C 142 94 168 94 169 112 C 170 124 167 135 162 144 C 158 153 151 166 148 175 C 147 178 144 179 140 179 L 133 179 C 127 179 128 173 135 170 C 139 168 147 155 151 144 C 143 136 140 123 142 108 Z"
@@ -889,7 +898,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 />
               </g>
 
-              {/* FAR FRONT LEG */}
               <g ref={frontFarLegRef}>
                 <path
                   d="M 80 112 C 80 99 98 99 98 113 C 97 128 94 148 92 168 C 91 175 88 179 84 179 L 76 179 C 70 179 71 173 77 170 C 81 168 83 158 83 144 C 83 130 80 122 80 112 Z"
@@ -897,7 +905,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 />
               </g>
 
-              {/* SWEEPING SLEEK CAT TAIL + 12-FRAME AIRY VOID SMOKE CURL */}
               <g ref={tailRigRef}>
                 <AiryTailVoidLoop fillId={`voidSmoke-${uid}`} />
                 <path
@@ -914,7 +921,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 />
               </g>
 
-              {/* SLEEK STRAIGHTER FELINE TORSO (relaxed horizontal panther back, zero hunched hump!) + 12-FRAME VOID FLAME TENDRILS */}
               <g ref={bodyRigRef}>
                 <AiryBackVoidTendrils fillId={`voidSmoke-${uid}`} />
                 <path
@@ -931,7 +937,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 />
               </g>
 
-              {/* NEAR HIND LEG */}
               <g ref={backNearLegRef}>
                 <path
                   d="M 156 108 C 156 93 184 93 185 112 C 186 125 183 136 177 145 C 173 154 166 167 163 176 C 162 179 159 180 155 180 L 148 180 C 142 180 143 173 150 170 C 155 168 162 155 166 145 C 158 137 154 124 156 108 Z"
@@ -940,7 +945,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 <path d="M 148 176 L 149 180 M 153 176 L 154 180" stroke="#9D84D6" strokeWidth="1.1" strokeLinecap="round" opacity="0.72" />
               </g>
 
-              {/* NEAR FRONT LEG */}
               <g ref={frontNearLegRef}>
                 <path
                   d="M 91 112 C 91 98 110 98 110 113 C 109 128 106 148 103.5 168 C 102.5 175 100 180 95 180 L 87 180 C 81 180 82 173 88 170 C 92.5 168 94.5 158 94.5 144 C 94.5 130 91 122 91 112 Z"
@@ -949,7 +953,6 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
                 <path d="M 87 176 L 87 180 M 92 176 L 92.5 180" stroke="#C4B5FD" strokeWidth="1.1" strokeLinecap="round" opacity="0.82" />
               </g>
 
-              {/* SIDE-VIEW FELINE HEAD */}
               <g ref={headRigRef}>
                 <g ref={headGazeRef} style={{ willChange: "transform" }}>
                   <motion.g

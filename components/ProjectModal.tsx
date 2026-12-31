@@ -6,6 +6,7 @@ import { X } from "@phosphor-icons/react";
 import ProjectImage from "@/components/ProjectImage";
 import MagneticButton from "@/components/MagneticButton";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
+import { useVoidSound } from "@/components/SoundProvider";
 import type { ProjectItem } from "@/data/portfolio";
 
 export interface ProjectModalProps {
@@ -21,6 +22,7 @@ export default function ProjectModal({
 }: ProjectModalProps) {
   const prefersReducedMotion = useReducedMotion();
   const { pauseScroll, resumeScroll } = useSmoothScroll();
+  const { playUiClick } = useVoidSound();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -209,7 +211,10 @@ export default function ProjectModal({
                         tabIndex={isActive ? 0 : -1}
                         aria-selected={isActive}
                         aria-controls={`modal-panel-${project.id}-${idx}`}
-                        onClick={() => setActiveShotIndex(idx)}
+                        onClick={() => {
+                          playUiClick();
+                          setActiveShotIndex(idx);
+                        }}
                         onKeyDown={(e) => handleTabKeyDown(e, idx, project.screenshots.length)}
                         className={`relative btn-press inline-flex items-center min-h-[44px] px-3.5 rounded-[10px] border text-sm font-medium cursor-pointer transition-colors ${
                           isActive

@@ -7,22 +7,29 @@ import { motion, useReducedMotion } from "motion/react";
 import ProjectImage from "@/components/ProjectImage";
 import ProjectModal from "@/components/ProjectModal";
 import MagneticButton from "@/components/MagneticButton";
+import { useVoidSound } from "@/components/SoundProvider";
 import { PROJECTS, type ProjectItem } from "@/data/portfolio";
 
 export default function ProjectsSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
+  const { playModalOpen, playModalClose } = useVoidSound();
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
 
-  const openProject = useCallback((project: ProjectItem, trigger: HTMLElement | null) => {
-    setTriggerElement(trigger);
-    setSelectedProject(project);
-  }, []);
+  const openProject = useCallback(
+    (project: ProjectItem, trigger: HTMLElement | null) => {
+      playModalOpen();
+      setTriggerElement(trigger);
+      setSelectedProject(project);
+    },
+    [playModalOpen]
+  );
 
   const handleClose = useCallback(() => {
+    playModalClose();
     setSelectedProject(null);
-  }, []);
+  }, [playModalClose]);
 
   // GSAP ScrollTrigger tactile depth scrub on project visual frames (transform-only, zero opacity fades!)
   useEffect(() => {

@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import MagneticButton from "@/components/MagneticButton";
+import { useVoidSound } from "@/components/SoundProvider";
 import { CONTACT_CHANNELS, PORTFOLIO_OWNER } from "@/data/portfolio";
 
 type CopyStatus = "idle" | "copied" | "error";
 
 export default function ContactSection() {
+  const { playCopySuccess } = useVoidSound();
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const timerRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
@@ -32,6 +34,7 @@ export default function ContactSection() {
       }
       await navigator.clipboard.writeText(PORTFOLIO_OWNER.email);
       if (!isMountedRef.current) return;
+      playCopySuccess();
       timerRef.current = window.setTimeout(() => {
         if (isMountedRef.current) setCopyStatus("idle");
       }, 2400);

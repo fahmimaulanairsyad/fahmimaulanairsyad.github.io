@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
+import SoundProvider from "@/components/SoundProvider";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { PORTFOLIO_OWNER, SITE_META } from "@/data/portfolio";
@@ -75,11 +76,13 @@ export default function RootLayout({
         <a href="#konten-utama" className="skip-link">
           Lewati ke konten utama
         </a>
-        <SmoothScrollProvider>
-          <Navbar />
-          <main id="konten-utama">{children}</main>
-          <Footer />
-        </SmoothScrollProvider>
+        <SoundProvider>
+          <SmoothScrollProvider>
+            <Navbar />
+            <main id="konten-utama">{children}</main>
+            <Footer />
+          </SmoothScrollProvider>
+        </SoundProvider>
       </body>
     </html>
   );
