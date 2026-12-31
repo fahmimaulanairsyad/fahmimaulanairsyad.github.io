@@ -121,7 +121,8 @@ export function computeCatJourneyPose({
 
   const takeoffStart = 28;
   const takeoffEnd = Math.min(230, safeLimit * 0.09);
-  const sitStart = Math.max(takeoffEnd + 360, safeLimit - 24);
+  const contactReadyScroll = Math.max(takeoffEnd + 360, contactDocY - viewportHeight * 0.34);
+  const sitStart = Math.min(Math.max(takeoffEnd + 360, safeLimit - 24), contactReadyScroll);
   const landingStart = Math.max(takeoffEnd + 220, sitStart - Math.min(340, safeLimit * 0.12));
 
   const midStart = takeoffEnd;

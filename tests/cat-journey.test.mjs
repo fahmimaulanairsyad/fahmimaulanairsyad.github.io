@@ -73,8 +73,24 @@ test("smoothly lands and folds into upright sitting pose on Mari Terhubung and r
   assert.equal(downPose.walkState, "down");
   assert.equal(upPose.walkState, "up");
 
-  const settling = computeCatJourneyPose({ ...baseInput, scroll: 3500, velocity: 6, direction: 1 });
+  const settling = computeCatJourneyPose({ ...baseInput, scroll: 3440, velocity: 6, direction: 1 });
   assert.equal(settling.phase, "landing_leap");
   assert.equal(settling.zIndex, 20);
   assert.ok(settling.sitBlend > 0.2 && settling.sitBlend < 0.99, `Expected smooth sit morph, got ${settling.sitBlend}`);
+
+  // Mobile tall #kontak: cat lands and sits upright as soon as Mari Terhubung divider enters comfortable view
+  const mobileContact = computeCatJourneyPose({
+    ...baseInput,
+    viewportWidth: 390,
+    viewportHeight: 844,
+    limit: 6400,
+    contactDocX: 190,
+    contactDocY: 6120,
+    scroll: 5900,
+    velocity: 0,
+    direction: 0,
+  });
+  assert.equal(mobileContact.phase, "sit_contact");
+  assert.equal(mobileContact.sitBlend, 1);
+  assert.equal(mobileContact.zIndex, 20);
 });
