@@ -66,7 +66,7 @@ export default function ProjectsSection() {
     <section
       id="proyek"
       ref={sectionRef}
-      data-cat-rail="4"
+      data-cat-rail="5"
       data-cat-rail-edge="bottom"
       className="py-20 sm:py-24 border-b border-[rgba(244,243,247,0.12)]"
     >
@@ -88,7 +88,7 @@ export default function ProjectsSection() {
             const textColClass = widerMedia ? "lg:col-span-5" : "lg:col-span-6";
             const coverShot = project.screenshots[0];
 
-            const railAttr = index === 1 ? "2" : index === 3 ? "3" : undefined;
+            const railAttr = index >= 1 ? String(index + 1) : undefined;
 
             return (
               <article

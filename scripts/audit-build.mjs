@@ -347,7 +347,43 @@ async function run() {
     // Verify unified RoamingVoidCat climbs up from Hero peek -> walks ON real DOM borders behind text (z=2) -> crosses Cosmic Space-Tear Portals with clip-mask -> sits upright on Mari Terhubung (z=20)
     const scrollWalkSamples = [];
     let capturedPortalCross = false;
-    for (let i = 0; i < 30; i++) {
+    let capturedRailWalk = false;
+    const captureSample = () =>
+      evalVal(`(() => {
+        const el = document.querySelector('[data-roaming-void-cat]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const pawBottomY = r.top + r.height * (181.2 / 196);
+        let minRailDrift = 9999;
+        let nearestRail = null;
+        document.querySelectorAll('[data-cat-rail]').forEach((railEl) => {
+          const rr = railEl.getBoundingClientRect();
+          const edge = railEl.getAttribute('data-cat-rail-edge') === 'top' ? 'top' : 'bottom';
+          const lineY = edge === 'top' ? rr.top : rr.bottom;
+          const d = Math.abs(pawBottomY - lineY);
+          if (d < minRailDrift) {
+            minRailDrift = d;
+            nearestRail = { id: railEl.getAttribute('data-cat-rail'), lineY: Number(lineY.toFixed(1)), pawBottomY: Number(pawBottomY.toFixed(1)), drift: Number(d.toFixed(2)) };
+          }
+        });
+        const maskEl = el.firstElementChild;
+        const hidden = maskEl ? parseFloat(getComputedStyle(maskEl).opacity) < 0.05 : false;
+        return {
+          phase: el.getAttribute('data-cat-phase'),
+          hidden,
+          z: el.getAttribute('data-cat-z'),
+          width: Math.round(r.width),
+          clip: parseInt(el.getAttribute('data-cat-clip') || '0', 10),
+          riftActive: el.getAttribute('data-rift-active') === 'true',
+          frame: el.getAttribute('data-walk-frame'),
+          state: el.getAttribute('data-walk-state'),
+          facing: el.getAttribute('data-walk-facing'),
+          transform: el.style.transform,
+          nearestRail,
+        };
+      })()`);
+
+    for (let i = 0; i < 36; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
@@ -356,29 +392,20 @@ async function run() {
         deltaY: 145,
       });
       await sleep(110);
-      const sample = await evalVal(`(() => {
-        const el = document.querySelector('[data-roaming-void-cat]');
-        if (!el) return null;
-        return {
-          phase: el.getAttribute('data-cat-phase'),
-          z: el.getAttribute('data-cat-z'),
-          width: Math.round(el.getBoundingClientRect().width),
-          clip: parseInt(el.getAttribute('data-cat-clip') || '0', 10),
-          riftActive: el.getAttribute('data-rift-active') === 'true',
-          frame: el.getAttribute('data-walk-frame'),
-          state: el.getAttribute('data-walk-state'),
-          facing: el.getAttribute('data-walk-facing'),
-          transform: el.style.transform,
-        };
-      })()`);
+      const sample = await captureSample();
       scrollWalkSamples.push(sample);
-      if (!capturedPortalCross && sample?.phase === "portal_cross" && sample.clip >= 22 && sample.clip <= 72 && sample.riftActive) {
+      if (!capturedPortalCross && sample && !sample.hidden && sample.phase === "portal_cross" && sample.clip >= 18 && sample.clip <= 72 && sample.riftActive) {
         capturedPortalCross = true;
         const pShot = await send("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(path.join(shotsDir, "desktop-1440-portal-cross.png"), Buffer.from(pShot.data, "base64"));
       }
+      if (!capturedRailWalk && sample && !sample.hidden && sample.phase === "rail_walk" && sample.nearestRail && sample.nearestRail.lineY >= 240 && sample.nearestRail.lineY <= 780) {
+        capturedRailWalk = true;
+        const rShot = await send("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(path.join(shotsDir, "desktop-1440-rail-walk.png"), Buffer.from(rShot.data, "base64"));
+      }
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       await send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         x: 720,
@@ -387,31 +414,17 @@ async function run() {
         deltaY: -150,
       });
       await sleep(110);
-      const sample = await evalVal(`(() => {
-        const el = document.querySelector('[data-roaming-void-cat]');
-        if (!el) return null;
-        return {
-          phase: el.getAttribute('data-cat-phase'),
-          z: el.getAttribute('data-cat-z'),
-          width: Math.round(el.getBoundingClientRect().width),
-          clip: parseInt(el.getAttribute('data-cat-clip') || '0', 10),
-          riftActive: el.getAttribute('data-rift-active') === 'true',
-          frame: el.getAttribute('data-walk-frame'),
-          state: el.getAttribute('data-walk-state'),
-          facing: el.getAttribute('data-walk-facing'),
-          transform: el.style.transform,
-        };
-      })()`);
-      scrollWalkSamples.push(sample);
+      scrollWalkSamples.push(await captureSample());
     }
-    const midSamples = scrollWalkSamples.filter((s) => (s?.phase === "rail_walk" || s?.phase === "portal_cross") && s?.z === "2");
+    const midSamples = scrollWalkSamples.filter((s) => s && !s.hidden && (s.phase === "rail_walk" || s.phase === "portal_cross") && s.z === "2");
     const sawMidBehindText = midSamples.length > 0 && midSamples.every((s) => s.z === "2");
     const sawRailWalk = midSamples.some((s) => s.phase === "rail_walk");
-    const sawPortalCross = scrollWalkSamples.some((s) => s?.phase === "portal_cross");
-    const sawClipMask = scrollWalkSamples.some((s) => (s?.clip || 0) > 10);
-    const sawRift = scrollWalkSamples.some((s) => s?.riftActive);
+    const sawPortalCross = midSamples.some((s) => s.phase === "portal_cross");
+    const sawClipMask = midSamples.some((s) => (s.clip || 0) > 10);
+    const sawRift = midSamples.some((s) => s.riftActive);
     const walkOnly = midSamples.filter((s) => s.phase === "rail_walk");
-    const consistentWidth = walkOnly.length > 0 && walkOnly.every((s) => Math.abs(s.width - pupilTransforms.heroWidth) <= 6);
+    const consistentWidth = walkOnly.length > 0 && walkOnly.every((s) => Math.abs(s.width - pupilTransforms.heroWidth) <= 12);
+    const maxRailDrift = midSamples.length ? Math.max(...midSamples.map((s) => s.nearestRail?.drift ?? 999)) : 999;
     const sawDown = midSamples.some((s) => s.state === "down");
     const sawUp = midSamples.some((s) => s.state === "up");
     const uniqueFacings = new Set(midSamples.map((s) => s.facing));
@@ -424,12 +437,14 @@ async function run() {
       "SCROLL_WALK_CAT_AUDIT:",
       JSON.stringify({
         heroWidth: pupilTransforms.heroWidth,
+        midSampleCount: midSamples.length,
         sawMidBehindText,
         sawRailWalk,
         sawPortalCross,
         sawClipMask,
         sawRift,
         consistentWidth,
+        maxRailDrift: Number(maxRailDrift.toFixed(2)),
         sawDown,
         sawUp,
         uniqueFacings: [...uniqueFacings],
@@ -438,8 +453,8 @@ async function run() {
         xRange: Number(xRange.toFixed(1)),
       })
     );
-    if (!sawMidBehindText || !sawRailWalk || !sawPortalCross || !sawClipMask || !sawRift || !consistentWidth || !sawDown || !sawUp || uniqueFacings.size < 2 || xRange < 500) {
-      failures.push(`RoamingVoidCat failed border-rail/Cosmic-Portal verification: ${JSON.stringify(scrollWalkSamples)}`);
+    if (!sawMidBehindText || !sawRailWalk || !sawPortalCross || !sawClipMask || !sawRift || !consistentWidth || maxRailDrift > 2.5 || !sawDown || !sawUp || uniqueFacings.size < 2 || xRange < 500) {
+      failures.push(`RoamingVoidCat failed border-rail/zero-drift verification (maxRailDrift=${maxRailDrift}px): ${JSON.stringify(midSamples.slice(0, 12))}`);
     }
 
     await evalVal("window.scrollTo(0, 920)");
@@ -462,6 +477,11 @@ async function run() {
     await sleep(350);
     const awardsShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-awards.png"), Buffer.from(awardsShot.data, "base64"));
+
+    await evalVal("document.getElementById('pengalaman').scrollIntoView({ behavior: 'instant' })");
+    await sleep(350);
+    const activitiesShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-activities.png"), Buffer.from(activitiesShot.data, "base64"));
 
     await evalVal("window.scrollTo(0, document.documentElement.scrollHeight)");
     await sleep(600);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FilePdf } from "@phosphor-icons/react";
 import MagneticButton from "@/components/MagneticButton";
 import { useVoidSound } from "@/components/SoundProvider";
 import { CONTACT_CHANNELS, PORTFOLIO_OWNER } from "@/data/portfolio";
@@ -71,15 +72,31 @@ export default function ContactSection() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-[rgba(244,243,247,0.14)]">
           {/* Email + Optimistic Copy */}
           <div className="min-w-0 space-y-3 pb-6 border-b border-[rgba(244,243,247,0.12)]">
-            <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
-              {emailChannel?.label ?? "Email"}
-            </span>
-            <a
-              href={emailChannel?.href ?? `mailto:${PORTFOLIO_OWNER.email}`}
-              className="block font-display font-bold text-lg sm:text-xl text-[#F4F3F7] hover:text-[#B469FF] transition-colors break-all sm:break-normal"
-            >
-              {emailChannel?.value ?? PORTFOLIO_OWNER.email}
-            </a>
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#1B1926] border border-[rgba(244,243,247,0.16)] p-2.5 flex items-center justify-center">
+                <img
+                  src={emailChannel?.iconSrc ?? "/images/contact/gmail.svg"}
+                  alt=""
+                  aria-hidden="true"
+                  width={24}
+                  height={24}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-contain block"
+                />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
+                  {emailChannel?.label ?? "Email"}
+                </span>
+                <a
+                  href={emailChannel?.href ?? `mailto:${PORTFOLIO_OWNER.email}`}
+                  className="block font-display font-bold text-lg sm:text-xl text-[#F4F3F7] hover:text-[#B469FF] transition-colors break-all sm:break-normal"
+                >
+                  {emailChannel?.value ?? PORTFOLIO_OWNER.email}
+                </a>
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <MagneticButton
                 as="button"
@@ -122,13 +139,27 @@ export default function ContactSection() {
                 key={channel.id}
                 className={`${idx === 0 ? "pb-5" : "py-5"} flex flex-wrap items-center justify-between gap-3`}
               >
-                <div className="min-w-0">
-                  <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
-                    {channel.label}
-                  </span>
-                  <span className="font-display font-bold text-lg text-[#F4F3F7] break-all">
-                    {channel.value}
-                  </span>
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#1B1926] border border-[rgba(244,243,247,0.16)] p-2.5 flex items-center justify-center">
+                    <img
+                      src={channel.iconSrc}
+                      alt=""
+                      aria-hidden="true"
+                      width={24}
+                      height={24}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-contain block"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
+                      {channel.label}
+                    </span>
+                    <span className="font-display font-bold text-lg text-[#F4F3F7] break-all">
+                      {channel.value}
+                    </span>
+                  </div>
                 </div>
                 <MagneticButton
                   as="a"
@@ -144,13 +175,21 @@ export default function ContactSection() {
             ))}
 
             <div className="py-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
-                  Dokumen CV
-                </span>
-                <span className="font-display font-bold text-lg text-[#F4F3F7]">
-                  CV 1 Halaman (PDF)
-                </span>
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  aria-hidden="true"
+                  className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#1B1926] border border-[rgba(244,243,247,0.16)] flex items-center justify-center text-[#B469FF]"
+                >
+                  <FilePdf size={24} weight="duotone" />
+                </div>
+                <div className="min-w-0">
+                  <span className="font-mono text-xs sm:text-sm text-[#B469FF] block">
+                    Dokumen CV
+                  </span>
+                  <span className="font-display font-bold text-lg text-[#F4F3F7]">
+                    CV 1 Halaman (PDF)
+                  </span>
+                </div>
               </div>
               <MagneticButton
                 as="a"

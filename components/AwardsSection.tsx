@@ -4,7 +4,7 @@ export default function AwardsSection() {
   return (
     <section
       id="prestasi"
-      data-cat-rail="7"
+      data-cat-rail="8"
       data-cat-rail-edge="bottom"
       className="py-20 sm:py-24 border-b border-[rgba(244,243,247,0.12)]"
     >

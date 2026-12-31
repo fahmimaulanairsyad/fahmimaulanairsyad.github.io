@@ -58,6 +58,11 @@ export interface ActivityItem {
   category: string;
   title: string;
   detail: string;
+  logoPath?: string;
+  logoAlt?: string;
+  secondaryLogoPath?: string;
+  secondaryLogoAlt?: string;
+  fallbackIcon?: "hima" | "game";
   verifyUrl?: string;
   verifyLabel?: string;
 }
@@ -67,6 +72,7 @@ export interface ContactChannel {
   label: string;
   value: string;
   href: string;
+  iconSrc: string;
 }
 
 export const SITE_META = {
@@ -319,6 +325,8 @@ export const ACTIVITIES: ActivityItem[] = [
     category: "Sertifikasi",
     title: "Build an AI Agent dan Intro to LLM, IBM SkillsBuild",
     detail: "Kredensial digital terverifikasi melalui Credly.",
+    logoPath: "/images/activities/ibm.svg",
+    logoAlt: "Logo resmi IBM",
     verifyUrl: "https://www.credly.com/go/B8fmoz89",
     verifyLabel: "Verifikasi Credly",
   },
@@ -327,18 +335,24 @@ export const ACTIVITIES: ActivityItem[] = [
     category: "Pelatihan",
     title: 'Pelatihan "Berinovasi dengan AI" (15 Jam)',
     detail: "Diselenggarakan oleh Yayasan Plan International Indonesia dan Google.org.",
+    logoPath: "/images/activities/plan-international.svg",
+    logoAlt: "Logo resmi Plan International",
+    secondaryLogoPath: "/images/activities/google.svg",
+    secondaryLogoAlt: "Logo resmi Google",
   },
   {
     period: "2025",
     category: "Organisasi",
     title: "Panitia Divisi Humas Suksesi HIMA TELKOM PENS",
     detail: "Mengelola komunikasi resmi kegiatan dan menyusun skrip otomasi broadcast informasi.",
+    fallbackIcon: "hima",
   },
   {
     period: "2025",
     category: "Organisasi",
     title: "Anggota UKM GameSpace PENS",
     detail: "Mengikuti pelatihan pengembangan logika game 2D menggunakan Construct 3 pada proyek Aetherhalt.",
+    fallbackIcon: "game",
   },
 ];
 
@@ -348,17 +362,20 @@ export const CONTACT_CHANNELS: ContactChannel[] = [
     label: "Email",
     value: PORTFOLIO_OWNER.email,
     href: `mailto:${PORTFOLIO_OWNER.email}`,
+    iconSrc: "/images/contact/gmail.svg",
   },
   {
     id: "whatsapp",
     label: "WhatsApp",
     value: PORTFOLIO_OWNER.phoneDisplay,
     href: PORTFOLIO_OWNER.whatsappUrl,
+    iconSrc: "/images/contact/whatsapp.svg",
   },
   {
     id: "github",
     label: "GitHub",
     value: "github.com/fahmimaulanairsyad",
     href: PORTFOLIO_OWNER.githubUrl,
+    iconSrc: "/images/contact/github.svg",
   },
 ];

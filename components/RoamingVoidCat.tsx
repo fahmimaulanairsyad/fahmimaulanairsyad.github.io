@@ -6,6 +6,7 @@ import BlackCatMascot, { type CatRigHandle } from "@/components/BlackCatMascot";
 import { useSmoothScroll } from "@/components/SmoothScrollProvider";
 import { useVoidSound } from "@/components/SoundProvider";
 import {
+  CAT_PAW_SVG_Y,
   computeCatJourneyPose,
   type CatBorderRail,
   type CatJourneyPhase,
@@ -18,6 +19,8 @@ interface AnchorMetrics {
   heroDocY: number;
   contactDocX: number;
   contactDocY: number;
+  contactEl: HTMLElement | null;
+  railEls: HTMLElement[];
   rails: CatBorderRail[];
 }
 
@@ -25,6 +28,7 @@ interface DampedTarget {
   x: number;
   y: number;
   phase: CatJourneyPhase;
+  hidden: boolean;
   peekMode: boolean;
   duckProgress: number;
   sitBlend: number;
@@ -270,7 +274,7 @@ export default function RoamingVoidCat() {
     if (maskWrapRef.current) {
       const l = Math.max(0, Math.min(100, state.clipLeftPct));
       const r = Math.max(0, Math.min(100, state.clipRightPct));
-      if (l >= 98 || r >= 98) {
+      if (state.hidden || l >= 98 || r >= 98) {
         maskWrapRef.current.style.opacity = "0";
         maskWrapRef.current.style.maskImage = "none";
         maskWrapRef.current.style.webkitMaskImage = "none";
@@ -390,6 +394,7 @@ export default function RoamingVoidCat() {
       }
 
       cur.phase = tgt.phase;
+      cur.hidden = tgt.hidden;
       cur.peekMode = tgt.peekMode;
       cur.railIndex = tgt.railIndex;
       cur.riftActive = tgt.riftActive;
@@ -447,7 +452,7 @@ export default function RoamingVoidCat() {
     const hRect = heroEl.getBoundingClientRect();
     const w = Math.max(124, Math.round(hRect.width));
     const h = w * (196 / 260);
-    const pawOffsetY = h * (180 / 196);
+    const pawOffsetY = h * (CAT_PAW_SVG_Y / 196);
 
     // Lock heroDocY mathematically to the photo card's ACTUAL top border pixel (0.0px drift!)
     const cardTopDocY = heroCardEl ? heroCardEl.getBoundingClientRect().top + scrollY : hRect.bottom + scrollY;
@@ -468,18 +473,24 @@ export default function RoamingVoidCat() {
     const defaultLeft = cBoxRect ? Math.max(28, cBoxRect.left - 18) : vw < 640 ? 28 : 96;
     const defaultRight = cBoxRect ? Math.min(vw - 28, cBoxRect.right + 18) : vw - (vw < 640 ? 28 : 96);
 
-    const railEls = Array.from(document.querySelectorAll<HTMLElement>("[data-cat-rail]"));
-    const rails: CatBorderRail[] = railEls
+    const railEls = Array.from(document.querySelectorAll<HTMLElement>("[data-cat-rail]"))
       .map((el) => {
         const r = el.getBoundingClientRect();
         const edge = el.getAttribute("data-cat-rail-edge") === "top" ? "top" : "bottom";
-        const docY = (edge === "top" ? r.top : r.bottom) + scrollY;
+        const screenY = edge === "top" ? r.top : r.bottom;
+        const docY = screenY + scrollY;
         const isSectionFull = el.tagName.toLowerCase() === "section";
         const leftX = isSectionFull ? defaultLeft : Math.max(28, r.left - 12);
         const rightX = isSectionFull ? defaultRight : Math.min(vw - 28, r.right + 12);
-        return { docY, leftX, rightX };
+        return { el, docY, screenY, leftX, rightX };
       })
       .sort((a, b) => a.docY - b.docY);
+    const rails: CatBorderRail[] = railEls.map(({ docY, screenY, leftX, rightX }) => ({
+      docY,
+      screenY,
+      leftX,
+      rightX,
+    }));
 
     const next: AnchorMetrics = {
       catWidth: w,
@@ -488,6 +499,8 @@ export default function RoamingVoidCat() {
       heroDocY: exactHeroDocY,
       contactDocX,
       contactDocY,
+      contactEl,
+      railEls: railEls.map((x) => x.el),
       rails,
     };
     metricsRef.current = next;
@@ -507,6 +520,7 @@ export default function RoamingVoidCat() {
             x: metrics.heroDocX,
             y,
             phase: "peek_hero",
+            hidden: false,
             peekMode: true,
             duckProgress: 0,
             sitBlend: 0,
@@ -538,6 +552,26 @@ export default function RoamingVoidCat() {
         return;
       }
 
+      // Read LIVE viewport border coordinates straight from the DOM on every scroll frame -> 0.00px drift guaranteed!
+      const liveScrollY = window.scrollY;
+      const liveRails: CatBorderRail[] = metrics.railEls
+        .map((el, idx) => {
+          const r = el.getBoundingClientRect();
+          const edge = el.getAttribute("data-cat-rail-edge") === "top" ? "top" : "bottom";
+          const screenY = edge === "top" ? r.top : r.bottom;
+          const cached = metrics.rails[idx];
+          return {
+            docY: screenY + liveScrollY,
+            screenY,
+            leftX: cached?.leftX ?? 38,
+            rightX: cached?.rightX ?? window.innerWidth - 38,
+          };
+        })
+        .sort((a, b) => a.docY - b.docY);
+      const liveContactLineScreenY = metrics.contactEl
+        ? metrics.contactEl.getBoundingClientRect().bottom
+        : undefined;
+
       const pose = computeCatJourneyPose({
         scroll,
         limit,
@@ -551,7 +585,8 @@ export default function RoamingVoidCat() {
         heroDocY: metrics.heroDocY,
         contactDocX: metrics.contactDocX,
         contactDocY: metrics.contactDocY,
-        rails: metrics.rails,
+        contactLineScreenY: liveContactLineScreenY,
+        rails: liveRails,
         edgeMargin: window.innerWidth < 640 ? 26 : 38,
         cyclePx: 195,
       });
@@ -568,6 +603,7 @@ export default function RoamingVoidCat() {
           x: pose.x,
           y: pose.y,
           phase: pose.phase,
+          hidden: pose.hidden,
           peekMode: pose.peekMode,
           duckProgress: pose.duckProgress,
           sitBlend: pose.sitBlend,
@@ -727,7 +763,7 @@ export default function RoamingVoidCat() {
           width: `${catWidth}px`,
           zIndex,
           visibility: ready ? "visible" : "hidden",
-          transformOrigin: "center center",
+          transformOrigin: "center 92.4%",
           willChange: "transform, filter",
         }}
         className="fixed left-0 top-0 pointer-events-none"

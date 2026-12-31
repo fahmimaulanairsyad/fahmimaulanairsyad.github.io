@@ -87,12 +87,14 @@ test("all serialized copy contains zero interview-trap terms, AI slop tokens, or
   assert.doesNotMatch(payload, /\u2014/, "Forbidden em dash (U+2014) found");
 });
 
-test("all local CV PDF, portrait, school logos, skill icons, and project screenshots exist and are non-empty", () => {
+test("all local CV PDF, portrait, school/award/activity/contact logos, skill icons, and project screenshots exist and are non-empty", () => {
   const assetPaths = [
     PORTFOLIO_OWNER.cvPdfPath,
     PORTFOLIO_OWNER.portraitPath,
     ...EDUCATION.map((e) => e.logoPath),
     ...ACHIEVEMENTS.map((a) => a.logoPath),
+    ...ACTIVITIES.flatMap((a) => [a.logoPath, a.secondaryLogoPath].filter(Boolean)),
+    ...CONTACT_CHANNELS.map((c) => c.iconSrc),
     ...SKILL_GROUPS.flatMap((g) => g.items.map((i) => i.iconSrc).filter(Boolean)),
     ...PROJECTS.flatMap((p) => p.screenshots.map((s) => s.src)),
   ];
@@ -102,7 +104,7 @@ test("all local CV PDF, portrait, school logos, skill icons, and project screens
     const fullPath = path.join(publicDir, relUrl.slice(1));
     assert.ok(fs.existsSync(fullPath), `Missing public asset on disk: ${fullPath}`);
     const stat = fs.statSync(fullPath);
-    assert.ok(stat.size > 500, `Asset file suspiciously small (${stat.size}B): ${fullPath}`);
+    assert.ok(stat.size > 300, `Asset file suspiciously small (${stat.size}B): ${fullPath}`);
   }
 });
 

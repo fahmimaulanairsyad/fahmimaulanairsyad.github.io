@@ -1,10 +1,67 @@
+import { GameController, Megaphone } from "@phosphor-icons/react/dist/ssr";
 import MagneticButton from "@/components/MagneticButton";
-import { ACTIVITIES } from "@/data/portfolio";
+import { ACTIVITIES, type ActivityItem } from "@/data/portfolio";
+
+function ActivityLogo({ item }: { item: ActivityItem }) {
+  if (item.logoPath && item.secondaryLogoPath) {
+    return (
+      <div className="shrink-0 flex items-center gap-2">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#F4F3F7] p-1.5 flex items-center justify-center border border-[rgba(244,243,247,0.2)]">
+          <img
+            src={item.logoPath}
+            alt={item.logoAlt ?? ""}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-contain block"
+          />
+        </div>
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#F4F3F7] p-2 flex items-center justify-center border border-[rgba(244,243,247,0.2)]">
+          <img
+            src={item.secondaryLogoPath}
+            alt={item.secondaryLogoAlt ?? ""}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-contain block"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (item.logoPath) {
+    return (
+      <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#F4F3F7] p-2 flex items-center justify-center border border-[rgba(244,243,247,0.2)]">
+        <img
+          src={item.logoPath}
+          alt={item.logoAlt ?? ""}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-contain block"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#1B1926] border border-[rgba(244,243,247,0.16)] flex items-center justify-center text-[#B469FF]"
+    >
+      {item.fallbackIcon === "game" ? (
+        <GameController size={26} weight="duotone" />
+      ) : (
+        <Megaphone size={26} weight="duotone" />
+      )}
+    </div>
+  );
+}
 
 export default function ActivitiesSection() {
   return (
     <section
       id="pengalaman"
+      data-cat-rail="9"
+      data-cat-rail-edge="bottom"
       className="py-20 sm:py-24 border-b border-[rgba(244,243,247,0.12)]"
     >
       <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8 space-y-12">
@@ -21,18 +78,21 @@ export default function ActivitiesSection() {
           {ACTIVITIES.map((item) => (
             <div
               key={item.title}
-              className="py-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline"
+              className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center"
             >
               <div className="md:col-span-2 font-mono text-xs sm:text-sm text-[#A9A5B8]">
                 {item.period}
               </div>
-              <div className="md:col-span-7 min-w-0 space-y-1">
-                <h3 className="font-display font-bold text-lg sm:text-xl text-[#F4F3F7] leading-snug">
-                  {item.title}
-                </h3>
-                <p className="text-base text-[#A9A5B8] leading-relaxed">
-                  {item.detail}
-                </p>
+              <div className="md:col-span-7 min-w-0 flex items-start sm:items-center gap-4">
+                <ActivityLogo item={item} />
+                <div className="min-w-0 space-y-1">
+                  <h3 className="font-display font-bold text-lg sm:text-xl text-[#F4F3F7] leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="text-base text-[#A9A5B8] leading-relaxed">
+                    {item.detail}
+                  </p>
+                </div>
               </div>
               <div className="md:col-span-3 md:text-right">
                 {item.verifyUrl ? (
