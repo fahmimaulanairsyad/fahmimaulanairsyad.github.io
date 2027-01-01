@@ -112,7 +112,9 @@ test("education, skills, achievements, and activities match CV facts", () => {
   assert.equal(EDUCATION.length, 2);
   assert.equal(SKILL_GROUPS.length, 4);
   assert.equal(ACHIEVEMENTS.length, 2);
-  assert.equal(ACTIVITIES.length, 5);
+  assert.equal(ACTIVITIES.length, 6);
+  const directing = ACTIVITIES.find((item) => item.title.includes("Directing Agents"));
+  assert.equal(directing?.verifyUrl, "https://grokcredentials.com/98b94e8a-3dd9-41b0-9f2a-df1a9f7d3edb");
   const grok = ACTIVITIES.find((item) => item.title.includes("Grok Build"));
   assert.equal(grok?.verifyUrl, "https://grokcredentials.com/8611ac91-b668-4f66-b84f-4578f182c71d");
   const ibm = ACTIVITIES.find((item) => item.title.includes("IBM SkillsBuild"));

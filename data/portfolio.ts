@@ -452,6 +452,17 @@ export const ACHIEVEMENTS: AchievementItem[] = [
 
 export const ACTIVITIES: ActivityItem[] = [
   {
+    period: "Jan 2027",
+    category: "Sertifikasi",
+    title: "Directing Agents, SpaceXSI - Grok University",
+    detail:
+      "Badge terverifikasi tentang manajemen konteks, rules dan skills tim, integrasi MCP, serta orkestrasi paralel multi-agent.",
+    logoPath: "/images/activities/spacexsi.webp",
+    logoAlt: "Logo resmi SpaceXSI - Grok University",
+    verifyUrl: "https://grokcredentials.com/98b94e8a-3dd9-41b0-9f2a-df1a9f7d3edb",
+    verifyLabel: "Verifikasi Badge",
+  },
+  {
     period: "Des 2026",
     category: "Sertifikasi",
     title: "Getting Started With Grok Build, SpaceXSI - Grok University",
