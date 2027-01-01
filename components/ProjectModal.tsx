@@ -24,6 +24,11 @@ export default function ProjectModal({
   const { pauseScroll, resumeScroll } = useSmoothScroll();
   const { playUiClick } = useVoidSound();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const wheelAccumRef = useRef(0);
+  const wheelLockUntilRef = useRef(0);
+  const wheelDecayTimerRef = useRef<number | null>(null);
+  const pointerStartXRef = useRef<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const onCloseRef = useRef(onClose);
@@ -31,13 +36,77 @@ export default function ProjectModal({
   const rawRubberY = useMotionValue(0);
   const rubberY = useSpring(rawRubberY, { stiffness: 280, damping: 18, mass: 0.5 });
   const [activeShotIndex, setActiveShotIndex] = useState(0);
+  const [isNarrow, setIsNarrow] = useState(false);
 
   onCloseRef.current = onClose;
 
   useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsNarrow(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
     setActiveShotIndex(0);
     rawRubberY.set(0);
+    wheelAccumRef.current = 0;
   }, [project?.id, rawRubberY]);
+
+  // Native non-passive horizontal wheel listener for smooth touchpad two-finger carousel swipe
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el || !project || project.screenshots.length <= 1) return;
+    const total = project.screenshots.length;
+
+    const onWheel = (event: WheelEvent) => {
+      const absX = Math.abs(event.deltaX);
+      const absY = Math.abs(event.deltaY);
+      if (absX <= absY * 1.15 || absX < 3) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const now = Date.now();
+      if (now < wheelLockUntilRef.current) return;
+
+      wheelAccumRef.current += event.deltaX;
+      if (wheelDecayTimerRef.current) window.clearTimeout(wheelDecayTimerRef.current);
+      wheelDecayTimerRef.current = window.setTimeout(() => {
+        wheelAccumRef.current = 0;
+      }, 160);
+
+      if (Math.abs(wheelAccumRef.current) >= 34) {
+        const dir = wheelAccumRef.current > 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        wheelLockUntilRef.current = now + 380;
+        playUiClick();
+        setActiveShotIndex((i) => (i + dir + total) % total);
+      }
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      if (wheelDecayTimerRef.current) window.clearTimeout(wheelDecayTimerRef.current);
+    };
+  }, [project, playUiClick]);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!project || project.screenshots.length <= 1) return;
+    pointerStartXRef.current = event.clientX;
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!project || project.screenshots.length <= 1 || pointerStartXRef.current === null) return;
+    const dx = event.clientX - pointerStartXRef.current;
+    pointerStartXRef.current = null;
+    if (Math.abs(dx) < 44) return;
+    const dir = dx < 0 ? 1 : -1;
+    playUiClick();
+    setActiveShotIndex((i) => (i + dir + project.screenshots.length) % project.screenshots.length);
+  };
 
   const handleModalWheel = (event: React.WheelEvent<HTMLDivElement>) => {
     if (prefersReducedMotion || !dialogRef.current) return;
@@ -168,7 +237,7 @@ export default function ProjectModal({
             }
             transition={{ type: "spring", stiffness: 460, damping: 36 }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-[820px] max-h-[90svh] overflow-y-auto overscroll-contain rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
+            className="w-full max-w-[880px] max-h-[90svh] overflow-y-auto overscroll-contain rounded-2xl bg-[#13121A] border border-[rgba(244,243,247,0.16)] p-5 sm:p-6 space-y-6 my-auto"
           >
             {/* Header row: H3 first, metadata directly below (zero eyebrow) */}
             <div className="flex items-start justify-between gap-4">
@@ -202,7 +271,13 @@ export default function ProjectModal({
             <div className="space-y-3">
               {project.screenshots.length > 1 ? (
                 <div
-                  className="relative overflow-hidden py-1"
+                  ref={carouselRef}
+                  onPointerDown={handlePointerDown}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={() => {
+                    pointerStartXRef.current = null;
+                  }}
+                  className="relative overflow-hidden py-2 touch-pan-y select-none"
                   style={{ perspective: "1100px" }}
                 >
                   <div className="relative aspect-[16/10] w-full flex items-center justify-center">
@@ -223,24 +298,42 @@ export default function ProjectModal({
                       const isActive = role === "active";
                       const dir = role === "prev" ? -1 : 1;
 
+                      // Exact 75% exposed / 25% overlapped geometry:
+                      // offset = (0.5 * W_active / W_side) + (0.25 * sideScale) relative to W_side
+                      const activeWidthClass = isMobileDeck
+                        ? "w-[48%] sm:w-[232px]"
+                        : "w-[60%] sm:w-[58%]";
+                      const peekWidthClass = isMobileDeck
+                        ? "w-[42%] sm:w-[200px]"
+                        : "w-[42%] sm:w-[40%]";
+                      const peekScale = isMobileDeck
+                        ? isNarrow
+                          ? 0.82
+                          : 0.85
+                        : isNarrow
+                          ? 0.72
+                          : 0.7;
+                      const desktopOffsetPct = isMobileDeck
+                        ? ((0.5 * 232) / 200 + 0.25 * 0.85) * 100
+                        : ((0.5 * 58) / 40 + 0.25 * 0.7) * 100;
+                      const mobileOffsetPct = isMobileDeck
+                        ? ((0.5 * 48) / 42 + 0.25 * 0.82) * 100
+                        : ((0.5 * 60) / 42 + 0.25 * 0.72) * 100;
+                      const peekOffsetPct = isNarrow ? mobileOffsetPct : desktopOffsetPct;
+                      const peekX = `${(dir * peekOffsetPct).toFixed(2)}%`;
+
                       const sharedInner = (
                         <ProjectImage
                           src={shot.src}
                           alt={shot.alt}
                           aspectClass={isMobileDeck ? "aspect-[1/2]" : "aspect-[16/10]"}
                           radiusClass={isMobileDeck ? "rounded-[20px]" : "rounded-lg"}
-                          imgClassName={isMobileDeck ? "object-cover object-center" : "object-cover object-top"}
+                          imgClassName={isMobileDeck ? "object-cover object-center pointer-events-none" : "object-cover object-top pointer-events-none"}
                           priority={isActive}
                         />
                       );
 
                       if (isActive) {
-                        const activeWidthClass = isMobileDeck
-                          ? "w-[46%] sm:w-[228px]"
-                          : total === 2
-                            ? "w-[74%] sm:w-[76%]"
-                            : "w-[70%] sm:w-[72%]";
-
                         return (
                           <motion.div
                             key={shot.src}
@@ -249,23 +342,20 @@ export default function ProjectModal({
                             role="tabpanel"
                             aria-labelledby={`modal-tab-${project.id}-${idx}`}
                             initial={false}
-                            animate={
-                              prefersReducedMotion
-                                ? { opacity: 1, x: "0%", scale: 1 }
-                                : {
-                                    opacity: 1,
-                                    x: total === 2 ? (activeShotIndex === 0 ? "-6%" : "6%") : "0%",
-                                    scale: 1,
-                                    rotateY: total === 2 ? (activeShotIndex === 0 ? 4 : -4) : 0,
-                                    z: 0,
-                                  }
-                            }
+                            animate={{
+                              opacity: 1,
+                              x: "0%",
+                              scale: 1,
+                              rotateY: 0,
+                              z: 0,
+                              filter: "blur(0px)",
+                            }}
                             transition={
                               prefersReducedMotion
                                 ? { duration: 0 }
-                                : { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+                                : { type: "tween", duration: 0.34, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className={`relative z-20 mx-auto shadow-[0_24px_56px_rgba(0,0,0,0.72)] ring-1 ring-[rgba(244,243,247,0.18)] ${
+                            className={`relative z-20 mx-auto shadow-[0_24px_56px_rgba(0,0,0,0.74)] ring-1 ring-[rgba(244,243,247,0.2)] ${
                               isMobileDeck ? "rounded-[20px]" : "rounded-lg"
                             } ${activeWidthClass}`}
                           >
@@ -273,19 +363,6 @@ export default function ProjectModal({
                           </motion.div>
                         );
                       }
-
-                      const peekX = isMobileDeck
-                        ? `${dir * 96}%`
-                        : total === 2
-                          ? `${dir * 34}%`
-                          : `${dir * 39}%`;
-                      const peekScale = isMobileDeck ? 0.84 : 0.78;
-                      const peekOpacity = isMobileDeck ? 0.72 : total === 2 ? 0.68 : 0.62;
-                      const peekWidth = isMobileDeck
-                        ? "w-[39%] sm:w-[196px]"
-                        : total === 2
-                          ? "w-[68%] sm:w-[70%]"
-                          : "w-[60%] sm:w-[62%]";
 
                       return (
                         <motion.button
@@ -300,19 +377,29 @@ export default function ProjectModal({
                           initial={false}
                           animate={
                             prefersReducedMotion
-                              ? { opacity: 0.56, x: peekX, scale: peekScale }
-                              : { opacity: peekOpacity, x: peekX, scale: peekScale, rotateY: dir * -22 }
+                              ? { opacity: 0.62, x: peekX, scale: peekScale, filter: "blur(3px)" }
+                              : {
+                                  opacity: 0.72,
+                                  x: peekX,
+                                  scale: peekScale,
+                                  rotateY: dir * -16,
+                                  filter: "blur(4px)",
+                                }
                           }
-                          whileHover={prefersReducedMotion ? undefined : { opacity: 0.94, scale: peekScale + 0.04 }}
+                          whileHover={
+                            prefersReducedMotion
+                              ? undefined
+                              : { opacity: 0.9, scale: peekScale + 0.03, filter: "blur(1.5px)" }
+                          }
                           transition={
                             prefersReducedMotion
                               ? { duration: 0 }
-                              : { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+                              : { type: "tween", duration: 0.34, ease: [0.22, 1, 0.36, 1] }
                           }
-                          className={`absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 flex items-center bg-transparent border-0 p-0 cursor-pointer ${peekWidth}`}
+                          className={`absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 flex items-center bg-transparent border-0 p-0 cursor-pointer ${peekWidthClass}`}
                         >
                           <div
-                            className={`w-full ring-1 ring-[#B469FF]/48 shadow-[0_16px_38px_rgba(0,0,0,0.62)] overflow-hidden ${
+                            className={`w-full ring-1 ring-[#B469FF]/45 shadow-[0_16px_38px_rgba(0,0,0,0.62)] overflow-hidden ${
                               isMobileDeck ? "rounded-[20px]" : "rounded-lg"
                             }`}
                           >

@@ -177,7 +177,19 @@ async function run() {
       mobile: false,
     });
     await send("Page.navigate", { url: `${baseUrl}/` });
-    await sleep(1800);
+    await sleep(160);
+    const orbMidCheck = await evalVal(`(() => {
+      const gate = document.querySelector('[data-loading-orb-gate]');
+      return { exists: !!gate, phase: gate?.getAttribute('data-phase') || null, overflow: document.documentElement.style.overflow || '' };
+    })()`);
+    const orbShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, "desktop-1440-loading-orb.png"), Buffer.from(orbShot.data, "base64"));
+    await sleep(1650);
+    const orbAfterCheck = await evalVal(`(() => ({ gateGone: !document.querySelector('[data-loading-orb-gate]'), overflow: document.documentElement.style.overflow || '' }))()`);
+    console.log("LOADING_ORB_AUDIT:", JSON.stringify({ mid: orbMidCheck, after: orbAfterCheck }));
+    if (!orbMidCheck.exists || !orbAfterCheck.gateGone || orbAfterCheck.overflow === "hidden") {
+      failures.push(`LoadingOrbGate check failed: ${JSON.stringify({ mid: orbMidCheck, after: orbAfterCheck })}`);
+    }
 
     // Wait for all images including lazy images by scrolling smoothly through page and back
     await evalVal(`(async () => {
@@ -666,6 +678,35 @@ async function run() {
     console.log("LIFEVUWW_MODAL_AUDIT:", JSON.stringify(lvModalCheck));
     if (!lvModalCheck.ok || lvModalCheck.extHref !== "https://lifevuww.42web.io/?i=1" || lvModalCheck.tabCount < 2 || !lvModalCheck.hasTabpanel || !lvModalCheck.secondSelected) {
       failures.push(`Lifevuww modal check failed: ${JSON.stringify(lvModalCheck)}`);
+    }
+
+    // Test touchpad horizontal wheel swipe slides carousel by 1 card and blurs inactive side cards
+    const stageRect = await evalVal(`(() => {
+      const s = document.querySelector('[role="dialog"] [role="tabpanel"]')?.parentElement?.parentElement;
+      if (!s) return null;
+      const r = s.getBoundingClientRect();
+      return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+    })()`);
+    let wheelSwiped = false;
+    if (stageRect) {
+      await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: stageRect.cx, y: stageRect.cy, deltaX: 60, deltaY: 0 });
+      await sleep(450);
+      wheelSwiped = await evalVal(`document.querySelector('[role="dialog"] [role="tab"][aria-selected="true"]')?.innerText.trim() === 'Dashboard'`);
+      // Swipe back to Beranda for clean modal shot
+      await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: stageRect.cx, y: stageRect.cy, deltaX: -60, deltaY: 0 });
+      await sleep(450);
+    }
+    const sideBlurred = await evalVal(`(() => {
+      const side = document.querySelector('[role="dialog"] button[aria-label^="Tampilkan gambar"]');
+      const active = document.querySelector('[role="dialog"] [role="tabpanel"]');
+      return {
+        sideFilter: side ? getComputedStyle(side).filter : '',
+        activeFilter: active ? getComputedStyle(active).filter : '',
+      };
+    })()`);
+    console.log("CAROUSEL_SWIPE_BLUR_AUDIT:", JSON.stringify({ wheelSwiped, sideBlurred }));
+    if (!wheelSwiped || !/blur\([1-9]/.test(sideBlurred.sideFilter) || !/(none|blur\(0px\))/.test(sideBlurred.activeFilter)) {
+      failures.push(`Carousel swipe/blur check failed: ${JSON.stringify({ wheelSwiped, sideBlurred })}`);
     }
     const modalShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-modal.png"), Buffer.from(modalShot.data, "base64"));

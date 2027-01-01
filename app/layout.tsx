@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/fon
 import "./globals.css";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 import SoundProvider from "@/components/SoundProvider";
+import LoadingOrbGate from "@/components/LoadingOrbGate";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { PORTFOLIO_OWNER, SITE_META } from "@/data/portfolio";
@@ -73,11 +74,15 @@ export default function RootLayout({
       className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable}`}
     >
       <body className="bg-[#0B0A0F] text-[#F4F3F7] antialiased">
+        <noscript>
+          <style>{`.loading-orb-gate{display:none!important}`}</style>
+        </noscript>
         <a href="#konten-utama" className="skip-link">
           Lewati ke konten utama
         </a>
         <SoundProvider>
           <SmoothScrollProvider>
+            <LoadingOrbGate />
             <Navbar />
             <main id="konten-utama">{children}</main>
             <Footer />
