@@ -177,17 +177,17 @@ async function run() {
       mobile: false,
     });
     await send("Page.navigate", { url: `${baseUrl}/` });
-    await sleep(160);
+    await sleep(420);
     const orbMidCheck = await evalVal(`(() => {
       const gate = document.querySelector('[data-loading-orb-gate]');
-      return { exists: !!gate, phase: gate?.getAttribute('data-phase') || null, overflow: document.documentElement.style.overflow || '' };
+      return { exists: !!gate, phase: gate?.getAttribute('data-phase') || null, hasCanvas: !!gate?.querySelector('canvas'), overflow: document.documentElement.style.overflow || '' };
     })()`);
     const orbShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-loading-orb.png"), Buffer.from(orbShot.data, "base64"));
-    await sleep(1650);
+    await sleep(1900);
     const orbAfterCheck = await evalVal(`(() => ({ gateGone: !document.querySelector('[data-loading-orb-gate]'), overflow: document.documentElement.style.overflow || '' }))()`);
     console.log("LOADING_ORB_AUDIT:", JSON.stringify({ mid: orbMidCheck, after: orbAfterCheck }));
-    if (!orbMidCheck.exists || !orbAfterCheck.gateGone || orbAfterCheck.overflow === "hidden") {
+    if (!orbMidCheck.exists || !orbMidCheck.hasCanvas || !orbAfterCheck.gateGone || orbAfterCheck.overflow === "hidden") {
       failures.push(`LoadingOrbGate check failed: ${JSON.stringify({ mid: orbMidCheck, after: orbAfterCheck })}`);
     }
 
@@ -697,16 +697,31 @@ async function run() {
       await sleep(450);
     }
     const sideBlurred = await evalVal(`(() => {
-      const side = document.querySelector('[role="dialog"] button[aria-label^="Tampilkan gambar"]');
-      const active = document.querySelector('[role="dialog"] [role="tabpanel"]');
+      const sideMedia = document.querySelector('[role="dialog"] [data-carousel-side-media]');
+      const sideOutline = document.querySelector('[role="dialog"] [data-carousel-side-outline]');
+      const sideBtn = document.querySelector('[role="dialog"] [data-carousel-side="true"]');
+      const activePanel = document.querySelector('[role="dialog"] [role="tabpanel"]');
+      const activeMedia = document.querySelector('[role="dialog"] [data-carousel-active-media]');
       return {
-        sideFilter: side ? getComputedStyle(side).filter : '',
-        activeFilter: active ? getComputedStyle(active).filter : '',
+        sideFilter: sideMedia ? getComputedStyle(sideMedia).filter : '',
+        outlineFilter: sideOutline ? getComputedStyle(sideOutline).filter : '',
+        outlineBorder: sideOutline ? getComputedStyle(sideOutline).borderColor : '',
+        sideClip: sideMedia ? getComputedStyle(sideMedia).clipPath : '',
+        activeClip: activePanel ? getComputedStyle(activePanel).clipPath : '',
+        activeFilter: activeMedia ? getComputedStyle(activeMedia).filter : '',
       };
     })()`);
     console.log("CAROUSEL_SWIPE_BLUR_AUDIT:", JSON.stringify({ wheelSwiped, sideBlurred }));
-    if (!wheelSwiped || !/blur\([1-9]/.test(sideBlurred.sideFilter) || !/(none|blur\(0px\))/.test(sideBlurred.activeFilter)) {
-      failures.push(`Carousel swipe/blur check failed: ${JSON.stringify({ wheelSwiped, sideBlurred })}`);
+    if (
+      !wheelSwiped ||
+      !/blur\(1\.5px\)/.test(sideBlurred.sideFilter) ||
+      sideBlurred.outlineFilter !== "none" ||
+      !sideBlurred.outlineBorder.includes("180, 105, 255") ||
+      !sideBlurred.sideClip.includes("inset") ||
+      !sideBlurred.activeClip.includes("inset") ||
+      !/(none|blur\(0px\))/.test(sideBlurred.activeFilter)
+    ) {
+      failures.push(`Carousel swipe/blur/clip check failed: ${JSON.stringify({ wheelSwiped, sideBlurred })}`);
     }
     const modalShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-modal.png"), Buffer.from(modalShot.data, "base64"));

@@ -36,7 +36,22 @@ export default function ProjectModal({
   const rawRubberY = useMotionValue(0);
   const rubberY = useSpring(rawRubberY, { stiffness: 280, damping: 18, mass: 0.5 });
   const [activeShotIndex, setActiveShotIndex] = useState(0);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [isNarrow, setIsNarrow] = useState(false);
+
+  const selectShot = (nextIdx: number, dirHint?: 1 | -1) => {
+    if (!project) return;
+    const total = project.screenshots.length;
+    const normalized = ((nextIdx % total) + total) % total;
+    if (normalized === activeShotIndex) return;
+    if (dirHint) {
+      setSlideDir(dirHint);
+    } else {
+      const forwardDist = (normalized - activeShotIndex + total) % total;
+      setSlideDir(forwardDist <= total / 2 ? 1 : -1);
+    }
+    setActiveShotIndex(normalized);
+  };
 
   onCloseRef.current = onClose;
 
@@ -78,10 +93,11 @@ export default function ProjectModal({
       }, 160);
 
       if (Math.abs(wheelAccumRef.current) >= 34) {
-        const dir = wheelAccumRef.current > 0 ? 1 : -1;
+        const dir = (wheelAccumRef.current > 0 ? 1 : -1) as 1 | -1;
         wheelAccumRef.current = 0;
         wheelLockUntilRef.current = now + 380;
         playUiClick();
+        setSlideDir(dir);
         setActiveShotIndex((i) => (i + dir + total) % total);
       }
     };
@@ -103,8 +119,9 @@ export default function ProjectModal({
     const dx = event.clientX - pointerStartXRef.current;
     pointerStartXRef.current = null;
     if (Math.abs(dx) < 44) return;
-    const dir = dx < 0 ? 1 : -1;
+    const dir = (dx < 0 ? 1 : -1) as 1 | -1;
     playUiClick();
+    setSlideDir(dir);
     setActiveShotIndex((i) => (i + dir + project.screenshots.length) % project.screenshots.length);
   };
 
@@ -202,7 +219,7 @@ export default function ProjectModal({
 
     if (nextIdx !== null) {
       event.preventDefault();
-      setActiveShotIndex(nextIdx);
+      selectShot(nextIdx, event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : undefined);
       tabRefs.current[nextIdx]?.focus();
     }
   };
@@ -334,35 +351,56 @@ export default function ProjectModal({
                       );
 
                       if (isActive) {
+                        const clipRound = isMobileDeck ? "20px" : "8px";
+                        const clipFrom =
+                          slideDir > 0
+                            ? `inset(0% 0% 0% 18% round ${clipRound})`
+                            : `inset(0% 18% 0% 0% round ${clipRound})`;
+                        const clipOpen = `inset(0% 0% 0% 0% round ${clipRound})`;
+
                         return (
                           <motion.div
                             key={shot.src}
-                            layoutId={prefersReducedMotion ? undefined : `proj-media-${project.id}`}
                             id={`modal-panel-${project.id}-${idx}`}
                             role="tabpanel"
                             aria-labelledby={`modal-tab-${project.id}-${idx}`}
-                            initial={false}
+                            data-clip-active="true"
+                            initial={
+                              prefersReducedMotion
+                                ? { opacity: 1, clipPath: clipOpen }
+                                : { opacity: 0.92, clipPath: clipFrom, scale: 0.97 }
+                            }
                             animate={{
                               opacity: 1,
+                              clipPath: clipOpen,
                               x: "0%",
                               scale: 1,
                               rotateY: 0,
                               z: 0,
-                              filter: "blur(0px)",
                             }}
                             transition={
                               prefersReducedMotion
                                 ? { duration: 0 }
-                                : { type: "tween", duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+                                : { type: "tween", duration: 0.36, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className={`relative z-20 mx-auto shadow-[0_24px_56px_rgba(0,0,0,0.74)] ring-1 ring-[rgba(244,243,247,0.2)] ${
+                            className={`relative z-20 mx-auto overflow-hidden shadow-[0_24px_56px_rgba(0,0,0,0.74)] ring-1 ring-[#B469FF]/55 ${
                               isMobileDeck ? "rounded-[20px]" : "rounded-lg"
                             } ${activeWidthClass}`}
                           >
-                            {sharedInner}
+                            <div
+                              data-carousel-active-media
+                              style={{ filter: "blur(0px)" }}
+                              className="w-full h-full"
+                            >
+                              {sharedInner}
+                            </div>
                           </motion.div>
                         );
                       }
+
+                      const sideClipRound = isMobileDeck ? "20px" : "8px";
+                      const sideClip = `inset(0% 0% 0% 0% round ${sideClipRound})`;
+                      const sideInnerClip = `inset(2.5% 0% 2.5% 0% round ${sideClipRound})`;
 
                       return (
                         <motion.button
@@ -370,40 +408,55 @@ export default function ProjectModal({
                           type="button"
                           tabIndex={-1}
                           aria-label={`Tampilkan gambar ${shot.label}`}
+                          data-carousel-side="true"
                           onClick={() => {
                             playUiClick();
-                            setActiveShotIndex(idx);
+                            selectShot(idx, dir as 1 | -1);
                           }}
                           initial={false}
                           animate={
                             prefersReducedMotion
-                              ? { opacity: 0.62, x: peekX, scale: peekScale, filter: "blur(3px)" }
+                              ? { opacity: 0.78, x: peekX, scale: peekScale, clipPath: sideClip }
                               : {
-                                  opacity: 0.72,
+                                  opacity: 0.86,
                                   x: peekX,
                                   scale: peekScale,
                                   rotateY: dir * -16,
-                                  filter: "blur(4px)",
+                                  clipPath: sideClip,
                                 }
                           }
                           whileHover={
                             prefersReducedMotion
                               ? undefined
-                              : { opacity: 0.9, scale: peekScale + 0.03, filter: "blur(1.5px)" }
+                              : { opacity: 0.96, scale: peekScale + 0.03 }
                           }
                           transition={
                             prefersReducedMotion
                               ? { duration: 0 }
                               : { type: "tween", duration: 0.34, ease: [0.22, 1, 0.36, 1] }
                           }
-                          className={`absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 flex items-center bg-transparent border-0 p-0 cursor-pointer ${peekWidthClass}`}
+                          className={`group/side absolute inset-y-0 left-1/2 -translate-x-1/2 z-10 flex items-center bg-transparent border-0 p-0 cursor-pointer ${peekWidthClass}`}
                         >
+                          {/* Crisp unblurred outer purple outline frame (all 4 sides visible!) */}
                           <div
-                            className={`w-full ring-1 ring-[#B469FF]/45 shadow-[0_16px_38px_rgba(0,0,0,0.62)] overflow-hidden ${
+                            data-carousel-side-outline
+                            style={{
+                              borderColor: "rgba(180, 105, 255, 0.82)",
+                              borderWidth: "1.5px",
+                              borderStyle: "solid",
+                            }}
+                            className={`w-full shadow-[0_16px_38px_rgba(0,0,0,0.64)] overflow-hidden ${
                               isMobileDeck ? "rounded-[20px]" : "rounded-lg"
                             }`}
                           >
-                            {sharedInner}
+                            {/* Subtle blur + clip-path inside frame so all 4 purple edges stay crisp */}
+                            <div
+                              data-carousel-side-media
+                              style={{ clipPath: sideInnerClip }}
+                              className="w-full h-full transition-[filter,clip-path] duration-300 ease-out [filter:blur(1.5px)] group-hover/side:[filter:blur(0.5px)]"
+                            >
+                              {sharedInner}
+                            </div>
                           </div>
                         </motion.button>
                       );
@@ -414,9 +467,7 @@ export default function ProjectModal({
                       aria-label="Gambar sebelumnya"
                       onClick={() => {
                         playUiClick();
-                        setActiveShotIndex(
-                          (i) => (i - 1 + project.screenshots.length) % project.screenshots.length
-                        );
+                        selectShot(activeShotIndex - 1, -1);
                       }}
                       className="btn-press absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#0B0A0F]/82 border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] cursor-pointer backdrop-blur-sm"
                     >
@@ -427,7 +478,7 @@ export default function ProjectModal({
                       aria-label="Gambar berikutnya"
                       onClick={() => {
                         playUiClick();
-                        setActiveShotIndex((i) => (i + 1) % project.screenshots.length);
+                        selectShot(activeShotIndex + 1, 1);
                       }}
                       className="btn-press absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#0B0A0F]/82 border border-[rgba(244,243,247,0.22)] text-[#F4F3F7] hover:border-[#B469FF] hover:text-[#B469FF] cursor-pointer backdrop-blur-sm"
                     >
@@ -481,7 +532,7 @@ export default function ProjectModal({
                           aria-controls={isActive ? `modal-panel-${project.id}-${idx}` : undefined}
                           onClick={() => {
                             playUiClick();
-                            setActiveShotIndex(idx);
+                            selectShot(idx);
                           }}
                           onKeyDown={(e) => handleTabKeyDown(e, idx, project.screenshots.length)}
                           className={`relative btn-press inline-flex items-center min-h-[44px] px-3 rounded-[10px] border text-xs sm:text-sm font-medium cursor-pointer transition-colors ${
