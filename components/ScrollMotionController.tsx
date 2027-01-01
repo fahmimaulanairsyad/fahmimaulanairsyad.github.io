@@ -17,6 +17,8 @@ export default function ScrollMotionController() {
     const root = document.getElementById("konten-utama");
     if (!root) return;
 
+    let onReady: (() => void) | null = null;
+
     const ctx = gsap.context(() => {
       // 1. Directional clip-path mask reveals on section H2 headings & media frames
       gsap.utils.toArray<HTMLElement>("[data-mask-reveal]").forEach((el) => {
@@ -26,17 +28,23 @@ export default function ScrollMotionController() {
         const isImmediate = el.hasAttribute("data-mask-immediate");
 
         if (isImmediate) {
-          gsap.fromTo(
-            el,
-            { clipPath: fromClip },
-            {
+          // Hold clipped until LoadingOrbGate lifts so user actually sees the main-page clip-path reveal
+          gsap.set(el, { clipPath: fromClip });
+          const playImmediate = () => {
+            gsap.to(el, {
               clipPath: "inset(0% 0% 0% 0%)",
-              duration: 0.78,
-              delay: 0.14,
+              duration: 0.82,
+              delay: 0.16,
               ease: "power3.out",
               clearProps: "clipPath",
-            }
-          );
+            });
+          };
+          if (document.querySelector('[data-loading-orb-gate][data-phase="loading"]')) {
+            onReady = playImmediate;
+            window.addEventListener("portfolio:ready", playImmediate, { once: true });
+          } else {
+            playImmediate();
+          }
         } else {
           gsap.fromTo(
             el,
@@ -83,7 +91,10 @@ export default function ScrollMotionController() {
       });
     }, root);
 
-    return () => ctx.revert();
+    return () => {
+      if (onReady) window.removeEventListener("portfolio:ready", onReady);
+      ctx.revert();
+    };
   }, []);
 
   return null;

@@ -351,28 +351,19 @@ export default function ProjectModal({
                       );
 
                       if (isActive) {
-                        const clipRound = isMobileDeck ? "20px" : "8px";
-                        const clipFrom =
-                          slideDir > 0
-                            ? `inset(0% 0% 0% 18% round ${clipRound})`
-                            : `inset(0% 18% 0% 0% round ${clipRound})`;
-                        const clipOpen = `inset(0% 0% 0% 0% round ${clipRound})`;
-
                         return (
                           <motion.div
                             key={shot.src}
                             id={`modal-panel-${project.id}-${idx}`}
                             role="tabpanel"
                             aria-labelledby={`modal-tab-${project.id}-${idx}`}
-                            data-clip-active="true"
                             initial={
                               prefersReducedMotion
-                                ? { opacity: 1, clipPath: clipOpen }
-                                : { opacity: 0.92, clipPath: clipFrom, scale: 0.97 }
+                                ? { opacity: 1 }
+                                : { opacity: 0.85, scale: 0.96, x: slideDir > 0 ? 18 : -18 }
                             }
                             animate={{
                               opacity: 1,
-                              clipPath: clipOpen,
                               x: "0%",
                               scale: 1,
                               rotateY: 0,
@@ -381,7 +372,7 @@ export default function ProjectModal({
                             transition={
                               prefersReducedMotion
                                 ? { duration: 0 }
-                                : { type: "tween", duration: 0.36, ease: [0.22, 1, 0.36, 1] }
+                                : { type: "tween", duration: 0.34, ease: [0.22, 1, 0.36, 1] }
                             }
                             className={`relative z-20 mx-auto overflow-hidden shadow-[0_24px_56px_rgba(0,0,0,0.74)] ring-1 ring-[#B469FF]/55 ${
                               isMobileDeck ? "rounded-[20px]" : "rounded-lg"
@@ -398,10 +389,6 @@ export default function ProjectModal({
                         );
                       }
 
-                      const sideClipRound = isMobileDeck ? "20px" : "8px";
-                      const sideClip = `inset(0% 0% 0% 0% round ${sideClipRound})`;
-                      const sideInnerClip = `inset(2.5% 0% 2.5% 0% round ${sideClipRound})`;
-
                       return (
                         <motion.button
                           key={shot.src}
@@ -416,13 +403,12 @@ export default function ProjectModal({
                           initial={false}
                           animate={
                             prefersReducedMotion
-                              ? { opacity: 0.78, x: peekX, scale: peekScale, clipPath: sideClip }
+                              ? { opacity: 0.78, x: peekX, scale: peekScale }
                               : {
                                   opacity: 0.86,
                                   x: peekX,
                                   scale: peekScale,
                                   rotateY: dir * -16,
-                                  clipPath: sideClip,
                                 }
                           }
                           whileHover={
@@ -449,11 +435,10 @@ export default function ProjectModal({
                               isMobileDeck ? "rounded-[20px]" : "rounded-lg"
                             }`}
                           >
-                            {/* Subtle blur + clip-path inside frame so all 4 purple edges stay crisp */}
+                            {/* Subtle blur ONLY on inner media so all 4 purple edges stay razor sharp */}
                             <div
                               data-carousel-side-media
-                              style={{ clipPath: sideInnerClip }}
-                              className="w-full h-full transition-[filter,clip-path] duration-300 ease-out [filter:blur(1.5px)] group-hover/side:[filter:blur(0.5px)]"
+                              className="w-full h-full transition-[filter] duration-300 ease-out [filter:blur(1.5px)] group-hover/side:[filter:blur(0.5px)]"
                             >
                               {sharedInner}
                             </div>

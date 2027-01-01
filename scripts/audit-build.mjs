@@ -180,14 +180,14 @@ async function run() {
     await sleep(420);
     const orbMidCheck = await evalVal(`(() => {
       const gate = document.querySelector('[data-loading-orb-gate]');
-      return { exists: !!gate, phase: gate?.getAttribute('data-phase') || null, hasCanvas: !!gate?.querySelector('canvas'), overflow: document.documentElement.style.overflow || '' };
+      return { exists: !!gate, phase: gate?.getAttribute('data-phase') || null, hasCanvas: !!gate?.querySelector('canvas'), clipPath: gate ? getComputedStyle(gate).clipPath : '', overflow: document.documentElement.style.overflow || '' };
     })()`);
     const orbShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-loading-orb.png"), Buffer.from(orbShot.data, "base64"));
-    await sleep(1900);
+    await sleep(2200);
     const orbAfterCheck = await evalVal(`(() => ({ gateGone: !document.querySelector('[data-loading-orb-gate]'), overflow: document.documentElement.style.overflow || '' }))()`);
     console.log("LOADING_ORB_AUDIT:", JSON.stringify({ mid: orbMidCheck, after: orbAfterCheck }));
-    if (!orbMidCheck.exists || !orbMidCheck.hasCanvas || !orbAfterCheck.gateGone || orbAfterCheck.overflow === "hidden") {
+    if (!orbMidCheck.exists || !orbMidCheck.hasCanvas || !orbMidCheck.clipPath.includes("inset") || !orbAfterCheck.gateGone || orbAfterCheck.overflow === "hidden") {
       failures.push(`LoadingOrbGate check failed: ${JSON.stringify({ mid: orbMidCheck, after: orbAfterCheck })}`);
     }
 
@@ -717,11 +717,11 @@ async function run() {
       !/blur\(1\.5px\)/.test(sideBlurred.sideFilter) ||
       sideBlurred.outlineFilter !== "none" ||
       !sideBlurred.outlineBorder.includes("180, 105, 255") ||
-      !sideBlurred.sideClip.includes("inset") ||
-      !sideBlurred.activeClip.includes("inset") ||
+      sideBlurred.sideClip !== "none" ||
+      sideBlurred.activeClip !== "none" ||
       !/(none|blur\(0px\))/.test(sideBlurred.activeFilter)
     ) {
-      failures.push(`Carousel swipe/blur/clip check failed: ${JSON.stringify({ wheelSwiped, sideBlurred })}`);
+      failures.push(`Carousel swipe/blur check failed: ${JSON.stringify({ wheelSwiped, sideBlurred })}`);
     }
     const modalShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, "desktop-1440-modal.png"), Buffer.from(modalShot.data, "base64"));

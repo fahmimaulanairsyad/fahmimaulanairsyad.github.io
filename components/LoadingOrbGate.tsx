@@ -38,11 +38,11 @@ interface DrawPoint {
   isNode?: boolean;
 }
 
-const RIBS = 28;
-const DOTS_PER_RIB = 24;
-const CONSTELLATION_COUNT = 14;
+const RIBS = 26;
+const DOTS_PER_RIB = 22;
+const CONSTELLATION_COUNT = 16;
 
-// Deterministic Fibonacci directions for subtle inner floating nodes
+// Deterministic Fibonacci directions for subtle inner constellation nodes
 const CONSTELLATION_SEEDS = Array.from({ length: CONSTELLATION_COUNT }, (_, i) => {
   const y = 1 - (i / (CONSTELLATION_COUNT - 1)) * 2;
   const r = Math.sqrt(Math.max(0, 1 - y * y));
@@ -59,102 +59,93 @@ function renderParticleOrb(
   const cy = CANVAS_SIZE / 2;
   ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-  // Subtle dark obsidian radial vignette (no heavy neon blur slop)
-  const bgGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 100);
-  bgGrad.addColorStop(0, "rgba(180, 105, 255, 0.08)");
-  bgGrad.addColorStop(0.58, "rgba(19, 18, 26, 0.14)");
+  // Subtle circular obsidian depth strictly centered behind the round sphere
+  const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 94);
+  bgGrad.addColorStop(0, "rgba(180, 105, 255, 0.11)");
+  bgGrad.addColorStop(0.62, "rgba(19, 18, 26, 0.16)");
   bgGrad.addColorStop(1, "rgba(11, 10, 15, 0)");
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-  // Gentle upright round wobble matching the twisted dotted torus-sphere reference
-  const rotY = t * 0.85;
-  const rotX = 0.42 + Math.sin(t * 0.72) * 0.18;
-  const rotZ = Math.sin(t * 0.48) * 0.12;
+  const rotY = t * 0.88;
+  const rotX = 0.28 + Math.sin(t * 0.65) * 0.14;
   const cosY = Math.cos(rotY);
   const sinY = Math.sin(rotY);
   const cosX = Math.cos(rotX);
   const sinX = Math.sin(rotX);
-  const cosZ = Math.cos(rotZ);
-  const sinZ = Math.sin(rotZ);
-  const fov = 320;
+  const fov = 340;
+  // Constant sphere radius -> perfectly round circular silhouette at every rotation angle
+  const sphereR = 72 + progress01 * 2;
 
   const project = (px: number, py: number, pz: number) => {
     const x1 = px * cosY - pz * sinY;
     const z1 = px * sinY + pz * cosY;
     const y2 = py * cosX - z1 * sinX;
     const z2 = py * sinX + z1 * cosX;
-    const x3 = x1 * cosZ - y2 * sinZ;
-    const y3 = x1 * sinZ + y2 * cosZ;
     const scale = fov / (fov + z2);
-    return { sx: cx + x3 * scale, sy: cy + y3 * scale, sz: z2, scale };
+    return { sx: cx + x1 * scale, sy: cy + y2 * scale, sz: z2, scale };
   };
 
   const points: DrawPoint[] = [];
 
-  // 1. Round hollow twisted dotted torus-sphere (exact top-center reference silhouette)
-  const majorR = 46 + progress01 * 2;
-  const baseMinorR = 29;
+  // 1. True round 3D dotted meridian sphere with smooth swirling wave pulses
   for (let i = 0; i < RIBS; i++) {
     const u = (i / RIBS) * Math.PI * 2;
-    const waveMod = Math.sin(u * 2 + t * 2.0);
-    const tubeR = baseMinorR + waveMod * 6.5;
-
-    for (let j = 0; j < DOTS_PER_RIB; j++) {
-      // Twist each dot ribbon organically around the hollow center opening
-      const v = (j / DOTS_PER_RIB) * Math.PI * 2 + Math.sin(u + t * 1.4) * 0.42;
+    for (let j = 1; j < DOTS_PER_RIB; j++) {
+      const vNorm = j / DOTS_PER_RIB;
+      const v = (vNorm - 0.5) * Math.PI; // -pi/2 .. pi/2
       const cosV = Math.cos(v);
-      const sinV = Math.sin(v);
 
-      // Build thick vertical dotted ribs wrapping cleanly into a round 3D orb
-      const radial = majorR + tubeR * cosV;
-      const px = radial * Math.cos(u);
-      const pz = radial * Math.sin(u);
-      const py = tubeR * sinV * 1.12 + Math.sin(u * 2 - t * 1.55) * 4.2;
+      // Gentle helical swirl strictly ON the sphere surface (outer envelope stays perfectly round)
+      const uTwisted = u + Math.sin(v * 1.9 + t * 1.5) * 0.34;
+
+      const px = sphereR * cosV * Math.cos(uTwisted);
+      const py = sphereR * Math.sin(v);
+      const pz = sphereR * cosV * Math.sin(uTwisted);
 
       const p = project(px, py, pz);
-      const depth01 = Math.max(0, Math.min(1, (82 - p.sz) / 164));
+      const depth01 = Math.max(0, Math.min(1, (sphereR - p.sz) / (sphereR * 2)));
 
-      // Fade dots subtly near inner throat for deep hollow vortex window
-      const outerBoost = 0.5 + 0.5 * cosV;
-      const radius = (0.68 + depth01 * 1.72 * (0.65 + 0.35 * outerBoost)) * p.scale;
-      const alpha = (0.14 + Math.pow(depth01, 1.18) * 0.84) * (0.38 + 0.62 * outerBoost);
-      const accent = Math.max(0, Math.min(1, (waveMod * 0.5 + 0.5) * 0.72 * (1 - outerBoost * 0.45)));
+      // Traveling spiral brightness wave across the round sphere
+      const wave = 0.5 + 0.5 * Math.sin(u * 2 - v * 2.2 + t * 2.4);
+      const radius = (0.72 + depth01 * 1.62 * (0.72 + 0.28 * wave)) * p.scale;
+      const alpha = (0.14 + Math.pow(depth01, 1.25) * 0.84) * (0.55 + 0.45 * wave);
+      const accent = Math.max(0, Math.min(1, (wave - 0.35) * 1.25)) * (0.3 + depth01 * 0.7);
 
       points.push({ sx: p.sx, sy: p.sy, sz: p.sz, radius, alpha, accent });
     }
   }
 
-  // 2. Sparse inner constellation accents drifting through the dark center pocket
+  // 2. Subtle inner constellation nodes orbiting inside the round sphere
   const nodeProjected = CONSTELLATION_SEEDS.map((s, idx) => {
-    const pulse = 20 + 4 * Math.sin(t * 1.7 + idx * 0.8);
-    const nCosY = Math.cos(-t * 0.6);
-    const nSinY = Math.sin(-t * 0.6);
-    const rx = s.x * pulse * nCosY - s.z * pulse * nSinY;
-    const rz = s.x * pulse * nSinY + s.z * pulse * nCosY;
-    const ry = s.y * pulse;
+    const nr = sphereR * (0.56 + 0.06 * Math.sin(t * 1.8 + idx * 0.7));
+    const nCosY = Math.cos(-t * 0.52);
+    const nSinY = Math.sin(-t * 0.52);
+    const rx = s.x * nr * nCosY - s.z * nr * nSinY;
+    const rz = s.x * nr * nSinY + s.z * nr * nCosY;
+    const ry = s.y * nr;
     const p = project(rx, ry, rz);
-    const depth01 = Math.max(0, Math.min(1, (82 - p.sz) / 164));
+    const depth01 = Math.max(0, Math.min(1, (sphereR - p.sz) / (sphereR * 2)));
     points.push({
       sx: p.sx,
       sy: p.sy,
       sz: p.sz,
-      radius: (0.9 + depth01 * 1.05) * p.scale,
-      alpha: 0.25 + depth01 * 0.5,
-      accent: 0.62,
+      radius: (1.05 + depth01 * 1.2) * p.scale,
+      alpha: 0.28 + depth01 * 0.56,
+      accent: 0.65,
       isNode: true,
     });
     return { ...p, depth01 };
   });
 
-  ctx.lineWidth = 0.6;
+  ctx.lineWidth = 0.65;
   for (let i = 0; i < nodeProjected.length; i++) {
     for (let j = i + 1; j < nodeProjected.length; j++) {
       const a = nodeProjected[i];
       const b = nodeProjected[j];
       const dist = Math.hypot(a.sx - b.sx, a.sy - b.sy);
-      if (dist < 30) {
-        const lineAlpha = (1 - dist / 30) * 0.22 * Math.min(a.depth01 + 0.2, 1);
+      if (dist < 42) {
+        const lineAlpha = (1 - dist / 42) * 0.26 * Math.min(a.depth01 + 0.22, 1);
         ctx.strokeStyle = `rgba(180, 105, 255, ${lineAlpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(a.sx, a.sy);
@@ -168,7 +159,7 @@ function renderParticleOrb(
 
   for (let i = 0; i < points.length; i++) {
     const pt = points[i];
-    // Crisp pearl white (#F4F3F7) front ribbons with subtle Yve violet (#B469FF) wave tint
+    // Blend pearl white (#F4F3F7) toward Yve crystal violet (#B469FF) along wave crests
     const rCol = Math.round(244 - pt.accent * (244 - 180));
     const gCol = Math.round(243 - pt.accent * (243 - 105));
     const bCol = Math.round(247 + pt.accent * (255 - 247));
@@ -252,7 +243,7 @@ export default function LoadingOrbGate() {
         resumeScroll();
         window.dispatchEvent(new Event("portfolio:ready"));
 
-        exitTimer = window.setTimeout(() => setPhase("done"), reduced ? 0 : 420);
+        exitTimer = window.setTimeout(() => setPhase("done"), reduced ? 0 : 620);
         return;
       }
 
@@ -330,8 +321,12 @@ export default function LoadingOrbGate() {
       aria-live="polite"
       aria-busy={!isLeaving}
       aria-label={`Memuat konten portofolio ${displayPct} persen`}
-      className={`loading-orb-gate fixed inset-0 z-[140] flex flex-col items-center justify-center bg-[#0B0A0F] transition-[opacity,transform] duration-[420ms] ease-out ${
-        isLeaving ? "opacity-0 scale-[1.03] pointer-events-none" : "opacity-100 scale-100"
+      style={{
+        clipPath: isLeaving ? "inset(0% 0% 100% 0%)" : "inset(0% 0% 0% 0%)",
+        transition: "clip-path 620ms cubic-bezier(0.76, 0, 0.24, 1)",
+      }}
+      className={`loading-orb-gate fixed inset-0 z-[140] flex flex-col items-center justify-center bg-[#0B0A0F] ${
+        isLeaving ? "pointer-events-none" : ""
       }`}
     >
       <div className="relative flex flex-col items-center gap-5">
