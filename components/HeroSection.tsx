@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ProjectImage from "@/components/ProjectImage";
+import BlackCatMascot from "@/components/BlackCatMascot";
 import MagneticButton from "@/components/MagneticButton";
 import LetterRollText from "@/components/LetterRollText";
 import PenUnderline from "@/components/PenUnderline";
@@ -116,13 +117,26 @@ export default function HeroSection() {
           className="lg:col-span-5 min-w-0 flex items-center justify-start lg:justify-end pt-24 sm:pt-24 lg:pt-16"
         >
           <div data-hero-photo-card className="relative w-full max-w-[300px] sm:max-w-[355px]">
-            {/* Transparent peek anchor centered cleanly ON TOP of the portrait card border */}
+            {/* Transparent peek anchor centered cleanly ON TOP of the portrait card border (desktop roaming cat) */}
             <div
               data-hero-cat-stage
               data-cat-hero-anchor
               aria-hidden="true"
               className="pointer-events-none absolute z-10 w-[60%] left-1/2 -translate-x-1/2 bottom-full translate-y-[8.16%] aspect-[260/196]"
             />
+
+            {/* Lightweight static peeking cat on mobile/tablet (< 1024px) - zero scroll JS or fixed-layer jank */}
+            <div
+              data-mobile-static-cat
+              className="lg:hidden absolute z-20 w-[60%] left-1/2 -translate-x-1/2 bottom-full translate-y-[7.42%]"
+            >
+              <BlackCatMascot
+                variant="full"
+                peekOnly
+                ariaLabel="Maskot kucing bayangan void mengintip di atas bingkai foto. Klik untuk melihat reaksinya."
+                className="w-full"
+              />
+            </div>
 
             <div data-mask-reveal="up" data-mask-immediate className="rounded-2xl">
               <ProjectImage

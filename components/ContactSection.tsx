@@ -68,11 +68,11 @@ export default function ContactSection() {
             </p>
           </div>
 
-          {/* Transparent landing ledge flush atop the divider where the single RoamingVoidCat sits upright */}
+          {/* Transparent landing ledge flush atop the divider where the single RoamingVoidCat sits upright (desktop only) */}
           <div
             data-cat-contact-anchor
             aria-hidden="true"
-            className="pointer-events-none self-end shrink-0 w-[180px] sm:w-[213px] aspect-[260/196]"
+            className="hidden lg:block pointer-events-none self-end shrink-0 w-[180px] sm:w-[213px] aspect-[260/196]"
           />
         </div>
 

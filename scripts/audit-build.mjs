@@ -787,6 +787,21 @@ async function run() {
         const s = await send("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(path.join(shotsDir, vp.shot), Buffer.from(s.data, "base64"));
       }
+      if (vp.w === 390) {
+        const mobileCatAudit = await evalVal(`(() => {
+          const roaming = document.querySelector('[data-roaming-void-cat]');
+          const portals = document.querySelectorAll('[data-void-rift]').length;
+          const staticCat = document.querySelector('[data-mobile-static-cat]');
+          const contactAnchor = document.querySelector('[data-cat-contact-anchor]');
+          const staticVisible = !!staticCat && getComputedStyle(staticCat).display !== 'none';
+          const contactSpacerHidden = !!contactAnchor && getComputedStyle(contactAnchor).display === 'none';
+          return { roamingMounted: !!roaming, portals, staticVisible, contactSpacerHidden };
+        })()`);
+        console.log("MOBILE_NO_ROAM_CAT_AUDIT:", JSON.stringify(mobileCatAudit));
+        if (mobileCatAudit.roamingMounted || mobileCatAudit.portals !== 0 || !mobileCatAudit.staticVisible || !mobileCatAudit.contactSpacerHidden) {
+          failures.push(`Mobile static cat optimization check failed: ${JSON.stringify(mobileCatAudit)}`);
+        }
+      }
       if (vp.w === 320) {
         const mobile320Check = await evalVal(`(async () => {
           const toggle = document.querySelector('header button[aria-controls="mobile-nav-panel"]');

@@ -39,6 +39,8 @@ export interface BlackCatMascotProps {
   ariaLabel?: string;
   className?: string;
   interactive?: boolean;
+  /** Mount ONLY the lightweight Hero peeking head & paws (skips full walking rig SVG on mobile) */
+  peekOnly?: boolean;
 }
 
 interface EyeSpec {
@@ -325,7 +327,7 @@ function AiryEarVoidWisps({ fillId, mode = "side" }: { fillId: string; mode?: "s
 }
 
 const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function BlackCatMascot(
-  { variant, ariaLabel, className = "", interactive = true },
+  { variant, ariaLabel, className = "", interactive = true, peekOnly = false },
   ref
 ) {
   const uid = useId().replace(/:/g, "");
@@ -655,6 +657,7 @@ const BlackCatMascot = forwardRef<CatRigHandle, BlackCatMascotProps>(function Bl
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
       pointerX = event.clientX;
       pointerY = event.clientY;
       hasPointer = true;
@@ -1259,6 +1262,7 @@ const renderDefs = () => (
           {/* ========================================================================
               POSE 2 & 3: FULL SIDE-VIEW SLEEK CAT (straighter back, slender legs, border walker + upright Mari Terhubung sitter!)
               ======================================================================== */}
+          {!peekOnly && (
           <g ref={sideRootGroupRef} style={{ display: "none" }}>
             <g ref={rootPoseRef} filter={`url(#silhouetteOutline-${uid})`}>
               <g ref={backFarLegRef}>
@@ -1411,6 +1415,7 @@ const renderDefs = () => (
               </g>
             </g>
           </g>
+          )}
         </svg>
       </div>
 

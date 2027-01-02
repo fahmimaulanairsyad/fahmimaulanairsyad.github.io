@@ -246,7 +246,16 @@ export default function RoamingVoidCat() {
   const rafIdRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
 
+  const [isDesktop, setIsDesktop] = useState(false);
   const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const [catWidth, setCatWidth] = useState(213);
   const [phase, setPhase] = useState<CatJourneyPhase>("peek_hero");
   const [zIndex, setZIndex] = useState<2 | 20>(20);
@@ -667,6 +676,14 @@ export default function RoamingVoidCat() {
   );
 
   useEffect(() => {
+    if (!isDesktop) {
+      setReady(false);
+      metricsRef.current = null;
+      curRef.current = null;
+      targetRef.current = null;
+      return;
+    }
+
     const syncNow = (immediate: boolean) => {
       measureAnchors();
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -722,7 +739,9 @@ export default function RoamingVoidCat() {
       ro?.disconnect();
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     };
-  }, [applyScrollPose, measureAnchors, subscribeScroll]);
+  }, [applyScrollPose, isDesktop, measureAnchors, subscribeScroll]);
+
+  if (!isDesktop) return null;
 
   const ariaLabel =
     phase === "sit_contact"
